@@ -279,6 +279,7 @@ const fr = {
   'app.carouselLabel': 'Exemples d’images',
   'app.carouselSlide': 'Image {n} sur {total}',
   'app.assistant': 'Assistant',
+  'app.whatsappJoin': 'Rejoindre la chaîne WhatsApp',
   'assistant.title': 'Écrire à l’équipe RenderPro',
   'assistant.status': 'Nous vous répondons ici même',
   'assistant.close': 'Fermer',

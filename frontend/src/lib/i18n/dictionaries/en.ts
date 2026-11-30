@@ -275,6 +275,7 @@ const en: Record<keyof typeof fr, string> = {
   'app.carouselLabel': 'Example images',
   'app.carouselSlide': 'Image {n} of {total}',
   'app.assistant': 'Assistant',
+  'app.whatsappJoin': 'Join the WhatsApp channel',
   'assistant.title': 'Write to the RenderPro team',
   'assistant.status': 'We answer you right here',
   'assistant.close': 'Close',
