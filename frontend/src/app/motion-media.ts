@@ -179,6 +179,10 @@ export const FILMS_EDITION: string | null = '20261127';
 export const FILM_EDITIONS: Readonly<Record<string, string>> = {
   'tuto-generer': '20261017b',
   'tuto-ameliorer': '20261017b',
+  // 2026-12-01 (owner): the planting pass now shows the new images of
+  // 2026-11-28 (the house without a garden, the owner's no-pot reference,
+  // the natural tropical result), as in the presentation film.
+  ajouter: '20261201',
 };
 
 /**
