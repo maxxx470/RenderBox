@@ -8,7 +8,6 @@ import {
   pickReengagement,
   reengagementProgress,
   REENGAGEMENT_BACKFILL_BEFORE,
-  TIER_PERIOD_MS,
   type ReengagementFacts,
   type ReengagementKind,
   type SentRelance,
@@ -108,13 +107,13 @@ describe('the first payment ends the prospect sequence (the owner’s rule)', ()
     }
   });
 
-  it('and not even after their plan has lapsed', () => {
+  it('and not even long after their last purchase', () => {
     const pick = pickReengagement(
       facts({
         createdAt: daysAgo(90),
         hasPaid: true,
-        tierPeriodStart: daysAgo(45), // ended 15 days ago
-        sent: [sent('lapsed_day7', daysAgo(8))],
+        tierPeriodStart: daysAgo(45),
+        sent: [sent('credits_low', daysAgo(8))],
       }),
       NOW,
       U,
@@ -144,7 +143,7 @@ describe('a subscriber whose plan is running', () => {
     expect(pick).toBeNull();
   });
 
-  it('hears once per paid period, not twice', () => {
+  it('hears once per purchase, not twice', () => {
     const pick = pickReengagement(
       facts({
         ...running,
@@ -181,66 +180,75 @@ describe('a subscriber whose plan is running', () => {
   });
 });
 
-describe('a lapsed subscriber: two relances, then stop', () => {
-  // A period that started 40 days ago ended 10 days ago.
-  const lapsed = { hasPaid: true, tierPeriodStart: daysAgo(40) };
-
-  it('nothing in the first week after the end', () => {
-    expect(
-      pickReengagement(facts({ hasPaid: true, tierPeriodStart: daysAgo(33) }), NOW, U),
-    ).toBeNull();
+describe('credits never expire (2026-12-05): no « plan ended » relance', () => {
+  it('a customer who bought 40 days ago with credits left is never told the plan ended', () => {
+    for (const age of [33, 40, 65, 90, 400]) {
+      const pick = pickReengagement(
+        facts({
+          hasPaid: true,
+          tierPeriodStart: daysAgo(age),
+          creditsBalance: 500,
+          lastRenderAt: daysAgo(1),
+        }),
+        NOW,
+        U,
+      );
+      expect(pick, `bought ${age} days ago`).toBeNull();
+    }
   });
 
-  it('day 7 after the end', () => {
-    expect(pickReengagement(facts(lapsed), NOW, U)?.kind).toBe('lapsed_day7');
+  it('lapsed_day7 and lapsed_day30 are never picked, whatever the dates', () => {
+    for (const age of [37, 60, 120]) {
+      for (const balance of [0, 500]) {
+        const pick = pickReengagement(
+          facts({ hasPaid: true, tierPeriodStart: daysAgo(age), creditsBalance: balance }),
+          NOW,
+          U,
+        );
+        expect(String(pick?.kind ?? '')).not.toMatch(/^lapsed_/);
+      }
+    }
   });
 
-  it('then day 30, and nothing more', () => {
-    const afterFirst = facts({
-      hasPaid: true,
-      tierPeriodStart: daysAgo(65), // ended 35 days ago
-      sent: [sent('lapsed_day7', daysAgo(28))],
-    });
-    expect(pickReengagement(afterFirst, NOW, U)?.kind).toBe('lapsed_day30');
-
-    const afterBoth = facts({
-      hasPaid: true,
-      tierPeriodStart: daysAgo(65),
-      sent: [sent('lapsed_day7', daysAgo(28)), sent('lapsed_day30', daysAgo(5))],
-    });
-    expect(pickReengagement(afterBoth, NOW, U)).toBeNull();
-  });
-
-  it('a plan that lapsed long ago does not replay the sequence', () => {
-    // Ended 60 days ago, never relanced: the LAST due step only.
-    const pick = pickReengagement(facts({ hasPaid: true, tierPeriodStart: daysAgo(90) }), NOW, U);
-    expect(pick?.kind).toBe('lapsed_day30');
-  });
-
-  it('each new paid period reopens the two relances', () => {
+  it('a new purchase reopens credits_low', () => {
     const pick = pickReengagement(
       facts({
         hasPaid: true,
-        tierPeriodStart: daysAgo(40),
-        sent: [sent('lapsed_day7', daysAgo(200)), sent('lapsed_day30', daysAgo(180))],
+        tierPeriodStart: daysAgo(10),
+        creditsBalance: 0,
+        sent: [sent('credits_low', daysAgo(40))],
       }),
       NOW,
       U,
     );
-    expect(pick?.kind).toBe('lapsed_day7');
+    expect(pick?.kind).toBe('credits_low');
   });
 });
 
-describe('the long-dormant ex-subscriber: once a semester', () => {
-  // Ended 100 days ago, both lapsed relances already sent.
+describe('the long-dormant customer: out of credits, idle for a season, once a semester', () => {
   const dormant = {
     hasPaid: true,
-    tierPeriodStart: new Date(NOW.getTime() - (100 * DAY + TIER_PERIOD_MS)),
-    sent: [sent('lapsed_day7', daysAgo(93)), sent('lapsed_day30', daysAgo(70))],
+    tierPeriodStart: daysAgo(200),
+    creditsBalance: 0,
+    lastRenderAt: daysAgo(100),
+    sent: [sent('credits_low', daysAgo(100))],
   };
 
-  it('is invited back after 90 days without a plan', () => {
+  it('is invited back after 90 days without a render', () => {
     expect(pickReengagement(facts(dormant), NOW, U)?.kind).toBe('winback');
+  });
+
+  it('not while credits are left (they are still theirs)', () => {
+    const pick = pickReengagement(
+      facts({
+        ...dormant,
+        creditsBalance: 500,
+        sent: [...dormant.sent, sent('idle_subscriber', daysAgo(80))],
+      }),
+      NOW,
+      U,
+    );
+    expect(pick).toBeNull();
   });
 
   it('and not again within 180 days', () => {

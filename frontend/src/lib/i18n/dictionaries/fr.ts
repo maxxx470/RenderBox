@@ -128,13 +128,13 @@ const fr = {
   'tarifs.eyebrow': 'Formules',
   'tarifs.headTitle': 'Choisissez votre formule',
   'tarifs.balanceLabel': 'Solde actuel',
-  'tarifs.balancePlan': 'Formule {tier} · crédits valables jusqu’au {date}',
+  'tarifs.balancePlan': 'Dernière formule : {tier} · vos crédits n’expirent pas',
   'tarifs.creditsOne': '{count} crédit',
   'tarifs.creditsMany': '{count} crédits',
   'tarifs.alertNone':
     'Vous n’avez pas de formule active. Choisissez-en une ci-dessous pour obtenir vos crédits.',
   'tarifs.alertEmpty':
-    'Il ne vous reste plus assez de crédits pour un rendu. Choisissez une formule ci-dessous : elle repart sur 30 jours avec tous ses crédits.',
+    'Il ne vous reste plus assez de crédits pour un rendu. Choisissez une formule ci-dessous : ses crédits s’ajoutent à votre solde.',
   'tarifs.usdNote':
     'Le montant du haut est indicatif, converti dans votre devise au taux du jour. Le paiement se fait en FCFA, au montant indiqué en rouge.',
   'tarifs.methodsNote':
@@ -145,7 +145,7 @@ const fr = {
   'tarifs.historyEmpty': 'Aucun paiement pour le moment.',
   'tarifs.historyItem': 'Formule {tier}',
   'tarifs.badgeCurrent': 'Votre formule',
-  'tarifs.ctaRenew': 'Renouveler',
+  'tarifs.ctaRenew': 'Racheter',
   'tarifs.demoNote':
     'Accès libre : toutes les fonctions sont déjà ouvertes. Le paiement arrivera avec les comptes.',
   'app.railHome': 'Accueil',
@@ -500,7 +500,7 @@ const fr = {
   'app.genHomeQuickStartError': 'La création rapide a échoué. Réessayez.',
   'app.genHomeNoTierTitle': 'Aucun palier actif',
   'app.genHomeNoTierBody':
-    'Choisissez un palier pour débloquer vos générations mensuelles (Nano Banana + ChatGPT).',
+    'Choisissez une formule pour obtenir vos crédits (Nano Banana + ChatGPT).',
   'app.genHomeChooseTier': 'Voir les tarifs',
   'app.genHomeCardPlaceholder':
     'Importez une photo, un croquis ou l’export image de votre projet pour commencer',
@@ -515,11 +515,11 @@ const fr = {
   // coexistaient a l'envers l'une de l'autre sur le meme ecran : la carte
   // annoncait « 300 sur 300 » (ce qu'il reste) pendant que la sidebar
   // affichait « 0/300 » (ce qui est consomme).
-  'app.quotaLabel': '{remaining}/{max} restantes ce mois-ci',
+  'app.quotaLabel': '{remaining}/{max} restantes',
   'app.noActiveTierError':
     'Vous n’avez pas de formule active. Choisissez une formule pour générer.',
   'app.insufficientCreditsError':
-    'Crédits insuffisants pour cette génération. Choisissez ou renouvelez une formule pour continuer.',
+    'Crédits insuffisants pour cette génération. Choisissez une formule pour recharger votre solde.',
   'app.creditsCta': 'Voir les formules',
   'plans.title': 'Choisissez une formule',
   'plans.costLine': 'Coût : {cost} crédits, votre solde : {balance} crédits',
@@ -603,7 +603,7 @@ const fr = {
   'page.accountEyebrow': 'Compte',
   'page.settingsSubtitle': 'Votre profil, vos préférences de génération et votre formule.',
   'page.pricingSubtitle':
-    'Une formule dure 30 jours, sans prélèvement automatique : les crédits non utilisés expirent à la fin de la période.',
+    'Pas d’abonnement ni de prélèvement automatique : vos crédits n’expirent jamais. Ils restent sur votre compte jusqu’à ce que vous les utilisiez, et chaque nouvel achat s’ajoute à votre solde.',
   'dashboard.noTierTitle': 'Aucune formule',
   'dashboard.videoTitle': 'Découvrez RenderPro en 2 minutes',
   'dashboard.videoPlay': 'Lancer la vidéo',
@@ -885,7 +885,7 @@ const fr = {
   'admin.userDetail.fReferral': 'Nous a connus par',
   'admin.userDetail.planTitle': 'Formule et crédits',
   'admin.userDetail.noPlan': 'Aucune formule en cours',
-  'admin.userDetail.planUntil': 'Jusqu’au {date}',
+  'admin.userDetail.planBought': 'Achetée le {date}',
   'admin.userDetail.creditsAdjust': 'Ajuster les crédits',
   'admin.userDetail.creditsAmount': 'Nombre de crédits',
   'admin.userDetail.creditsReason': 'Raison (inscrite au journal)',
@@ -1060,7 +1060,7 @@ const fr = {
   'parametres.planNoneCredits': '{n} crédits disponibles, offerts sans formule.',
   'parametres.planNoneHint': 'Choisissez une formule pour générer vos images.',
   'parametres.planOf': '/ {max} crédits',
-  'parametres.planUntil': 'Valable jusqu’au {date}',
+  'parametres.planUntil': 'Vos crédits n’expirent pas',
   'parametres.planImages': 'De {min} à {max} images',
   'parametres.managePlan': 'Gérer mon abonnement',
   'parametres.choosePlan': 'Choisir une formule',
@@ -1328,9 +1328,9 @@ const fr = {
   'landing.faqSubtitle': 'Les réponses aux questions les plus fréquentes sur RenderPro.',
 
   'landing.faqTitle': "Tout ce qu'il faut savoir avant de commencer",
-  'landing.faq1Q': 'Que se passe-t-il si je change de palier en cours de mois ?',
+  'landing.faq1Q': 'Mes crédits expirent-ils à la fin du mois ?',
   'landing.faq1A':
-    'Les crédits de la nouvelle formule remplacent aussitôt ceux qui vous restaient, pour 30 jours — sans cumul, sans report.',
+    'Non. Vos crédits n’expirent jamais : ils restent sur votre compte jusqu’à ce que vous les utilisiez, même un an plus tard. Chaque nouvel achat, quelle que soit la formule, s’ajoute à ce qui vous reste.',
   'landing.faq2Q': 'Les rendus m’appartiennent-ils ?',
   'landing.faq2A': "Oui. Chaque rendu généré est votre propriété, sans limite d'usage commercial.",
   'landing.faq3Q': 'Quelle est la différence entre les deux moteurs IA ?',
@@ -1341,7 +1341,7 @@ const fr = {
     'Les générations s’arrêtent jusqu’à votre prochain achat : l’application vous propose alors les formules. Rien n’est prélevé automatiquement — jamais de facturation surprise.',
   'landing.faq5Q': 'Puis-je annuler à tout moment ?',
   'landing.faq5A':
-    'Oui, aucun engagement. Votre accès reste actif jusqu’à la fin de la période déjà payée.',
+    'Oui, aucun engagement ni prélèvement automatique. Les crédits déjà achetés restent à vous, sans date limite.',
   'landing.faq7A':
     "Le bouton Assistant ouvre une messagerie avec l'équipe RenderPro : écrivez votre question, la réponse arrive dans l'application et une notification vous prévient. Les films de la page Info montrent aussi chaque fonction pas à pas.",
   'landing.faq7Q': "Et si je suis perdu dans l'application ?",
@@ -1369,14 +1369,14 @@ const fr = {
   'landing.pricingTitlePrefix': 'Choisissez le volume adapté à ',
   'landing.pricingTitleAccent': 'vos projets',
   'landing.pricingSubtitle':
-    'Mêmes moteurs, mêmes ambiances : seul le nombre de crédits par mois change.',
-  'landing.pricingPeriod': '/ mois',
+    'Mêmes moteurs, mêmes ambiances : seul le nombre de crédits change. Vos crédits n’expirent jamais.',
+  'landing.pricingPeriod': 'paiement unique',
   'landing.pricingLocal': '≈ {amount}',
   'landing.pricingBadgeFeatured': 'Le plus choisi',
   'landing.pricingTierDecouverteName': 'Découverte',
   'landing.pricingTierStandardName': 'Standard',
   'landing.pricingTierProName': 'Pro',
-  'landing.pricingFeatureCredits': '{count} crédits / mois',
+  'landing.pricingFeatureCredits': '{count} crédits, sans date d’expiration',
   'landing.pricingFeatureImages': "Générez autant d'images que vos crédits le permettent",
   'landing.pricingFeatureVideos': 'Génération de vidéos',
   'landing.pricingFeatureAll': 'Accès à toutes les fonctionnalités de RenderPro',

@@ -12,7 +12,8 @@ export type PricingTierId = 'decouverte' | 'standard' | 'pro';
 
 export interface PricingTier {
   id: PricingTierId;
-  /** Credits granted at each activation or renewal, for 30 days. */
+  /** Credits ADDED at each purchase; they never expire (2026-12-05). The
+   *  name is historical (a plan lasted 30 days until then). */
   creditsPerMonth: number;
   /**
    * The REFERENCE price, in US dollars (2026-10-29, owner). It is what the

@@ -136,9 +136,6 @@ export interface ReengagementPick {
   dedupeKey: string;
 }
 
-/** 30 days, as tier-quota.ts counts a paid period. */
-export const TIER_PERIOD_MS = 30 * DAY_MS;
-
 function periodKey(start: Date): string {
   return start.toISOString().slice(0, 10);
 }
@@ -177,66 +174,49 @@ export function pickReengagement(
 
   const already = sentKinds(facts);
   const periodStart = facts.tierPeriodStart;
-  const periodEndsMs = periodStart ? periodStart.getTime() + TIER_PERIOD_MS : null;
-  const tierActive = periodEndsMs !== null && periodEndsMs > nowMs;
 
-  // ── A subscriber whose plan is still running. ────────────────────────
-  if (tierActive && periodStart) {
+  // ── A customer (2026-12-05: credits never expire). ───────────────────
+  // `tierPeriodStart` is now the date of the LAST purchase, and a plan no
+  // longer « ends »: the credits stay until they are spent. So the two
+  // « your plan ended » relances (lapsed_day7 / lapsed_day30) are never sent
+  // any more — their text would be false. What is left, once per purchase:
+  // the balance can no longer pay for a render (credits_low), or credits are
+  // sitting unused for a fortnight (idle_subscriber); and, for a customer
+  // who ran out and has made nothing for a season, one winback a semester.
+  if (facts.hasPaid && periodStart) {
     const key = periodKey(periodStart);
+    const sincePurchase = (kind: ReengagementKind) =>
+      facts.sent.some((s) => s.kind === kind && s.sentAt >= periodStart);
+    const lastActivity = facts.lastRenderAt ?? periodStart;
+    const ranOut = facts.creditsBalance < facts.cheapestRenderCost;
 
-    // Out of credits before out of month: the most useful thing we can say.
-    if (
-      facts.creditsBalance < facts.cheapestRenderCost &&
-      !facts.sent.some((s) => s.kind === 'credits_low' && s.sentAt >= periodStart)
-    ) {
+    if (ranOut && !sincePurchase('credits_low')) {
       return { kind: 'credits_low', dedupeKey: `${userId}:credits_low:${key}` };
     }
 
-    // Paid, and nothing made for a fortnight.
-    const idleSince = facts.lastRenderAt ?? periodStart;
     if (
-      nowMs - idleSince.getTime() >= IDLE_AFTER_MS &&
-      !facts.sent.some((s) => s.kind === 'idle_subscriber' && s.sentAt >= periodStart)
+      !ranOut &&
+      nowMs - lastActivity.getTime() >= IDLE_AFTER_MS &&
+      !sincePurchase('idle_subscriber')
     ) {
       return { kind: 'idle_subscriber', dedupeKey: `${userId}:idle_subscriber:${key}` };
     }
 
-    return null;
-  }
-
-  // ── Someone who has paid before, with no plan running. ───────────────
-  if (facts.hasPaid) {
-    if (periodEndsMs !== null && periodStart) {
-      const key = periodKey(periodStart);
-      const sinceEnd = nowMs - periodEndsMs;
-      // Latest due step only, so a plan that lapsed long ago does not
-      // replay the whole sequence from the start.
-      for (const step of [...LAPSED_STEPS].reverse()) {
-        if (sinceEnd >= step.afterDays * DAY_MS) {
-          const key2 = `${userId}:${step.kind}:${key}`;
-          if (!facts.sent.some((s) => s.kind === step.kind && s.sentAt >= periodStart)) {
-            return { kind: step.kind, dedupeKey: key2 };
-          }
-          break;
-        }
-      }
-
-      // Dormant for a season: one invitation back, twice a year at most.
-      if (sinceEnd >= WINBACK_AFTER_MS) {
-        const lastWinback = facts.sent
-          .filter((s) => s.kind === 'winback')
-          .reduce((max, s) => Math.max(max, s.sentAt.getTime()), 0);
-        if (nowMs - lastWinback >= WINBACK_EVERY_MS) {
-          return {
-            kind: 'winback',
-            dedupeKey: `${userId}:winback:${new Date(nowMs).toISOString().slice(0, 7)}`,
-          };
-        }
+    if (ranOut && nowMs - lastActivity.getTime() >= WINBACK_AFTER_MS) {
+      const lastWinback = facts.sent
+        .filter((s) => s.kind === 'winback')
+        .reduce((max, s) => Math.max(max, s.sentAt.getTime()), 0);
+      if (nowMs - lastWinback >= WINBACK_EVERY_MS) {
+        return {
+          kind: 'winback',
+          dedupeKey: `${userId}:winback:${new Date(nowMs).toISOString().slice(0, 7)}`,
+        };
       }
     }
-    // Paid once, never had a period on record: nothing sensible to send.
     return null;
   }
+  // Paid once, never had a purchase on record: nothing sensible to send.
+  if (facts.hasPaid) return null;
 
   // ── A prospect: four relances, then silence for ever. ────────────────
   const ageMs = nowMs - facts.createdAt.getTime();
@@ -365,38 +345,26 @@ export function reengagementProgress(facts: ReengagementFacts, now: Date): Reeng
   };
 
   const periodStart = facts.tierPeriodStart;
-  const periodEndsMs = periodStart ? periodStart.getTime() + TIER_PERIOD_MS : null;
-  const tierActive = periodEndsMs !== null && periodEndsMs > nowMs;
 
-  // A subscriber: two relances per paid period, each on a state, not a date.
-  if (tierActive && periodStart) {
-    const inPeriod = (kind: ReengagementKind) =>
-      facts.sent.some((s) => s.kind === kind && s.sentAt >= periodStart);
-    const sent = (inPeriod('credits_low') ? 1 : 0) + (inPeriod('idle_subscriber') ? 1 : 0);
-    return { ...base, stage: 'subscriber', sent, total: 2 };
-  }
-
+  // A customer: two relances per purchase (credits never expire, so the
+  // « plan ended » steps are gone), or, once out of credits and idle for a
+  // season, one winback a semester.
   if (facts.hasPaid) {
-    if (periodEndsMs === null || !periodStart) {
-      return { ...base, stage: 'none', sent: 0, total: 0 };
-    }
-    const sinceEnd = nowMs - periodEndsMs;
-
-    // Dormant for a season: one invitation back, and not another for six months.
-    if (sinceEnd >= WINBACK_AFTER_MS) {
+    if (!periodStart) return { ...base, stage: 'none', sent: 0, total: 0 };
+    const lastActivity = (facts.lastRenderAt ?? periodStart).getTime();
+    const ranOut = facts.creditsBalance < facts.cheapestRenderCost;
+    if (ranOut && nowMs - lastActivity >= WINBACK_AFTER_MS) {
       const lastWinback = facts.sent
         .filter((s) => s.kind === 'winback')
         .reduce((max, s) => Math.max(max, s.sentAt.getTime()), 0);
       const sent = lastWinback > 0 && nowMs - lastWinback < WINBACK_EVERY_MS ? 1 : 0;
       return { ...base, stage: 'dormant', sent, total: 1 };
     }
-
-    const { sent, total } = stepProgress(
-      LAPSED_STEPS,
-      (kind) => facts.sent.some((s) => s.kind === kind && s.sentAt >= periodStart),
-      sinceEnd,
-    );
-    return { ...base, stage: 'lapsed', sent, total };
+    const sincePurchase = (kind: ReengagementKind) =>
+      facts.sent.some((s) => s.kind === kind && s.sentAt >= periodStart);
+    const sent =
+      (sincePurchase('credits_low') ? 1 : 0) + (sincePurchase('idle_subscriber') ? 1 : 0);
+    return { ...base, stage: 'subscriber', sent, total: 2 };
   }
 
   // A prospect: the four steps, of which it may only ever see the latest due.

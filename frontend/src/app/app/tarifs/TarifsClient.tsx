@@ -39,7 +39,6 @@ export interface PaymentRow {
 
 export function TarifsClient({
   surface,
-  periodEndsAt,
   history,
   demo,
 }: {
@@ -85,9 +84,6 @@ export function TarifsClient({
 
   const { tier, creditsBalance } = surface;
   const remaining = creditsBalance ?? 0;
-  const endDate = periodEndsAt
-    ? new Date(periodEndsAt).toLocaleDateString(intl, { day: 'numeric', month: 'long' })
-    : null;
   const credits = (n: number) =>
     t(n === 1 ? 'tarifs.creditsOne' : 'tarifs.creditsMany', { count: n.toLocaleString(intl) });
   // Below the cheapest image of the grid, nothing can be generated any more.
@@ -106,9 +102,9 @@ export function TarifsClient({
       <div className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-[#EEF1FF] p-3.5 min-[640px]:px-5">
         <div className="min-w-0">
           <div className="text-[12px] font-semibold text-[#1E36D6]">{t('tarifs.balanceLabel')}</div>
-          {tier && endDate && (
+          {tier && (
             <div className="mt-0.5 truncate text-[11px] text-[#1E36D6]/80">
-              {t('tarifs.balancePlan', { tier: t(TIER_NAME_KEY[tier]), date: endDate })}
+              {t('tarifs.balancePlan', { tier: t(TIER_NAME_KEY[tier]) })}
             </div>
           )}
         </div>

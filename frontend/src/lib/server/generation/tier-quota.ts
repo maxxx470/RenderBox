@@ -14,10 +14,14 @@
 // The cost is always computed by the server from the request it validated
 // (requestPrice), never taken from the client.
 //
-// Lazy by design — expiry is detected and cleared the moment a user tries to
-// generate (or loads a page that displays their credits), never by a cron
-// sweeping every account. Credits left at the end of a period are lost: no
-// carryover.
+// CREDITS NEVER EXPIRE (2026-12-05, owner: « les crédits ne se réinitialisent
+// pas sur une durée … il doit finir totalement ses crédits, même si ça prend
+// un an », « comme ça marche sur Kie »). Until then a plan lasted 30 days and
+// its unused credits were wiped at the end. Now a purchase ADDS its credits to
+// the balance, the balance stays until the customer spends it, and buying
+// again — any plan, at any time — tops it up. `currentTier` only says which
+// plan was bought last and `tierPeriodStart` when (the relances key on it);
+// neither gates a debit any more: the balance alone does.
 //
 // Credits without a plan (2026-10-17, owner: credits an admin adds must show
 // on the user's dashboard and be spendable): an account with no active plan
@@ -31,8 +35,6 @@ import { getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
 import type { EngineName } from './engines/types';
 import { parseEngineVersions, type EngineVersionKey } from './engine-versions';
 
-const TIER_PERIOD_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-
 export type CreditRefusal = 'NO_ACTIVE_TIER' | 'TIER_EXPIRED' | 'INSUFFICIENT_CREDITS';
 
 export interface CreditStatus {
@@ -40,20 +42,15 @@ export interface CreditStatus {
   reason?: 'NO_ACTIVE_TIER' | 'TIER_EXPIRED';
   /** Which tier is active, or null (no active tier). */
   tier: PricingTierId | null;
-  /** The plan's monthly credits, or null when there's no active tier. */
+  /** The bar's full scale: the last plan's credits, or the balance when a
+   *  top-up made it bigger; null when there's no plan. */
   max: number | null;
   /** Credits left — the plan's, or credits given without a plan — or null
    *  when there is nothing to spend from (no plan, nothing given). */
   remaining: number | null;
   /**
-   * When the current period ends — the credits left expire then — or null
-   * when there's no active tier.
-   *
-   * Returned here rather than re-read by callers: this function already loads
-   * `tierPeriodStart`, and on a `connection_limit=1` pooled connection every
-   * extra query is a serialized round trip to the database, not a parallel
-   * one. It is also the only place that knows whether the period is still
-   * valid — a caller reading the column itself could show a lapsed date.
+   * Always null since 2026-12-05: credits no longer expire. Kept in the
+   * shape so the pages that showed an end date simply show none.
    */
   periodEndsAt: Date | null;
   /**
@@ -82,8 +79,8 @@ const NONE = { tier: null, max: null, remaining: null, periodEndsAt: null } as c
 
 /**
  * The user's plan and credits, for display and as the first step of a debit.
- * Also clears a lapsed period (its credits expire), so opening any app page
- * keeps the plan honest.
+ * Nothing expires: the balance is what the customer has left, whenever they
+ * bought it.
  */
 export async function getCreditStatus(prisma: PrismaClient, userId: string): Promise<CreditStatus> {
   const user = await prisma.user.findUnique({
@@ -119,24 +116,15 @@ export async function getCreditStatus(prisma: PrismaClient, userId: string): Pro
     return { reason: 'NO_ACTIVE_TIER', ...NONE, onboarded, engineVersions, infoSince };
   }
 
-  if (!user.tierPeriodStart || Date.now() - user.tierPeriodStart.getTime() >= TIER_PERIOD_MS) {
-    // Period lapsed without a renewal: the plan ends and its unused credits
-    // expire with it.
-    await prisma.user.update({
-      where: { id: userId },
-      data: { currentTier: null, tierPeriodStart: null, creditsBalance: 0 },
-    });
-    return { reason: 'TIER_EXPIRED', ...NONE, onboarded, engineVersions, infoSince };
-  }
-
+  const remaining = Math.max(0, user.creditsBalance);
   return {
     onboarded,
     engineVersions,
     infoSince,
     tier: tier.id,
-    max: tier.creditsPerMonth,
-    remaining: Math.max(0, user.creditsBalance),
-    periodEndsAt: new Date(user.tierPeriodStart.getTime() + TIER_PERIOD_MS),
+    max: Math.max(tier.creditsPerMonth, remaining),
+    remaining,
+    periodEndsAt: null,
   };
 }
 
@@ -162,18 +150,9 @@ export async function debitCredits(
   }
   if (cost <= 0) return { ok: true, balance: status.remaining };
 
+  // The balance alone decides (credits never expire).
   const { count } = await prisma.user.updateMany({
-    where: {
-      id: userId,
-      // Credits given without a plan: still no plan at the moment of the debit.
-      ...(status.tier
-        ? {
-            currentTier: status.tier,
-            tierPeriodStart: { gt: new Date(Date.now() - TIER_PERIOD_MS) },
-          }
-        : { currentTier: null }),
-      creditsBalance: { gte: cost },
-    },
+    where: { id: userId, creditsBalance: { gte: cost } },
     data: { creditsBalance: { decrement: cost } },
   });
   if (count === 0) {
@@ -235,12 +214,12 @@ export function priceNotVerifiedResponse(requestId: string): NextResponse {
 }
 
 /**
- * Activates or renews a tier — called once an Order actually transitions to
- * PAID (see moneriz-reconcile.ts). The balance is SET to the plan's credits
- * and the period restarts now: no carryover of unused credits, consistent
- * with a monthly subscription rather than a cumulative credit system. The
- * one exception: an account with no plan keeps the credits it was given by
- * hand, the plan's credits are added to them (2026-10-17).
+ * Records a paid plan — called once an Order actually transitions to PAID
+ * (moneriz-reconcile.ts, chariow-reconcile). Since 2026-12-05 the plan's
+ * credits are ADDED to whatever is left (credits never expire, a purchase is
+ * a top-up, as on Kie); `currentTier` becomes the plan just bought and
+ * `tierPeriodStart` the purchase date. One atomic increment, so two
+ * reconciles of different orders can never overwrite each other.
  */
 export async function activateTier(
   prisma: PrismaClient,
@@ -249,19 +228,12 @@ export async function activateTier(
 ): Promise<void> {
   const tier = getPricingTier(tierId);
   if (!tier) throw new Error(`activateTier: unknown tier ${tierId}`);
-  const tierPeriodStart = new Date();
-  // No plan yet: what was given by hand stays, the plan's credits come on top.
-  const first = await prisma.user.updateMany({
-    where: { id: userId, currentTier: null },
-    data: {
-      currentTier: tier.id,
-      tierPeriodStart,
-      creditsBalance: { increment: tier.creditsPerMonth },
-    },
-  });
-  if (first.count > 0) return;
   await prisma.user.update({
     where: { id: userId },
-    data: { currentTier: tier.id, tierPeriodStart, creditsBalance: tier.creditsPerMonth },
+    data: {
+      currentTier: tier.id,
+      tierPeriodStart: new Date(),
+      creditsBalance: { increment: tier.creditsPerMonth },
+    },
   });
 }

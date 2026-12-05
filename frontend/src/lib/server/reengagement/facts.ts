@@ -17,7 +17,7 @@
 import 'server-only';
 import type { PrismaClient } from '@prisma/client';
 import { offeredPrices } from '@/lib/provider-cost';
-import { TIER_PERIOD_MS, type ReengagementFacts, type ReengagementKind } from './schedule';
+import { type ReengagementFacts, type ReengagementKind } from './schedule';
 
 /** The cheapest render the command bar offers, in credits. */
 function cheapestRenderCost(): number {
@@ -40,7 +40,7 @@ export interface ReengagementFactsByUser {
 export async function gatherReengagementFacts(
   prisma: PrismaClient,
   userIds: readonly string[],
-  now: Date,
+  _now: Date,
 ): Promise<ReengagementFactsByUser> {
   const empty: ReengagementFactsByUser = { facts: new Map(), history: new Map() };
   if (userIds.length === 0) return empty;
@@ -105,9 +105,7 @@ export async function gatherReengagementFacts(
   // The last render matters only to a subscriber whose plan is running —
   // it is the « nothing made for a fortnight » rule, and nothing else.
   const activeIds = users
-    .filter(
-      (u) => u.tierPeriodStart && u.tierPeriodStart.getTime() + TIER_PERIOD_MS > now.getTime(),
-    )
+    .filter((u) => u.tierPeriodStart !== null) // every customer (credits never expire)
     .map((u) => u.id);
   const lastRender = new Map<string, Date>();
   if (activeIds.length > 0) {

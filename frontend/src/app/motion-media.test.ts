@@ -8,12 +8,15 @@ import {
   MEDIA_ORIGIN,
   motionFilm,
   PRESENTATION_EDITION,
+  FILM_EDITIONS,
   presentationFilm,
 } from './motion-media';
 
 describe('motion films — served from Cloudflare R2, not from Vercel', () => {
   it('builds the video and poster URLs on the media origin', () => {
-    const edition = FILMS_EDITION ? `-${FILMS_EDITION}` : '';
+    // `ajouter` has its own edition since 2026-12-01 (FILM_EDITIONS).
+    const own = FILM_EDITIONS.ajouter ?? FILMS_EDITION;
+    const edition = own ? `-${own}` : '';
     expect(motionFilm('ajouter', 'fr')).toEqual({
       src: `${MEDIA_ORIGIN}/motion/ajouter${edition}-fr.mp4`,
       poster: `${MEDIA_ORIGIN}/motion/ajouter${edition}-fr.jpg`,

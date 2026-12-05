@@ -24,7 +24,6 @@ import { offeredPrices } from '@/lib/provider-cost';
 import { relanceEmail } from './emails';
 import {
   pickReengagement,
-  TIER_PERIOD_MS,
   type ReengagementFacts,
   type ReengagementKind,
   type SentRelance,
@@ -151,9 +150,7 @@ export async function runReengagement(input: RunReengagementInput): Promise<RunR
 
   // The last render, needed only for subscribers whose plan is running.
   const activeIds = reachable
-    .filter(
-      (u) => u.tierPeriodStart && u.tierPeriodStart.getTime() + TIER_PERIOD_MS > now.getTime(),
-    )
+    .filter((u) => u.tierPeriodStart !== null) // every customer (credits never expire)
     .map((u) => u.id);
   const lastRender = new Map<string, Date>();
   if (activeIds.length > 0) {

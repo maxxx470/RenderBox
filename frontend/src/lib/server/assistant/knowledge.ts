@@ -32,7 +32,7 @@ export function buildRenderBoxDoc(): string {
   const presets = AMBIANCE_KEYS.map((k) => PRESETS[k].label.fr).join(', ');
   const tiers = PRICING_TIERS.map(
     (t) =>
-      `${TIER_NAME[t.id] ?? t.id} : ${t.creditsPerMonth.toLocaleString('fr-FR')} crédits par mois, ${t.priceUsd.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} $US de référence, facturés ${t.priceXof.toLocaleString('fr-FR')} FCFA`,
+      `${TIER_NAME[t.id] ?? t.id} : ${t.creditsPerMonth.toLocaleString('fr-FR')} crédits sans date d’expiration, ${t.priceUsd.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} $US de référence, facturés ${t.priceXof.toLocaleString('fr-FR')} FCFA`,
   ).join(' ; ');
   const m1 = ENGINE_LABELS.nanobanana;
   const m2 = ENGINE_LABELS.gpt_image;
@@ -103,8 +103,8 @@ VIDÉO (animer un rendu)
 ABONNEMENTS ET CRÉDITS
 - ${tiers}.
 - Un crédit RenderPro est un crédit du fournisseur d’IA : chaque image produite (un rendu, Commenter, Ajouter ou Améliorer) coûte exactement ce que le moteur facture à la taille choisie — ${describePrices('fr')} ; N variantes coûtent N fois ce prix ; les images de référence ne coûtent rien. Le même prix pour tout le monde. ${ASSISTANT_COST > 0 ? `Un message à l'assistant coûte ${ASSISTANT_COST} crédits.` : "L'assistant est gratuit."} Le coût s'affiche sur le bouton d'envoi avant le clic. Les crédits sont retirés au lancement et rendus si la génération échoue. Le solde est visible dans la pastille bleue de l'en-tête et sur l'Accueil.
-- Une formule dure 30 jours à partir du paiement, sans prélèvement automatique ensuite. Les crédits non utilisés expirent à la fin de la période, sans report. Choisir une formule (ou renouveler la sienne) démarre une nouvelle période de 30 jours avec tous ses crédits.
-- Page Abonnement : le « Solde actuel » (crédits restants, formule et date d'expiration), un avertissement quand il ne reste plus assez de crédits, les trois formules (crédits par mois, prix en FCFA, un équivalent indicatif dans la devise du pays du visiteur — en euros en Europe, en dirhams au Maroc, en dinars en Algérie… — ou en dollars ailleurs, la formule actuelle marquée). On paie toujours en FCFA ; l’équivalent n’est qu’une indication puis l’« Historique » des paiements.
+- Les crédits n’expirent jamais (depuis le 5 décembre 2026) : ils restent sur le compte jusqu’à ce que l’utilisateur les dépense, même un an plus tard. Pas d’abonnement ni de prélèvement automatique. Chaque nouvel achat, quelle que soit la formule, s’ajoute au solde restant.
+- Page Abonnement : le « Solde actuel » (crédits restants et dernière formule achetée, sans date d'expiration), un avertissement quand il ne reste plus assez de crédits, les trois formules (crédits, prix en FCFA, un équivalent indicatif dans la devise du pays du visiteur — en euros en Europe, en dirhams au Maroc, en dinars en Algérie… — ou en dollars ailleurs, la formule actuelle marquée). On paie toujours en FCFA ; l’équivalent n’est qu’une indication puis l’« Historique » des paiements.
 - Une limite quotidienne anti-abus existe aussi ; si elle est atteinte, réessayer le lendemain.
 - Sans formule ou sans assez de crédits, toute l'interface reste visible et utilisable : c'est au moment de lancer un rendu (Générer, Commenter, Ajouter, Améliorer) que s'ouvre une petite fenêtre « Choisissez une formule » avec les trois formules, pour en choisir une sans quitter la page.
 

@@ -71,12 +71,12 @@ describe('PricingCard — one card for the landing and the Abonnement page', () 
   it('prints the figures of pricing-tiers.ts: the dollar reference, the FCFA charged, the credits', () => {
     const [decouverte, standard, pro] = PRICING_TIERS;
     expect(cardText(decouverte!, 'fr', 'band')).toContain('6 000 FCFA');
-    expect(cardText(decouverte!, 'fr', 'band')).toContain('500 crédits / mois');
-    expect(cardText(standard!, 'fr', 'band')).toContain('1 500 crédits / mois');
-    expect(cardText(pro!, 'fr', 'band')).toContain('4 000 crédits / mois');
+    expect(cardText(decouverte!, 'fr', 'band')).toContain('500 crédits, sans date d’expiration');
+    expect(cardText(standard!, 'fr', 'band')).toContain('1 500 crédits, sans date d’expiration');
+    expect(cardText(pro!, 'fr', 'band')).toContain('4 000 crédits, sans date d’expiration');
     expect(cardText(pro!, 'fr', 'band')).toContain('36 000 FCFA');
-    expect(cardText(decouverte!, 'en', 'band')).toContain('500 credits / month');
-    expect(cardText(pro!, 'en', 'band')).toContain('4,000 credits / month');
+    expect(cardText(decouverte!, 'en', 'band')).toContain('500 credits, no expiry date');
+    expect(cardText(pro!, 'en', 'band')).toContain('4,000 credits, no expiry date');
   });
 
   // 2026-10-29 (owner): the headline is the dollar reference written in the
@@ -125,7 +125,7 @@ describe('PricingCard — one card for the landing and the Abonnement page', () 
   it('lists the details in the agreed order, FR and EN, under the credits', () => {
     const order = {
       fr: [
-        'crédits / mois',
+        'crédits, sans date d’expiration',
         "Générez autant d'images que vos crédits le permettent",
         'Génération de vidéos',
         'Deux moteurs : Nano Banana et ChatGPT',
@@ -133,7 +133,7 @@ describe('PricingCard — one card for the landing and the Abonnement page', () 
         'Assistant intégré',
       ],
       en: [
-        'credits / month',
+        'credits, no expiry date',
         'Generate as many images as your credits allow',
         'Video generation',
         'Two engines: Nano Banana and ChatGPT',

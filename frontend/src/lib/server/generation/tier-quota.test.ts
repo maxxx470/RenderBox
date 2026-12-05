@@ -9,7 +9,6 @@ import {
 } from './tier-quota';
 
 const NOW = new Date('2026-06-15T00:00:00.000Z');
-const CUTOFF = new Date('2026-05-16T00:00:00.000Z'); // NOW − 30 days
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -39,7 +38,7 @@ describe('credits given without a plan', () => {
     prismaMock.user.updateMany.mockResolvedValueOnce({ count: 1 } as never);
     expect(await debitCredits(prismaMock, 'user-1', 50)).toEqual({ ok: true, balance: 50 });
     expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
-      where: { id: 'user-1', currentTier: null, creditsBalance: { gte: 50 } },
+      where: { id: 'user-1', creditsBalance: { gte: 50 } },
       data: { creditsBalance: { decrement: 50 } },
     });
   });
@@ -87,33 +86,12 @@ describe('getCreditStatus', () => {
     expect((await getCreditStatus(prismaMock, 'user-1')).reason).toBe('NO_ACTIVE_TIER');
   });
 
-  it('expires the plan and its unused credits once the period lapsed (>= 30 days), lazily', async () => {
+  it('never expires: a plan bought a year ago keeps every credit left (2026-12-05)', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({
       currentTier: 'standard',
-      tierPeriodStart: new Date('2026-05-15T00:00:00.000Z'), // 31 days ago
+      tierPeriodStart: new Date('2025-06-01T00:00:00.000Z'), // over a year ago
       creditsBalance: 1200,
     } as never);
-    prismaMock.user.update.mockResolvedValueOnce({} as never);
-
-    expect(await getCreditStatus(prismaMock, 'user-1')).toEqual({
-      onboarded: false,
-      engineVersions: { nanobanana: 'visio-2-1', gpt_image: 'pixel-2-5' },
-      infoSince: null,
-      reason: 'TIER_EXPIRED',
-      tier: null,
-      max: null,
-      remaining: null,
-      periodEndsAt: null,
-    });
-    // No carryover: the balance goes to 0 with the plan.
-    expect(prismaMock.user.update).toHaveBeenCalledWith({
-      where: { id: 'user-1' },
-      data: { currentTier: null, tierPeriodStart: null, creditsBalance: 0 },
-    });
-  });
-
-  it('reports the balance, the monthly credits and the expiry date of an active plan', async () => {
-    prismaMock.user.findUnique.mockResolvedValueOnce(activeUser('standard', 2350));
 
     expect(await getCreditStatus(prismaMock, 'user-1')).toEqual({
       onboarded: false,
@@ -121,9 +99,24 @@ describe('getCreditStatus', () => {
       infoSince: null,
       tier: 'standard',
       max: 1500,
+      remaining: 1200,
+      periodEndsAt: null,
+    });
+    // Nothing is wiped.
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+
+  it('reports the balance with no end date; the bar scales to a balance bigger than the plan', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce(activeUser('standard', 2350));
+
+    expect(await getCreditStatus(prismaMock, 'user-1')).toEqual({
+      onboarded: false,
+      engineVersions: { nanobanana: 'visio-2-1', gpt_image: 'pixel-2-5' },
+      infoSince: null,
+      tier: 'standard',
+      max: 2350,
       remaining: 2350,
-      // 30 days after tierPeriodStart — shown as the credits' expiry date.
-      periodEndsAt: new Date('2026-07-01T00:00:00.000Z'),
+      periodEndsAt: null,
     });
     expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
@@ -136,12 +129,7 @@ describe('debitCredits', () => {
 
     expect(await debitCredits(prismaMock, 'user-1', 6)).toEqual({ ok: true, balance: 494 });
     expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'user-1',
-        currentTier: 'decouverte',
-        tierPeriodStart: { gt: CUTOFF },
-        creditsBalance: { gte: 6 },
-      },
+      where: { id: 'user-1', creditsBalance: { gte: 6 } },
       data: { creditsBalance: { decrement: 6 } },
     });
     // Never a read-then-write: no plain update of the balance.
@@ -187,7 +175,7 @@ describe('debitCredits', () => {
     expect(b).toMatchObject({ reason: 'INSUFFICIENT_CREDITS' });
   });
 
-  it('refuses with NO_ACTIVE_TIER / TIER_EXPIRED without touching the balance', async () => {
+  it('refuses with NO_ACTIVE_TIER without touching the balance; an old plan still spends', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({
       currentTier: null,
       tierPeriodStart: null,
@@ -198,19 +186,15 @@ describe('debitCredits', () => {
       reason: 'NO_ACTIVE_TIER',
       balance: null,
     });
+    expect(prismaMock.user.updateMany).not.toHaveBeenCalled();
 
     prismaMock.user.findUnique.mockResolvedValueOnce({
       currentTier: 'pro',
-      tierPeriodStart: new Date('2026-05-01T00:00:00.000Z'),
+      tierPeriodStart: new Date('2026-01-01T00:00:00.000Z'),
       creditsBalance: 5000,
     } as never);
-    prismaMock.user.update.mockResolvedValueOnce({} as never);
-    expect(await debitCredits(prismaMock, 'user-1', 50)).toEqual({
-      ok: false,
-      reason: 'TIER_EXPIRED',
-      balance: null,
-    });
-    expect(prismaMock.user.updateMany).not.toHaveBeenCalled();
+    prismaMock.user.updateMany.mockResolvedValueOnce({ count: 1 } as never);
+    expect(await debitCredits(prismaMock, 'user-1', 50)).toEqual({ ok: true, balance: 4950 });
   });
 
   it('a zero cost (the free assistant) debits nothing but still needs a plan', async () => {
@@ -263,44 +247,21 @@ describe('creditRefusalResponse', () => {
 });
 
 describe('activateTier', () => {
-  it('a first plan starts now and adds its credits to those given by hand', async () => {
-    prismaMock.user.updateMany.mockResolvedValueOnce({ count: 1 } as never);
-    await activateTier(prismaMock, 'user-1', 'pro');
-    expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
-      where: { id: 'user-1', currentTier: null },
-      data: { currentTier: 'pro', tierPeriodStart: NOW, creditsBalance: { increment: 4000 } },
-    });
-    expect(prismaMock.user.update).not.toHaveBeenCalled();
-  });
-
-  it('a renewal SETS the balance to the plan’s credits — no carryover, no stacking', async () => {
-    prismaMock.user.updateMany.mockResolvedValueOnce({ count: 0 } as never);
-    prismaMock.user.update.mockResolvedValueOnce({} as never);
-    await activateTier(prismaMock, 'user-1', 'decouverte');
-    expect(prismaMock.user.update).toHaveBeenCalledWith({
-      where: { id: 'user-1' },
-      data: { currentTier: 'decouverte', tierPeriodStart: NOW, creditsBalance: 500 },
-    });
-  });
-
   it.each([
     ['decouverte', 500],
     ['standard', 1500],
     ['pro', 4000],
-  ] as const)('buying %s gives %i credits (first plan and renewal)', async (tier, credits) => {
-    prismaMock.user.updateMany.mockResolvedValueOnce({ count: 1 } as never);
-    await activateTier(prismaMock, 'user-1', tier);
-    expect(prismaMock.user.updateMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
+  ] as const)(
+    'buying %s ADDS %i credits to what is left, whatever was bought before',
+    async (tier, credits) => {
+      prismaMock.user.update.mockResolvedValueOnce({} as never);
+      await activateTier(prismaMock, 'user-1', tier);
+      expect(prismaMock.user.update).toHaveBeenLastCalledWith({
+        where: { id: 'user-1' },
         data: { currentTier: tier, tierPeriodStart: NOW, creditsBalance: { increment: credits } },
-      }),
-    );
-    prismaMock.user.updateMany.mockResolvedValueOnce({ count: 0 } as never);
-    prismaMock.user.update.mockResolvedValueOnce({} as never);
-    await activateTier(prismaMock, 'user-1', tier);
-    expect(prismaMock.user.update).toHaveBeenLastCalledWith({
-      where: { id: 'user-1' },
-      data: { currentTier: tier, tierPeriodStart: NOW, creditsBalance: credits },
-    });
-  });
+      });
+      // Never a SET of the balance: no reset, ever.
+      expect(prismaMock.user.updateMany).not.toHaveBeenCalled();
+    },
+  );
 });

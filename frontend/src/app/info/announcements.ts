@@ -39,6 +39,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'credits-never-expire',
+    date: '2026-12-05',
+    kind: 'shipped',
+    title: {
+      fr: 'Vos crédits n’expirent plus',
+      en: 'Your credits no longer expire',
+    },
+    body: {
+      fr: 'Les crédits achetés restent sur votre compte jusqu’à ce que vous les utilisiez, même un an plus tard : plus de remise à zéro au bout de 30 jours. Chaque nouvel achat, quelle que soit la formule, s’ajoute à ce qui vous reste. Pas d’abonnement, rien n’est prélevé automatiquement.',
+      en: 'The credits you buy stay on your account until you use them, even a year later: no more reset after 30 days. Every new purchase, whatever the plan, is added to what you have left. No subscription, nothing is charged automatically.',
+    },
+  },
+  {
     id: 'video-animation',
     date: '2026-11-07',
     kind: 'shipped',

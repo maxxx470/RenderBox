@@ -9,7 +9,6 @@ import {
   pickReengagement,
   PROSPECT_STEPS,
   LAPSED_STEPS,
-  TIER_PERIOD_MS,
   WINBACK_AFTER_MS,
   WINBACK_EVERY_MS,
   type ReengagementFacts,
@@ -158,24 +157,17 @@ describe('reengagementProgress — the paying stages', () => {
     expect(p.total).toBe(2);
   });
 
-  it('a plan that ended 8 days ago: one of two due', () => {
-    const periodStart = new Date(NOW.getTime() - (TIER_PERIOD_MS / DAY + 8) * DAY);
-    const p = reengagementProgress(facts({ hasPaid: true, tierPeriodStart: periodStart }), NOW);
-    expect(p.stage).toBe('lapsed');
-    expect(p.total).toBe(2);
-    expect(p.sent).toBe(0);
-  });
-
-  it('a plan that ended 40 days ago skips day 7, so only ONE is left', () => {
-    const periodStart = new Date(NOW.getTime() - (TIER_PERIOD_MS / DAY + 40) * DAY);
-    const f = facts({ hasPaid: true, tierPeriodStart: periodStart });
+  it('credits never expire: bought 40 days ago, still a customer out of two (2026-12-05)', () => {
+    const periodStart = new Date(NOW.getTime() - 40 * DAY);
+    const f = facts({ hasPaid: true, tierPeriodStart: periodStart, creditsBalance: 500 });
     const p = reengagementProgress(f, NOW);
-    expect(p.total).toBe(1);
-    expect(pickReengagement(f, NOW, 'u1')?.kind).toBe('lapsed_day30');
+    expect(p.stage).toBe('subscriber');
+    expect(p.total).toBe(2);
+    expect(String(pickReengagement(f, NOW, 'u1')?.kind ?? '')).not.toMatch(/^lapsed_/);
   });
 
   it('a dormant ex-subscriber: one invitation per semester', () => {
-    const periodStart = new Date(NOW.getTime() - TIER_PERIOD_MS - WINBACK_AFTER_MS - DAY);
+    const periodStart = new Date(NOW.getTime() - WINBACK_AFTER_MS - DAY);
     const fresh = reengagementProgress(facts({ hasPaid: true, tierPeriodStart: periodStart }), NOW);
     expect(fresh.stage).toBe('dormant');
     expect(fresh.sent).toBe(0);

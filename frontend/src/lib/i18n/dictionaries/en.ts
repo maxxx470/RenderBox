@@ -128,12 +128,12 @@ const en: Record<keyof typeof fr, string> = {
   'tarifs.eyebrow': 'Plans',
   'tarifs.headTitle': 'Top up your account',
   'tarifs.balanceLabel': 'Current balance',
-  'tarifs.balancePlan': '{tier} plan · credits valid until {date}',
+  'tarifs.balancePlan': 'Last plan: {tier} · your credits never expire',
   'tarifs.creditsOne': '{count} credit',
   'tarifs.creditsMany': '{count} credits',
   'tarifs.alertNone': 'You have no active plan. Pick one below to get your credits.',
   'tarifs.alertEmpty':
-    'You no longer have enough credits for a render. Pick a plan below: it starts a new 30-day period with all its credits.',
+    'You no longer have enough credits for a render. Pick a plan below: its credits are added to your balance.',
   'tarifs.usdNote':
     'The figure above is indicative, converted into your currency at the day’s rate. Payment is made in FCFA, at the amount shown in red.',
   'tarifs.methodsNote':
@@ -144,7 +144,7 @@ const en: Record<keyof typeof fr, string> = {
   'tarifs.historyEmpty': 'No payments yet.',
   'tarifs.historyItem': '{tier} plan',
   'tarifs.badgeCurrent': 'Your plan',
-  'tarifs.ctaRenew': 'Renew',
+  'tarifs.ctaRenew': 'Buy again',
   'tarifs.demoNote': 'Free access: every feature is already open. Payment will come with accounts.',
   'app.railHome': 'Home',
   'app.notificationsNews': 'See what’s new in RenderPro',
@@ -487,8 +487,7 @@ const en: Record<keyof typeof fr, string> = {
   'app.genHomeInputPlaceholder': 'Describe the render to generate, or drop a reference image…',
   'app.genHomeQuickStartError': 'Quick start failed. Try again.',
   'app.genHomeNoTierTitle': 'No active plan',
-  'app.genHomeNoTierBody':
-    'Choose a plan to unlock your monthly generations (Nano Banana + ChatGPT).',
+  'app.genHomeNoTierBody': 'Choose a plan to get your credits (Nano Banana + ChatGPT).',
   'app.genHomeChooseTier': 'View pricing',
   'app.genHomeCardPlaceholder':
     'Upload a photo, a sketch or an image export of your project to start',
@@ -498,10 +497,10 @@ const en: Record<keyof typeof fr, string> = {
   'landing.heroFanTag': 'ambiance',
   'landing.heroSliderLabel': 'Render previews, one ambiance per card',
   'app.noTierLabel': 'No active plan',
-  'app.quotaLabel': '{remaining}/{max} left this month',
+  'app.quotaLabel': '{remaining}/{max} left',
   'app.noActiveTierError': 'You have no active plan. Choose a plan to generate.',
   'app.insufficientCreditsError':
-    'Not enough credits for this generation. Choose or renew a plan to continue.',
+    'Not enough credits for this generation. Choose a plan to top up your balance.',
   'app.creditsCta': 'See plans',
   'plans.title': 'Choose a plan',
   'plans.costLine': 'Cost: {cost} credits, your balance: {balance} credits',
@@ -585,7 +584,7 @@ const en: Record<keyof typeof fr, string> = {
   'page.accountEyebrow': 'Account',
   'page.settingsSubtitle': 'Your profile, your generation preferences and your plan.',
   'page.pricingSubtitle':
-    'A plan lasts 30 days, with no automatic charge: unused credits expire at the end of the period.',
+    'No subscription and no automatic charge: your credits never expire. They stay on your account until you use them, and every new purchase is added to your balance.',
   'dashboard.noTierTitle': 'No plan',
   'dashboard.videoTitle': 'Discover RenderPro in 2 minutes',
   'dashboard.videoPlay': 'Play the video',
@@ -861,7 +860,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.userDetail.fReferral': 'Heard of us through',
   'admin.userDetail.planTitle': 'Plan and credits',
   'admin.userDetail.noPlan': 'No plan running',
-  'admin.userDetail.planUntil': 'Until {date}',
+  'admin.userDetail.planBought': 'Bought on {date}',
   'admin.userDetail.creditsAdjust': 'Adjust credits',
   'admin.userDetail.creditsAmount': 'Number of credits',
   'admin.userDetail.creditsReason': 'Reason (written to the log)',
@@ -1030,7 +1029,7 @@ const en: Record<keyof typeof fr, string> = {
   'parametres.planNoneCredits': '{n} credits available, given without a plan.',
   'parametres.planNoneHint': 'Choose a plan to generate your images.',
   'parametres.planOf': '/ {max} credits',
-  'parametres.planUntil': 'Valid until {date}',
+  'parametres.planUntil': 'Your credits never expire',
   'parametres.planImages': '{min} to {max} images',
   'parametres.managePlan': 'Manage my plan',
   'parametres.choosePlan': 'Choose a plan',
@@ -1280,9 +1279,9 @@ const en: Record<keyof typeof fr, string> = {
   'landing.faqSubtitle': 'Answers to the questions we hear most about RenderPro.',
 
   'landing.faqTitle': 'Everything you need to know before you start',
-  'landing.faq1Q': 'What happens if I switch tiers mid-month?',
+  'landing.faq1Q': 'Do my credits expire at the end of the month?',
   'landing.faq1A':
-    "The new plan's credits replace the ones you had left right away, for 30 days — no stacking, no carryover.",
+    'No. Your credits never expire: they stay on your account until you use them, even a year later. Every new purchase, whatever the plan, is added to what you have left.',
   'landing.faq2Q': 'Do I own the renders?',
   'landing.faq2A': 'Yes. Every render you generate is yours, with no commercial-use limit.',
   'landing.faq3Q': "What's the difference between the two AI engines?",
@@ -1293,7 +1292,7 @@ const en: Record<keyof typeof fr, string> = {
     'Generations stop until your next purchase: the app then offers you the plans. Nothing is charged automatically — never a surprise charge.',
   'landing.faq5Q': 'Can I cancel any time?',
   'landing.faq5A':
-    'Yes, no commitment. Your access stays active until the already-paid period ends.',
+    'Yes, no commitment and no automatic charge. The credits you already bought stay yours, with no time limit.',
   'landing.faq7A':
     'The Assistant button opens a message box to the RenderPro team: write your question, the answer arrives in the app and a notification lets you know. The films on the Info page also show each feature step by step.',
   'landing.faq7Q': 'What if I get lost in the app?',
@@ -1321,14 +1320,14 @@ const en: Record<keyof typeof fr, string> = {
   'landing.pricingTitlePrefix': 'Pick the volume that fits ',
   'landing.pricingTitleAccent': 'your projects',
   'landing.pricingSubtitle':
-    'Same engines, same ambiances: only the number of credits a month changes.',
-  'landing.pricingPeriod': '/ month',
+    'Same engines, same ambiances: only the number of credits changes. Your credits never expire.',
+  'landing.pricingPeriod': 'one-time payment',
   'landing.pricingLocal': '≈ {amount}',
   'landing.pricingBadgeFeatured': 'Most popular',
   'landing.pricingTierDecouverteName': 'Discovery',
   'landing.pricingTierStandardName': 'Standard',
   'landing.pricingTierProName': 'Pro',
-  'landing.pricingFeatureCredits': '{count} credits / month',
+  'landing.pricingFeatureCredits': '{count} credits, no expiry date',
   'landing.pricingFeatureImages': 'Generate as many images as your credits allow',
   'landing.pricingFeatureVideos': 'Video generation',
   'landing.pricingFeatureAll': 'Access to every RenderPro feature',

@@ -7,7 +7,6 @@ import type { PrismaClient } from '@prisma/client';
 
 const DAY = 24 * 60 * 60 * 1000;
 // A plan lasts 30 days from tierPeriodStart (tier-quota.ts).
-const TIER_PERIOD_MS = 30 * DAY;
 
 export interface Count {
   key: string;
@@ -112,7 +111,8 @@ export async function computeInsights(
       where: {
         ...live,
         currentTier: { not: null },
-        tierPeriodStart: { gt: new Date(now.getTime() - TIER_PERIOD_MS) },
+        // Credits never expire (2026-12-05): a plan counts while credits remain.
+        creditsBalance: { gt: 0 },
       },
       _count: { _all: true },
     }),

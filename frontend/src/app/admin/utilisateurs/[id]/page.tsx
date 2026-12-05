@@ -90,8 +90,6 @@ const RELANCE_STOP_KEY: Record<NonNullable<RelanceDetail['stopped']>, Translatio
   deleted: 'admin.users.relanceStop.deleted',
 };
 
-const PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
-
 export default function AdminUserDetailPage() {
   const { t, locale } = useLocale();
   const params = useParams<{ id: string }>();
@@ -152,8 +150,8 @@ export default function AdminUserDetailPage() {
     const s = t(key);
     return s === key ? k : s;
   };
-  const periodEnd = user.tierPeriodStart && new Date(user.tierPeriodStart).getTime() + PERIOD_MS;
-  const planLive = Boolean(user.currentTier && periodEnd && periodEnd > Date.now());
+  // The last plan bought; credits never expire (2026-12-05), so no end date.
+  const planLive = Boolean(user.currentTier);
   const profile: [TranslationKey, string | null][] = [
     ['admin.userDetail.fPhone', user.phone],
     ['admin.userDetail.fProfession', word('onboarding.profession.', user.profession)],
@@ -296,10 +294,10 @@ export default function AdminUserDetailPage() {
                   ? t(TIER_NAME_KEY[user.currentTier as PricingTierId])
                   : t('admin.userDetail.noPlan')}
               </div>
-              {planLive && periodEnd && (
+              {planLive && user.tierPeriodStart && (
                 <div className="text-[11px] text-[#1E36D6]/80">
-                  {t('admin.userDetail.planUntil', {
-                    date: new Date(periodEnd).toLocaleDateString(intl),
+                  {t('admin.userDetail.planBought', {
+                    date: new Date(user.tierPeriodStart).toLocaleDateString(intl),
                   })}
                 </div>
               )}

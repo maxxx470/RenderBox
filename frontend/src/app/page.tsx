@@ -93,8 +93,8 @@ function structuredData(locale: Locale) {
           priceCurrency: 'XOF',
           description:
             locale === 'fr'
-              ? `${tier.creditsPerMonth.toLocaleString('fr-FR')} crédits pour 30 jours`
-              : `${tier.creditsPerMonth.toLocaleString('en-US')} credits for 30 days`,
+              ? `${tier.creditsPerMonth.toLocaleString('fr-FR')} crédits sans date d’expiration`
+              : `${tier.creditsPerMonth.toLocaleString('en-US')} credits that never expire`,
         })),
       },
       { '@type': 'FAQPage', inLanguage: locale, mainEntity: faq },

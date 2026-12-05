@@ -407,13 +407,7 @@ function PreferencesCard({ initialEngine, demo }: { initialEngine: EngineName; d
 
 // ── Formule ─────────────────────────────────────────────────────────────────
 
-function PlanCard({
-  surface,
-  periodEndsAt,
-}: {
-  surface: AppSurfaceProps;
-  periodEndsAt: string | null;
-}) {
+function PlanCard({ surface }: { surface: AppSurfaceProps; periodEndsAt: string | null }) {
   const { t, locale } = useLocale();
   const intl = locale === 'fr' ? 'fr-FR' : 'en-US';
   const { tier, creditsBalance, creditsMax } = surface;
@@ -447,9 +441,6 @@ function PlanCard({
   const left = Math.max(0, creditsBalance ?? 0);
   const max = creditsMax ?? 0;
   const share = max > 0 ? Math.min(100, Math.round((left / max) * 100)) : 0;
-  const endDate = periodEndsAt
-    ? new Date(periodEndsAt).toLocaleDateString(intl, { day: 'numeric', month: 'long' })
-    : null;
 
   return (
     <section className={`${CARD} ${GRADIENT} text-white`}>
@@ -478,7 +469,7 @@ function PlanCard({
         <div className="h-full rounded-full bg-white" style={{ width: `${share}%` }} />
       </div>
       <div className="flex flex-wrap justify-between gap-2 text-[12.5px] text-white/85">
-        {endDate ? <span>{t('parametres.planUntil', { date: endDate })}</span> : <span />}
+        <span>{t('parametres.planUntil')}</span>
         <span>
           {t('parametres.planImages', {
             min: imageRange(left).min.toLocaleString(intl),

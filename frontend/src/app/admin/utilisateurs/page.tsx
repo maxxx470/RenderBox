@@ -60,8 +60,6 @@ const FILTER_LABEL_KEY: Record<(typeof STATUS_FILTERS)[number], TranslationKey> 
   DELETED: 'admin.users.filterDeleted',
 };
 
-const PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
-
 function rowStatusBadge(
   u: UserRow,
   t: (key: TranslationKey) => string,
@@ -118,12 +116,9 @@ export default function AdminUsersPage() {
     const s = t(key);
     return s === key ? k : s;
   };
-  // A plan counts only while its 30-day period runs.
+  // The last plan bought (credits never expire since 2026-12-05).
   const plan = (u: UserRow) =>
-    u.currentTier &&
-    u.tierPeriodStart &&
-    Date.now() - new Date(u.tierPeriodStart).getTime() < PERIOD_MS &&
-    u.currentTier in TIER_NAME_KEY
+    u.currentTier && u.currentTier in TIER_NAME_KEY
       ? t(TIER_NAME_KEY[u.currentTier as PricingTierId])
       : null;
 

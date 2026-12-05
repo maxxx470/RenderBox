@@ -23,9 +23,9 @@ function body(): string {
   const fcfa = (n: number) => n.toLocaleString('en-US').replace(/,/g, ' ');
   const plans = PRICING_TIERS.map(
     (t) =>
-      `- ${en[NAMES[t.id]]}: $${t.priceUsd.toFixed(2)} a month, billed ${fcfa(t.priceXof)} FCFA, for ${fcfa(
+      `- ${en[NAMES[t.id]]}: $${t.priceUsd.toFixed(2)} one-time, billed ${fcfa(t.priceXof)} FCFA, for ${fcfa(
         t.creditsPerMonth,
-      )} credits, valid 30 days`,
+      )} credits that never expire`,
   ).join('\n');
   const faq = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     .map(
@@ -60,7 +60,7 @@ function body(): string {
 ## Pricing
 
 ${plans}
-- One credit is one credit of the AI provider: each image costs exactly what the engine charges at the size asked for — ${describePrices('en')}. The materials sheet is free. Unused credits expire after 30 days. No subscription renews by itself.
+- One credit is one credit of the AI provider: each image costs exactly what the engine charges at the size asked for — ${describePrices('en')}. The materials sheet is free. Credits never expire: they stay on the account until used, and every new purchase is added to the balance. No subscription, nothing renews by itself.
 
 ## Pages
 
