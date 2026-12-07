@@ -1185,6 +1185,8 @@ const en: Record<keyof typeof fr, string> = {
   'landing.possiblesBody':
     'Renders, sections, presentation boards, axonometrics: a few examples made with RenderPro.',
   'landing.possiblesAlt': 'Architectural render made with RenderPro',
+  'landing.carouselPrev': 'Previous image',
+  'landing.carouselNext': 'Next image',
   'landing.beforeAfterExterior': 'Exterior',
   'landing.beforeAfterInterior': 'Interior',
   'landing.beforeAfterAltBeforeInterior':

@@ -1223,6 +1223,8 @@ const fr = {
   'landing.possiblesBody':
     'Rendus, coupes, planches de présentation, axonométries : quelques exemples réalisés avec RenderPro.',
   'landing.possiblesAlt': 'Rendu architectural réalisé avec RenderPro',
+  'landing.carouselPrev': 'Image précédente',
+  'landing.carouselNext': 'Image suivante',
   'landing.beforeAfterExterior': 'Extérieur',
   'landing.beforeAfterInterior': 'Intérieur',
   'landing.beforeAfterAltBeforeInterior':

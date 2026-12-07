@@ -27,6 +27,7 @@
 // stat strip that was already on the page (presets/engines/materials).
 import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { LANDING_SLIDE, LandingCarousel } from './LandingCarousel';
 import { useRouter } from 'next/navigation';
 import {
   Category,
@@ -646,21 +647,28 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
             title={t('landing.possiblesTitle')}
             subtitle={t('landing.possiblesBody')}
           />
-          <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-5 min-[860px]:gap-4">
-            {Array.from({ length: 20 }, (_, i) => (
-              <Reveal key={i} delayMs={60 + (i % 5) * 60}>
-                <img
-                  src={`/vitrine/possibles/rendu-${String(i + 1).padStart(2, '0')}.webp`}
-                  alt={t('landing.possiblesAlt')}
-                  width={896}
-                  height={1200}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-[3/4] w-full rounded-2xl object-cover shadow-[0_8px_24px_rgba(23,22,31,0.10)]"
-                />
-              </Reveal>
-            ))}
-          </div>
+          {/* Auto carousel since 2026-12-07 (owner), with buttons for a mouse. */}
+          <Reveal delayMs={60}>
+            <LandingCarousel
+              label={t('landing.possiblesTitle')}
+              prevLabel={t('landing.carouselPrev')}
+              nextLabel={t('landing.carouselNext')}
+            >
+              {Array.from({ length: 20 }, (_, i) => (
+                <li key={i} className={LANDING_SLIDE}>
+                  <img
+                    src={`/vitrine/possibles/rendu-${String(i + 1).padStart(2, '0')}.webp`}
+                    alt={t('landing.possiblesAlt')}
+                    width={896}
+                    height={1200}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-[3/4] w-full rounded-2xl object-cover shadow-[0_8px_24px_rgba(23,22,31,0.10)]"
+                  />
+                </li>
+              ))}
+            </LandingCarousel>
+          </Reveal>
         </section>
 
         {/* VIDEO ANIMATION (2026-11-08; seven clips since 2026-11-16, the four
