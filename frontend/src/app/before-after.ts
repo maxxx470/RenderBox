@@ -36,6 +36,11 @@
 // the sketchbook binding — then exported at 1440×900. The 2026-10-05 stand-ins
 // (sketches derived from renders by a pencil filter) are gone.
 
+// 2026-12-07 — the exterior pair is now a SketchUp-style model capture → its
+// render (owner: « maquettes 3D et rendus, pas de dessin à la main »), so the
+// landing no longer shares a picture with the course sales page. Generated in
+// Flow (Nano Banana 2.1), checked by overlay, cropped 16:10, 1440×900.
+
 export type BeforeAfterKind = 'exterior' | 'interior';
 
 export interface BeforeAfterPair {
@@ -49,8 +54,8 @@ export interface BeforeAfterPair {
 export const BEFORE_AFTER_PAIRS: BeforeAfterPair[] = [
   {
     kind: 'exterior',
-    before: '/avant-apres/exterieur-croquis.jpg',
-    after: '/avant-apres/exterieur-rendu.jpg',
+    before: '/avant-apres/exterieur-maquette-v2.jpg',
+    after: '/avant-apres/exterieur-rendu-v2.jpg',
   },
   {
     kind: 'interior',

@@ -630,7 +630,11 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
                         <RenderVisual />
                       )
                     }
-                    beforeLabel={t('landing.beforeAfterLabelBefore')}
+                    beforeLabel={t(
+                      exterior
+                        ? 'landing.beforeAfterLabelBeforeModel'
+                        : 'landing.beforeAfterLabelBefore',
+                    )}
                     afterLabel={t('landing.beforeAfterLabelAfter')}
                   />
                 </Reveal>

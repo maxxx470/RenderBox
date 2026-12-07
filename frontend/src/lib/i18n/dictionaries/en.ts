@@ -1175,9 +1175,10 @@ const en: Record<keyof typeof fr, string> = {
   'landing.animCta': 'Animate one of my renders',
   'landing.animSecondary': 'See how it works',
   'landing.beforeAfterAltBefore':
-    'Freehand sketch of a contemporary villa: a cantilevered upper floor, a pergola and a pool.',
+    'SketchUp-style 3D model capture of a contemporary villa: a cantilevered upper floor, a pergola and a pool.',
   'landing.beforeAfterAltAfter':
-    'The same villa as a photorealistic render: white render, oak cladding, pool, golden-hour light.',
+    'The same villa as a photorealistic render: white render, oak pergola, pool, late-afternoon light.',
+  'landing.beforeAfterLabelBeforeModel': '3D model',
   'landing.beforeAfterLabelBefore': 'Sketch',
   'landing.beforeAfterLabelAfter': 'RenderPro render',
   'landing.possiblesEyebrow': 'Gallery',

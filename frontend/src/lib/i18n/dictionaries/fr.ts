@@ -1213,9 +1213,10 @@ const fr = {
   'landing.animCta': 'Animer un de mes rendus',
   'landing.animSecondary': 'Voir comment ça marche',
   'landing.beforeAfterAltBefore':
-    "Croquis à main levée d'une villa contemporaine : un étage en porte-à-faux, une pergola et une piscine.",
+    "Capture d'une maquette 3D type SketchUp d'une villa contemporaine : un étage en porte-à-faux, une pergola et une piscine.",
   'landing.beforeAfterAltAfter':
-    'La même villa en rendu photoréaliste : enduit blanc, bardage en chêne, piscine, lumière de fin de journée.',
+    "La même villa en rendu photoréaliste : enduit blanc, pergola en chêne, piscine, lumière de fin d'après-midi.",
+  'landing.beforeAfterLabelBeforeModel': 'Maquette 3D',
   'landing.beforeAfterLabelBefore': 'Esquisse',
   'landing.beforeAfterLabelAfter': 'Rendu RenderPro',
   'landing.possiblesEyebrow': 'Galerie',
