@@ -657,7 +657,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
               {Array.from({ length: 20 }, (_, i) => (
                 <li key={i} className={LANDING_SLIDE}>
                   <img
-                    src={`/vitrine/possibles/rendu-${String(i + 1).padStart(2, '0')}.webp`}
+                    src={`/vitrine/possibles-v2/rendu-${String(i + 1).padStart(2, '0')}.webp`}
                     alt={t('landing.possiblesAlt')}
                     width={896}
                     height={1200}
