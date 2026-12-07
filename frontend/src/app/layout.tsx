@@ -65,6 +65,10 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(process.env.GOOGLE_SITE_VERIFICATION
       ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
       : {}),
+    // Pinterest « Claim your website » (2026-12-07, owner): proves renderpro.app
+    // belongs to the RenderPro Pinterest account, so every Pin linking here is
+    // attributed to it. Public by design (it is a <meta> anyone can read).
+    other: { 'p:domain_verify': 'ec1c5aa7fc4dcfafca4cfb4caf444e23' },
   };
 }
 
