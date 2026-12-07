@@ -1432,8 +1432,8 @@ export const USE_CASES: readonly UseCase[] = [
       ],
     },
     hero: {
-      before: AB('/avant-apres/exterieur-croquis.jpg'),
-      after: AB('/avant-apres/exterieur-rendu.jpg'),
+      before: AB('/avant-apres/exterieur-maquette-v2.jpg'),
+      after: AB('/avant-apres/exterieur-rendu-v2.jpg'),
     },
     steps: {
       fr: [
