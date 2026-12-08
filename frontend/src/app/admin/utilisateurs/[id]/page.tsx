@@ -11,6 +11,7 @@ import { ENGINE_LABELS } from '@/lib/server/generation/engine-labels';
 import { EngineLogo } from '@/components/EngineLogo';
 import type { EngineName } from '@/lib/server/generation/engines/types';
 import { TIER_NAME_KEY } from '../../../PricingCard';
+import { EmailUserCard } from './EmailUserCard';
 
 interface UserDetail {
   id: string;
@@ -488,6 +489,8 @@ export default function AdminUserDetailPage() {
           )}
         </section>
       ) : null}
+
+      <EmailUserCard userId={user.id} email={user.email} locale={locale} />
 
       <section className="rounded-[14px] bg-white p-4.5">
         <h2 className="mb-3.5 text-[13px] font-semibold text-[#17161F]">
