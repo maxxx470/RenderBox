@@ -35,7 +35,7 @@ import {
 import { getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
 import { createLogger } from '@/lib/server/logger';
 import {
-  activeCheckoutProvider,
+  checkoutProviderFor,
   chariowCheckout,
   digitsOnly,
   isChariowCertainRefusal,
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const { tier } = parsed.data;
     const mode = parsed.data.mode ?? 'iframe';
 
-    const provider = activeCheckoutProvider();
+    const provider = checkoutProviderFor(req.headers.get('x-vercel-ip-country'));
     if (provider === 'moneriz' && !isMonerizConfigured()) {
       return NextResponse.json(
         { code: 'PAYMENT_PROVIDER_UNCONFIGURED', message: 'Payment provider not configured' },

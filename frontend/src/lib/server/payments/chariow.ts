@@ -34,6 +34,8 @@ import { getOrderMetadataTier, getPricingTier, type PricingTierId } from '@/lib/
 import { activateTier } from '@/lib/server/generation/tier-quota';
 import { log } from '@/lib/server/observability/log';
 import { alertAdminsIfStockShort } from './moneriz-reconcile';
+import { isMonerizConfigured } from './moneriz';
+import { MOBILE_MONEY_COUNTRIES } from '@/lib/payment-methods';
 
 const BASE_URL = 'https://api.chariow.com/v1';
 const TIMEOUT_MS = 15_000;
@@ -91,6 +93,30 @@ export function isChariowWebhookConfigured(): boolean {
 export function activeCheckoutProvider(): 'chariow' | 'moneriz' {
   if (process.env.PAYMENT_PROVIDER?.trim().toLowerCase() === 'moneriz') return 'moneriz';
   return isChariowConfigured() ? 'chariow' : 'moneriz';
+}
+
+/**
+ * The provider for ONE visitor, by the country Vercel reads off their IP
+ * (2026-12-08, owner: Chariow's card payments are blocked — a customer in
+ * Myanmar could not pay — so « Moneriz va apparaître seulement pour les pays
+ * qui n'ont pas de mobile money et qui veulent payer par carte »):
+ *   - the six mobile-money countries keep Chariow;
+ *   - any other KNOWN country gets Moneriz's card checkout, once
+ *     MONERIZ_SECRET_KEY is set (Chariow otherwise, as before);
+ *   - an unknown country (no header, off Vercel) stays on Chariow.
+ * `PAYMENT_PROVIDER=moneriz` and a missing Chariow config still send
+ * everyone to Moneriz, exactly as `activeCheckoutProvider` does.
+ * Never pass `User.country` here: it is free text, not an ISO code.
+ */
+export function checkoutProviderFor(
+  countryHeader: string | null | undefined,
+): 'chariow' | 'moneriz' {
+  const base = activeCheckoutProvider();
+  if (base === 'moneriz') return 'moneriz';
+  const country = countryHeader?.trim().toUpperCase() ?? '';
+  if (!/^[A-Z]{2}$/.test(country) || country === 'XX') return 'chariow';
+  if ((MOBILE_MONEY_COUNTRIES as readonly string[]).includes(country)) return 'chariow';
+  return isMonerizConfigured() ? 'moneriz' : 'chariow';
 }
 
 // ───────────────────────────────────────────────────────────────────────

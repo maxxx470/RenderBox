@@ -8,6 +8,7 @@ vi.mock('./moneriz-reconcile', () => ({ alertAdminsIfStockShort: vi.fn(async () 
 import {
   CHARIOW_PRODUCTS,
   activeCheckoutProvider,
+  checkoutProviderFor,
   decideChariowStatus,
   isCompleteCustomer,
   parseChariowSale,
@@ -146,6 +147,44 @@ describe('activeCheckoutProvider', () => {
     expect(activeCheckoutProvider()).toBe('chariow');
     vi.stubEnv('PAYMENT_PROVIDER', 'moneriz');
     expect(activeCheckoutProvider()).toBe('moneriz');
+  });
+});
+
+describe('checkoutProviderFor', () => {
+  function chariowOn() {
+    vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
+    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', SECRET);
+    vi.stubEnv('PAYMENT_PROVIDER', '');
+    vi.stubEnv('MONERIZ_SECRET_KEY', 'izp_live_sk_x');
+  }
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('keeps Chariow for the six mobile-money countries', () => {
+    chariowOn();
+    for (const c of ['BJ', 'BF', 'CI', 'ML', 'SN', 'tg'])
+      expect(checkoutProviderFor(c)).toBe('chariow');
+  });
+  it('sends every other known country to Moneriz (card)', () => {
+    chariowOn();
+    for (const c of ['MM', 'FR', 'US', 'CM', 'NG']) expect(checkoutProviderFor(c)).toBe('moneriz');
+  });
+  it('stays on Chariow when the country is unknown', () => {
+    chariowOn();
+    for (const c of [null, undefined, '', 'XX', 'zzz'])
+      expect(checkoutProviderFor(c)).toBe('chariow');
+  });
+  it('stays on Chariow abroad while Moneriz has no key', () => {
+    chariowOn();
+    vi.stubEnv('MONERIZ_SECRET_KEY', '');
+    expect(checkoutProviderFor('MM')).toBe('chariow');
+  });
+  it('sends everyone to Moneriz when forced or when Chariow is off', () => {
+    chariowOn();
+    vi.stubEnv('PAYMENT_PROVIDER', 'moneriz');
+    expect(checkoutProviderFor('TG')).toBe('moneriz');
+    vi.stubEnv('PAYMENT_PROVIDER', '');
+    vi.stubEnv('CHARIOW_API_KEY', '');
+    expect(checkoutProviderFor('TG')).toBe('moneriz');
   });
 });
 

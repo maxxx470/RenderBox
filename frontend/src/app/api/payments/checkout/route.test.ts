@@ -239,6 +239,33 @@ describe('POST /api/payments/checkout — Chariow', () => {
     vi.unstubAllGlobals();
   });
 
+  it('routes a card-only country (Myanmar) to Moneriz even with Chariow on', async () => {
+    withUserAndOrder();
+    mockCheckout.mockResolvedValueOnce(SESSION);
+    const req = makeReq({ tier: 'standard' });
+    req.headers.set('x-vercel-ip-country', 'MM');
+    const res = await POST(req);
+    expect(res.status).toBe(201);
+    expect(mockCheckout).toHaveBeenCalled();
+    expect(prismaMock.order.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ provider: 'moneriz' }) }),
+    );
+  });
+
+  it('keeps a mobile-money country (Togo) on Chariow', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      id: 'user-1',
+      email: 'me@example.com',
+      name: 'Ama Koffi',
+      phone: null,
+    } as never);
+    const req = makeReq({ tier: 'standard' });
+    req.headers.set('x-vercel-ip-country', 'TG');
+    const res = await POST(req);
+    expect(res.status).toBe(422);
+    expect(mockCheckout).not.toHaveBeenCalled();
+  });
+
   it('asks for the customer details first, prefilled from the account, without an Order', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({
       id: 'user-1',
