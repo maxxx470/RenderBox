@@ -36,7 +36,7 @@ export function EmailUserCard({
     try {
       await api(`/api/admin/users/${userId}/email`, {
         method: 'POST',
-        body: JSON.stringify({ subject: subject.trim(), text: text.trim() }),
+        body: { subject: subject.trim(), text: text.trim() },
       });
       setNote({ ok: true, msg: en ? `Sent to ${email}.` : `Envoyé à ${email}.` });
       setSubject('');
@@ -50,9 +50,11 @@ export function EmailUserCard({
             ? en
               ? 'Resend is not configured on the server.'
               : "Resend n'est pas configuré sur le serveur."
-            : en
-              ? 'The e-mail could not be sent.'
-              : "L'e-mail n'a pas pu partir.",
+            : (en ? 'The e-mail could not be sent' : "L'e-mail n'a pas pu partir") +
+              (code
+                ? ` (${code}${err instanceof ApiError && err.body.message ? ` : ${String(err.body.message)}` : ''})`
+                : '') +
+              '.',
       });
     } finally {
       setBusy(false);
