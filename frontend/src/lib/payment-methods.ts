@@ -70,7 +70,7 @@ export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
  * session, crypto only. The « Payer par carte bancaire » button stays hidden
  * until SasPay activates the card — flip to true then, and redeploy.
  */
-export const SASPAY_CARD_ENABLED = false;
+export const SASPAY_CARD_ENABLED = true; // owner: keep the button while SasPay activates the card
 
 /** Which sentence the pricing surfaces show, given the card's real state. */
 export function paymentMethodsNoteKey(): 'tarifs.methodsNote' | 'tarifs.methodsNoteWithCard' {
