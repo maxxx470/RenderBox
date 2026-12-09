@@ -70,10 +70,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ ok: true, ignored: 'webhook.test' }, { headers });
     }
     if (!isSaspayWebhookConfigured()) {
+      // No secret yet means no SasPay checkout was ever opened (it needs both
+      // keys), so nothing can be lost: answer 200 so the dashboard accepts
+      // the address while the owner creates the webhook (2026-12-09).
       log.warn('saspay webhook: no SASPAY_WEBHOOK_SECRET configured', {
         requestId: ctx.requestId,
       });
-      return NextResponse.json({ error: 'WEBHOOK_NOT_CONFIGURED' }, { status: 503, headers });
+      return NextResponse.json({ ok: true, ignored: 'not_configured' }, { headers });
     }
     if (
       !verifySaspaySignature(
