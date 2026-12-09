@@ -98,6 +98,7 @@ describe('parseChariowSale', () => {
         amount: { value: 15000, formatted: '15 000 FCFA', currency: 'XOF' },
         product: { id: 'prd_qlo7a0kw' },
         payment: { fee: { value: 450, currency: 'XOF' } },
+        settlement: { service_fee: { value: 300, currency: 'XOF' } },
       }),
     ).toEqual({
       id: 'sal_9',
@@ -105,7 +106,7 @@ describe('parseChariowSale', () => {
       amount: 15000,
       currency: 'XOF',
       productId: 'prd_qlo7a0kw',
-      fee: 450,
+      fee: 750,
     });
     expect(parseChariowSale(null)).toBeNull();
     expect(parseChariowSale({ status: 'completed' })).toBeNull();

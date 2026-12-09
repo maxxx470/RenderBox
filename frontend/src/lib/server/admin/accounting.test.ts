@@ -33,12 +33,12 @@ const topUp = (iso: string, amountUsd = 5) => ({ amountUsd, createdAt: new Date(
 const BEFORE_XOF = 3 * 5 * XOF_PER_USD;
 
 describe('orderFeeXof — what the payment provider really keeps', () => {
-  it('Chariow keeps 10 %: 8 % payment fee + 2 % service fee, read on real sales', () => {
-    expect(CHARIOW_FEE_RATE).toBe(0.1);
-    // A 3 000 FCFA sale: 240 + 60 kept, 2 700 paid out.
-    expect(orderFeeXof({ amount: 3000, provider: 'chariow', commissionAmount: null })).toBe(300);
-    // The order recorded only the 8 % payment fee: the 2 % is still due.
-    expect(orderFeeXof({ amount: 6000, provider: 'chariow', commissionAmount: 480 })).toBe(600);
+  it('Chariow keeps 15 % on its Starter plan: 8 % payment fee + 7 % service fee', () => {
+    expect(CHARIOW_FEE_RATE).toBe(0.15);
+    // A 3 000 FCFA sale: 240 + 210 kept, 2 550 paid out.
+    expect(orderFeeXof({ amount: 3000, provider: 'chariow', commissionAmount: null })).toBe(450);
+    // The order recorded only the 8 % payment fee: the 7 % is still due.
+    expect(orderFeeXof({ amount: 6000, provider: 'chariow', commissionAmount: 480 })).toBe(900);
   });
 
   it('Moneriz keeps 5 %; an unknown provider only what it recorded', () => {
@@ -68,7 +68,7 @@ describe('computeAccounting — the accounts in /admin', () => {
 
     const a = await computeAccounting(prismaMock, NOW, []);
 
-    const fee = 600 + 1_500; // 10 % of 6 000 and of 15 000
+    const fee = 900 + 2_250; // 15 % of 6 000 and of 15 000
     const kie = 5 * XOF_PER_USD; // the purchase of this month: 3 000 FCFA
     expect(a.periods.month).toMatchObject({
       revenueXof: 21_000,

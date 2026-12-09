@@ -714,7 +714,7 @@ const fr = {
   'admin.stock.financesTitle': 'Finances depuis le début',
   'admin.stock.revenue': 'Revenus (paiements reçus)',
   'admin.stock.kieCost': 'Achats de crédits Kie (5 $ = 1 000 crédits)',
-  'admin.stock.providerFee': 'Commission Chariow (10 %)',
+  'admin.stock.providerFee': 'Commission Chariow (15 %)',
   'admin.stock.profit': 'Bénéfice',
   'admin.stock.margin': 'Marge',
   'admin.stock.marginsTitle': 'Marge minimale garantie par formule',
@@ -802,7 +802,8 @@ const fr = {
   'admin.acc.tip': '{month} — entrées {in} · dépenses {out} · résultat {res}',
   'admin.acc.breakdown': 'Détail des dépenses',
   'admin.acc.feeLine': 'Commission Chariow ({pct})',
-  'admin.acc.feeNote': 'sur chaque vente : 8 % de frais de paiement + 2 % de frais de service',
+  'admin.acc.feeNote':
+    'sur chaque vente : 8 % de frais de paiement + 7 % de frais de service (15 % jusqu’à 5 000 $ vendus, puis 10 %)',
   'admin.acc.kieLine': 'Achats de crédits Kie ({usd} $ = {credits} crédits)',
   'admin.acc.kieNote': 'achats : {p} · images faites : {n} · crédits utilisés : {c}',
   'admin.acc.fixedLine': 'Charges fixes',

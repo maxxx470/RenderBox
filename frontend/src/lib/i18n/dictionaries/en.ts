@@ -691,7 +691,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.stock.financesTitle': 'Finances since the start',
   'admin.stock.revenue': 'Revenue (payments received)',
   'admin.stock.kieCost': 'Kie credit purchases ($5 = 1,000 credits)',
-  'admin.stock.providerFee': 'Chariow fee (10%)',
+  'admin.stock.providerFee': 'Chariow fee (15%)',
   'admin.stock.profit': 'Profit',
   'admin.stock.margin': 'Margin',
   'admin.stock.marginsTitle': 'Minimum guaranteed margin per plan',
@@ -778,7 +778,8 @@ const en: Record<keyof typeof fr, string> = {
   'admin.acc.tip': '{month} — in {in} · expenses {out} · result {res}',
   'admin.acc.breakdown': 'Where the money goes',
   'admin.acc.feeLine': 'Chariow fee ({pct})',
-  'admin.acc.feeNote': 'on each sale: 8% payment fee + 2% service fee',
+  'admin.acc.feeNote':
+    'on each sale: 8% payment fee + 7% service fee (15% until $5,000 sold, then 10%)',
   'admin.acc.kieLine': 'Kie credit purchases (${usd} = {credits} credits)',
   'admin.acc.kieNote': 'purchases: {p} · images made: {n} · credits used: {c}',
   'admin.acc.fixedLine': 'Fixed costs',

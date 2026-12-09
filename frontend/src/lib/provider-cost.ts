@@ -39,12 +39,16 @@ export const XOF_PER_CREDIT = KIE_USD_PER_CREDIT * XOF_PER_USD;
 export const MONERIZ_FEE_RATE = 0.05;
 /**
  * Chariow's cut on every sale, the provider since 2026-11-28 (mobile money):
- * 10 %, read on the owner's real Chariow sales on 2026-12-09 — 8 % of payment
- * fee (`payment.fee`) plus 2 % of service fee (`settlement.service_fee`); the
- * seller receives 90 % (3 000 FCFA sold → 240 + 60 kept → 2 700 paid out).
- * The owner thought 15 %: the sales say 10 %.
+ * 15 % on its Starter plan, which a store keeps until it has sold 5 000 $ in
+ * all — then 10 % (Growth), down to 9 % past 15 000 $ (Scale). Chariow's own
+ * help, « Quelle est la tarification appliquée sur Chariow ? », read
+ * 2026-12-09, and the owner's real sales agree: 8 % of payment fee
+ * (`payment.fee`) plus the service fee (`settlement.service_fee`), 7 % on a
+ * Starter store (3 000 sold → 2 550 paid out), 2 % on one past 5 000 $. The
+ * RenderPro store is far from 5 000 $: 15 %, as the owner said. Each order now
+ * records its real cut (chariow.ts), so the rate is only the fallback.
  */
-export const CHARIOW_FEE_RATE = 0.1;
+export const CHARIOW_FEE_RATE = 0.15;
 /** The commission of the provider now in use — what `planMargin` charges a
  *  plan against. Chariow since 2026-11-28 (Moneriz only takes the card-only
  *  countries). One line to change if the provider ever changes again. */

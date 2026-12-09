@@ -240,7 +240,8 @@ export interface ChariowSale {
   amount: number | null;
   currency: string | null;
   productId: string | null;
-  /** Chariow's fee on this sale, when it says so. */
+  /** Chariow's whole cut on this sale, when it says so: the payment fee plus
+   *  the service fee taken on the payout (8 % + 7 % on a Starter store). */
   fee: number | null;
 }
 
@@ -262,7 +263,11 @@ export function parseChariowSale(raw: unknown): ChariowSale | null {
   const id = str(s?.id);
   if (!s || !id) return null;
   const amount = money(s.amount);
-  const fee = money(obj(s.payment)?.fee);
+  const paymentFee = money(obj(s.payment)?.fee).value;
+  const serviceFee = money(obj(s.settlement)?.service_fee).value;
+  const fee = {
+    value: paymentFee === null ? null : paymentFee + (serviceFee ?? 0),
+  };
   return {
     id,
     status: str(s.status),
