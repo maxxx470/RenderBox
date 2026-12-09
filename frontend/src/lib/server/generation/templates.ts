@@ -30,19 +30,19 @@ interface TemplateDef {
 export const TEMPLATES: Record<TemplateKey, TemplateDef> = {
   jour_ext: {
     label: { fr: 'Jour extérieur', en: 'Exterior day' },
-    image: '/modeles/jour-ext.webp',
+    image: '/modeles/jour-ext-v2.webp',
   },
   jour_int: {
     label: { fr: 'Jour intérieur', en: 'Interior day' },
-    image: '/modeles/jour-int.webp',
+    image: '/modeles/jour-int-v2.webp',
   },
   nuit_ext: {
     label: { fr: 'Nuit extérieur', en: 'Exterior night' },
-    image: '/modeles/nuit-ext.webp',
+    image: '/modeles/nuit-ext-v2.webp',
   },
   nuit_int: {
     label: { fr: 'Nuit intérieur', en: 'Interior night' },
-    image: '/modeles/nuit-int.webp',
+    image: '/modeles/nuit-int-v2.webp',
   },
 };
 
