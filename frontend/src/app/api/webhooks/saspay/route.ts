@@ -37,6 +37,22 @@ const TRANSACTION_EVENTS = new Set([
 const LOOKBACK_MS = 48 * 60 * 60 * 1000;
 const MAX_ORDERS = 25;
 
+function isTestEvent(rawBody: string, header: string | null): boolean {
+  if (header === 'webhook.test') return true;
+  try {
+    const p: unknown = JSON.parse(rawBody);
+    return !!p && typeof p === 'object' && (p as { event?: unknown }).event === 'webhook.test';
+  } catch {
+    return false;
+  }
+}
+
+/** A reachability probe (GET/HEAD) from the dashboard: alive, nothing else. */
+export async function GET(): Promise<NextResponse> {
+  return NextResponse.json({ ok: true });
+}
+export const HEAD = GET;
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
   return withRequestContext(ctx, async () => {
@@ -46,6 +62,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const rawBody = await req.text().catch(() => null);
     if (rawBody === null) {
       return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400, headers });
+    }
+    // SasPay checks the address when the webhook is created, before its
+    // secret can be on Vercel: a test event moves nothing, so it is answered
+    // 200 whatever its signature (2026-12-09, the dashboard refused the URL).
+    if (isTestEvent(rawBody, req.headers.get('x-webhook-event'))) {
+      return NextResponse.json({ ok: true, ignored: 'webhook.test' }, { headers });
     }
     if (!isSaspayWebhookConfigured()) {
       log.warn('saspay webhook: no SASPAY_WEBHOOK_SECRET configured', {
