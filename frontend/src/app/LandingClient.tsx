@@ -661,7 +661,13 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
               {Array.from({ length: 20 }, (_, i) => (
                 <li key={i} className={LANDING_SLIDE}>
                   <img
-                    src={`/vitrine/possibles-v2/rendu-${String(i + 1).padStart(2, '0')}.webp`}
+                    src={
+                      // Slide 17 is the site board (empty plot / building / result),
+                      // remade 2026-12-09 (owner) with labels in the visitor's language.
+                      i === 16
+                        ? `/vitrine/possibles-v2/rendu-17-${locale}.webp`
+                        : `/vitrine/possibles-v2/rendu-${String(i + 1).padStart(2, '0')}.webp`
+                    }
                     alt={t('landing.possiblesAlt')}
                     width={896}
                     height={1200}
