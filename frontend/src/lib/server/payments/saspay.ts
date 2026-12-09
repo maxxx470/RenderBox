@@ -38,7 +38,7 @@
 // hosted page will show.
 import 'server-only';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { Order, PrismaClient } from '@prisma/client';
+import type { Order, Prisma, PrismaClient } from '@prisma/client';
 import { getOrderMetadataTier, getPricingTier } from '@/lib/pricing-tiers';
 import { activateTier } from '@/lib/server/generation/tier-quota';
 import { log } from '@/lib/server/observability/log';
@@ -337,6 +337,16 @@ export async function reconcileSaspayOrder(
             ...(fee !== null ? { commissionAmount: fee, netAmount: order.amount - fee } : {}),
           }
         : {}),
+      // Why it did not end in a payment, for the purchase relances
+      // (reengagement/checkout.ts); the plan id in metadata is kept.
+      ...(!paid
+        ? {
+            metadata: withFailureReason(
+              order.metadata,
+              `saspay:${session.status}:${session.transactionStatus ?? '-'}`,
+            ),
+          }
+        : {}),
     },
   });
 
@@ -359,4 +369,17 @@ export async function reconcileSaspayOrder(
     }
   }
   return { changed: won, status: won ? decision.status : order.status };
+}
+
+/**
+ * The order's metadata with why it did not end in a payment (2026-12-09),
+ * read by the purchase relances (reengagement/checkout.ts). Keeps every
+ * key already there — the plan id above all.
+ */
+export function withFailureReason(metadata: unknown, reason: string): Prisma.InputJsonValue {
+  const base =
+    metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+      ? (metadata as Record<string, Prisma.InputJsonValue>)
+      : {};
+  return { ...base, failureReason: reason };
 }

@@ -36,7 +36,7 @@ import { log } from '@/lib/server/observability/log';
 import { alertAdminsIfStockShort } from './moneriz-reconcile';
 import { isMonerizConfigured } from './moneriz';
 import { CHARIOW_MOBILE_MONEY_COUNTRIES } from '@/lib/payment-methods';
-import { isSaspayConfigured } from './saspay';
+import { isSaspayConfigured, withFailureReason } from './saspay';
 
 const BASE_URL = 'https://api.chariow.com/v1';
 const TIMEOUT_MS = 15_000;
@@ -405,6 +405,9 @@ export async function reconcileChariowOrder(
             ...(fee !== null ? { commissionAmount: fee, netAmount: settled - fee } : {}),
           }
         : {}),
+      // Why it did not end in a payment, for the purchase relances
+      // (reengagement/checkout.ts); the plan id in metadata is kept.
+      ...(!paid ? { metadata: withFailureReason(order.metadata, `chariow:${sale.status}`) } : {}),
     },
   });
 

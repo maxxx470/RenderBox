@@ -28,7 +28,13 @@ type Kind =
   | 'idle_subscriber'
   | 'lapsed_day7'
   | 'lapsed_day30'
-  | 'winback';
+  | 'winback'
+  | 'checkout_announce'
+  | 'checkout_expired'
+  | 'checkout_abandoned'
+  | 'checkout_failed_fixed'
+  | 'checkout_failed'
+  | 'checkout_reminder';
 
 /** The nine, in the order a reader meets them, grouped by who receives them. */
 const GROUPS: readonly { group: TranslationKey; kinds: readonly Kind[] }[] = [
@@ -39,6 +45,17 @@ const GROUPS: readonly { group: TranslationKey; kinds: readonly Kind[] }[] = [
   { group: 'admin.relances.groupSubscriber', kinds: ['credits_low', 'idle_subscriber'] },
   { group: 'admin.relances.groupLapsed', kinds: ['lapsed_day7', 'lapsed_day30'] },
   { group: 'admin.relances.groupDormant', kinds: ['winback'] },
+  {
+    group: 'admin.relances.groupCheckout',
+    kinds: [
+      'checkout_announce',
+      'checkout_expired',
+      'checkout_abandoned',
+      'checkout_failed_fixed',
+      'checkout_failed',
+      'checkout_reminder',
+    ],
+  },
 ];
 
 const WHEN: Record<Kind, TranslationKey> = {
@@ -51,6 +68,12 @@ const WHEN: Record<Kind, TranslationKey> = {
   lapsed_day7: 'admin.relances.whenLapsed7',
   lapsed_day30: 'admin.relances.whenLapsed30',
   winback: 'admin.relances.whenWinback',
+  checkout_announce: 'admin.relances.whenCheckoutAnnounce',
+  checkout_expired: 'admin.relances.whenCheckoutExpired',
+  checkout_abandoned: 'admin.relances.whenCheckoutAbandoned',
+  checkout_failed_fixed: 'admin.relances.whenCheckoutFailedFixed',
+  checkout_failed: 'admin.relances.whenCheckoutFailed',
+  checkout_reminder: 'admin.relances.whenCheckoutReminder',
 };
 
 export default function AdminRelancesPage() {

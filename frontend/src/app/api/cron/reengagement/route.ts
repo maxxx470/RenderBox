@@ -9,6 +9,7 @@ import { prisma } from '@/lib/server/prisma';
 import { createMailer } from '@/lib/server/email';
 import { createLogger } from '@/lib/server/logger';
 import { runReengagement, SEND_LIMIT } from '@/lib/server/reengagement/run';
+import { CHECKOUT_RELANCES_ENABLED, runCheckoutRelances } from '@/lib/server/reengagement/checkout';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 const log = createLogger();
@@ -89,9 +90,22 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       ...(dryRun ? { dryRun: true } : {}),
     });
 
-    log.info('reengagement tick', { ...result, requestId: ctx.requestId });
+    // The purchase relances (checkout.ts), behind their own switch: off
+    // until SasPay activates the card (owner, 2026-12-09).
+    const checkout = CHECKOUT_RELANCES_ENABLED
+      ? await runCheckoutRelances({
+          prisma,
+          mailer: createMailer({ RESEND_API_KEY: key, EMAIL_FROM: from }),
+          secret,
+          requestId: ctx.requestId,
+          sendLimit,
+          ...(dryRun ? { dryRun: true } : {}),
+        })
+      : { skipped: 'disabled' as const };
+
+    log.info('reengagement tick', { ...result, checkout, requestId: ctx.requestId });
     return NextResponse.json(
-      { ok: true, ...result },
+      { ok: true, ...result, checkout },
       { headers: { 'x-request-id': ctx.requestId } },
     );
   });

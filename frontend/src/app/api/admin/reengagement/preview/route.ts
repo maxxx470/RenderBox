@@ -20,26 +20,50 @@ import { createMailer } from '@/lib/server/email';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { relanceEmail } from '@/lib/server/reengagement/emails';
 import { REENGAGEMENT_KINDS, type ReengagementKind } from '@/lib/server/reengagement/schedule';
+import {
+  CHECKOUT_KINDS,
+  checkoutEmail,
+  type CheckoutKind,
+} from '@/lib/server/reengagement/checkout';
 import { unsubscribeUrl } from '@/lib/server/reengagement/unsubscribe-token';
 import type { Locale } from '@/lib/i18n/dictionaries';
 
-function readParams(req: NextRequest): { kind: ReengagementKind; locale: Locale } | null {
+type AnyKind = ReengagementKind | CheckoutKind;
+
+function readParams(req: NextRequest): { kind: AnyKind; locale: Locale } | null {
   const url = new URL(req.url);
   const kind = url.searchParams.get('kind');
   const lang = url.searchParams.get('lang');
-  if (!kind || !REENGAGEMENT_KINDS.includes(kind as ReengagementKind)) return null;
-  return { kind: kind as ReengagementKind, locale: lang === 'en' ? 'en' : 'fr' };
+  if (
+    !kind ||
+    !(
+      REENGAGEMENT_KINDS.includes(kind as ReengagementKind) ||
+      CHECKOUT_KINDS.includes(kind as CheckoutKind)
+    )
+  ) {
+    return null;
+  }
+  return { kind: kind as AnyKind, locale: lang === 'en' ? 'en' : 'fr' };
 }
 
 /** The preview is addressed to the admin, so it shows their own first name. */
 function previewFor(
-  kind: ReengagementKind,
+  kind: AnyKind,
   locale: Locale,
   admin: { id: string; email: string },
   name: string | null,
 ) {
   const first = name?.trim().split(/\s+/)[0] ?? null;
-  return relanceEmail(kind, {
+  if (CHECKOUT_KINDS.includes(kind as CheckoutKind)) {
+    // Shown with the Standard plan, so the « try Découverte » line shows too.
+    return checkoutEmail(kind as CheckoutKind, {
+      tier: 'standard',
+      firstName: first && first.length > 0 ? first : null,
+      locale,
+      unsubscribeUrl: unsubscribeUrl(admin.id, process.env.JWT_SECRET ?? 'preview', locale),
+    });
+  }
+  return relanceEmail(kind as ReengagementKind, {
     firstName: first && first.length > 0 ? first : null,
     locale,
     // The admin's own link: clicking it would unsubscribe the ADMIN, which

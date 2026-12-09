@@ -501,3 +501,9 @@ function bodyFor(kind: ReengagementKind, locale: Locale): Body {
 export function relanceEmail(kind: ReengagementKind, ctx: RelanceContext): RelanceEmail {
   return layout(bodyFor(kind, ctx.locale), ctx);
 }
+
+/** The shared mail frame, for the purchase relances of checkout.ts. */
+export type RelanceBody = Body;
+export function renderRelanceBody(body: RelanceBody, ctx: RelanceContext): RelanceEmail {
+  return layout(body, ctx);
+}
