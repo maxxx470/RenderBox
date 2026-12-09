@@ -2,7 +2,8 @@
 
 // « Comptabilité » on /admin (2026-10-17, owner: « combien je dépense, combien
 // je gagne … des graphiques si je suis en faillite ou si je gagne »): the
-// revenue, every expense (the provider's fee, the Kie API, fixed costs), what is
+// revenue, every expense (Chariow's 10 %, the money paid to Kie for credits —
+// 5 $ purchases since 2026-12-09 —, fixed costs), what is
 // left, for this month / last month / this year / since the start, and the
 // last 12 months in and out. Data: GET /api/admin/accounting
 // (lib/server/admin/accounting.ts).
@@ -63,8 +64,15 @@ export function AccountingCard() {
         },
         {
           key: 'kie',
-          label: t('admin.acc.kieLine'),
-          note: t('admin.acc.kieNote', { n: num(l.kieImages), c: num(l.kieCredits) }),
+          label: t('admin.acc.kieLine', {
+            usd: num(data?.kiePack.usd ?? 5),
+            credits: num(data?.kiePack.credits ?? 1000),
+          }),
+          note: t('admin.acc.kieNote', {
+            p: num(l.kiePurchases),
+            n: num(l.kieImages),
+            c: num(l.kieCredits),
+          }),
           xof: l.kieXof,
         },
         {
@@ -242,7 +250,16 @@ export function AccountingCard() {
             <li className="text-[#B8710B]">{t('admin.acc.direct', { n: num(l.directImages) })}</li>
           )}
           {data.fixedCosts.length === 0 && <li>{t('admin.acc.fixedHint')}</li>}
-          <li>{t('admin.acc.kieSince')}</li>
+          {data.kieBeforeTracking.count > 0 && (
+            <li>
+              {t('admin.acc.kieSince', {
+                count: num(data.kieBeforeTracking.count),
+                usd: num(data.kieBeforeTracking.usd),
+                xof: fcfa(data.kieBeforeTracking.xof),
+              })}
+            </li>
+          )}
+          <li>{t('admin.acc.kieUsed')}</li>
           <li>{t('admin.acc.rate', { rate: num(data.xofPerUsd) })}</li>
         </ul>
       )}

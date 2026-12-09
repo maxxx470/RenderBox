@@ -713,8 +713,8 @@ const fr = {
   'admin.stock.colImages': 'Images',
   'admin.stock.financesTitle': 'Finances depuis le début',
   'admin.stock.revenue': 'Revenus (paiements reçus)',
-  'admin.stock.kieCost': 'Coût Kie des crédits consommés',
-  'admin.stock.providerFee': 'Commission du prestataire (5 %)',
+  'admin.stock.kieCost': 'Achats de crédits Kie (5 $ = 1 000 crédits)',
+  'admin.stock.providerFee': 'Commission Chariow (10 %)',
   'admin.stock.profit': 'Bénéfice',
   'admin.stock.margin': 'Marge',
   'admin.stock.marginsTitle': 'Marge minimale garantie par formule',
@@ -801,10 +801,10 @@ const fr = {
   'admin.acc.chart': 'Entrées et sorties, 12 derniers mois',
   'admin.acc.tip': '{month} — entrées {in} · dépenses {out} · résultat {res}',
   'admin.acc.breakdown': 'Détail des dépenses',
-  'admin.acc.feeLine': 'Commission du prestataire ({pct})',
-  'admin.acc.feeNote': 'prise sur chaque paiement',
-  'admin.acc.kieLine': 'API Kie (les moteurs)',
-  'admin.acc.kieNote': '{n} images · {c} crédits Kie',
+  'admin.acc.feeLine': 'Commission Chariow ({pct})',
+  'admin.acc.feeNote': 'sur chaque vente : 8 % de frais de paiement + 2 % de frais de service',
+  'admin.acc.kieLine': 'Achats de crédits Kie ({usd} $ = {credits} crédits)',
+  'admin.acc.kieNote': 'achats : {p} · images faites : {n} · crédits utilisés : {c}',
   'admin.acc.fixedLine': 'Charges fixes',
   'admin.acc.fixedNone': 'aucune enregistrée',
   'admin.acc.direct':
@@ -812,7 +812,9 @@ const fr = {
   'admin.acc.fixedHint':
     'Aucune charge fixe (domaine, hébergement, abonnements) n’est encore comptée.',
   'admin.acc.kieSince':
-    'Le coût Kie est enregistré image par image depuis le 17 octobre 2026 ; avant, il n’est pas connu.',
+    'Vos {count} achats Kie faits avant le suivi ({usd} $ = {xof}) sont comptés dans « Cette année » et « Depuis le début ». Chaque nouvel achat s’enregistre dans Stock Kie, le jour où vous le faites.',
+  'admin.acc.kieUsed':
+    'Les crédits utilisés par les images ne sont pas une dépense de plus : ils viennent des achats Kie déjà comptés.',
   'admin.acc.rate':
     'Montants en FCFA. Taux utilisé pour les dépenses en dollars : 1 $ ≈ {rate} FCFA (17 octobre 2026).',
   'admin.acc.loadError': 'La comptabilité n’a pas pu être chargée. Rechargez la page.',

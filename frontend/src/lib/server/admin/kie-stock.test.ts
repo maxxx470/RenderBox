@@ -75,9 +75,10 @@ describe('computeKieStock', () => {
       // 2026-10-29: the round sums are back (6 000 / 15 000 / 36 000), so the
       // margins land on their intended figures again. 2026-11-02: Moneriz's
       // 5 % replaced the previous provider's 8 %, so each net margin rose three points.
-      ['decouverte', 75, 70],
-      ['standard', 70, 65],
-      ['pro', 66.7, 61.7],
+      // 2026-12-09: Chariow keeps 10 % (8 % + 2 %, read on real sales).
+      ['decouverte', 75, 65],
+      ['standard', 70, 60],
+      ['pro', 66.7, 56.7],
     ]);
   });
 

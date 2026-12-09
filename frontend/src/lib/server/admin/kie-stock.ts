@@ -3,7 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import { PRICING_TIERS, type PricingTierId } from '@/lib/pricing-tiers';
 import {
   KIE_USD_PER_CREDIT,
-  MONERIZ_FEE_RATE,
+  PROVIDER_FEE_RATE,
   XOF_PER_CREDIT,
   XOF_PER_USD,
   creditsValue,
@@ -123,6 +123,8 @@ export interface KieStock {
   finances: {
     revenueXof: number;
     kieCreditsConsumed: number;
+    /** Money paid to Kie for credits (5 $ purchases), since 2026-12-09 —
+     *  the value of the credits used before that day. */
     kieCostXof: number;
     providerFeeXof: number;
     profitXof: number;
@@ -223,7 +225,7 @@ export async function computeKieStock(
       usdPerCredit: KIE_USD_PER_CREDIT,
       xofPerUsd: XOF_PER_USD,
       xofPerCredit: XOF_PER_CREDIT,
-      providerFeeRate: MONERIZ_FEE_RATE,
+      providerFeeRate: PROVIDER_FEE_RATE,
     },
   };
 }

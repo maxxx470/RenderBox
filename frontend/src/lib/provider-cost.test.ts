@@ -98,7 +98,7 @@ describe('what the plans buy, and what they guarantee', () => {
   });
 
   // Prices end in 900 since 2026-10-28, which costs four tenths of a point.
-  it('guaranteed margins: gross 75 / 70 / 66.7 %, net of Moneriz 70 / 65 / 61.7 %', () => {
+  it('guaranteed margins: gross 75 / 70 / 66.7 %, net of Chariow 65 / 60 / 56.7 %', () => {
     const m = PRICING_TIERS.map((t) => planMargin(t));
     expect(m.map((x) => x.kieCostXof)).toEqual([1500, 4500, 12000]);
     const pct = (x: number) => Math.round(x * 1000) / 10;
@@ -106,9 +106,10 @@ describe('what the plans buy, and what they guarantee', () => {
     // the margins land exactly on their intended figures again (the 900-
     // ending prices of 2026-10-28 cost four tenths of a point).
     expect(m.map((x) => pct(x.gross))).toEqual([75, 70, 66.7]);
-    // 2026-11-02: Moneriz takes 5 % where the previous provider took 8 %, so every plan
-    // gained exactly three points of net margin (67 / 62 / 58.7 before).
-    expect(m.map((x) => pct(x.net))).toEqual([70, 65, 61.7]);
+    // 2026-12-09: Chariow keeps 10 % of every sale (8 % payment fee + 2 %
+    // service fee, read on the owner's real sales), so the net margins are
+    // 65 / 60 / 56.7 % (70 / 65 / 61.7 under Moneriz's 5 %).
+    expect(m.map((x) => pct(x.net))).toEqual([65, 60, 56.7]);
     // Every plan still earns more than two thirds of its price before fees.
     for (const x of m) expect(x.gross).toBeGreaterThan(0.66);
   });

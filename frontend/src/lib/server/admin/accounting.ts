@@ -1,35 +1,67 @@
 import 'server-only';
 import type { PrismaClient } from '@prisma/client';
-import { MONERIZ_FEE_RATE, XOF_PER_CREDIT, XOF_PER_USD } from '@/lib/provider-cost';
+import {
+  CHARIOW_FEE_RATE,
+  KIE_PACK_CREDITS,
+  KIE_PACK_USD,
+  MONERIZ_FEE_RATE,
+  XOF_PER_CREDIT,
+  XOF_PER_USD,
+} from '@/lib/provider-cost';
 
 // The accounts of the back-office (2026-10-17, owner: « mon chiffre
 // d'affaires, ce que je gagne, tous les détails sur ce que je dépense … si je
 // suis en faillite ou si je gagne »): what came in (PAID orders, counted on
-// the day they were paid, as in insights.ts) against what went out — the
-// provider's commission on each payment, the Kie credits each image really cost
-// (RenderNode.providerCredits, stored since 2026-10-17) and the fixed monthly
-// costs listed below — month by month, in FCFA.
+// the day they were paid, as in insights.ts) against what went out, month by
+// month, in FCFA.
+//
+// What goes out, since 2026-12-09 (owner: « quand tu achètes sur API, c'est à
+// 5 $ … tu ne calcules pas ce que je dépense », « Chariot prend 15 % … fais
+// bien les calculs »):
+//  - the payment provider's cut on each sale: Chariow 10 % (8 % payment fee +
+//    2 % service fee, read on the owner's real sales), Moneriz 5 %;
+//  - the MONEY PAID to Kie for credits — each purchase is 5 $ for 1 000
+//    credits — not the value of the credits the images used. Until that day
+//    the page booked the credits used (credits × 3 FCFA), which hid what the
+//    owner actually paid out; the credits used are still shown, as a figure,
+//    not as an expense (that would count the same money twice);
+//  - the fixed monthly costs listed below.
 //
 // Not counted, and said on the page: images made on the direct Google /
 // OpenAI keys (their price is billed by those accounts, not recorded here).
 
 // The dollar in FCFA (600, fixed by the owner on 2026-10-22), a credit in
-// FCFA (3) and the provider's fee live in provider-cost.ts.
-export { MONERIZ_FEE_RATE, XOF_PER_USD };
+// FCFA (3) and the providers' fees live in provider-cost.ts.
+export { CHARIOW_FEE_RATE, MONERIZ_FEE_RATE, XOF_PER_USD };
 
 /**
- * Each payment provider's published commission. An order whose provider is
- * not listed books NOTHING rather than a guessed figure — booking an
- * invented fee against a real sale is worse than booking none, because it
- * silently understates the profit and nobody can tell it was invented.
+ * Each payment provider's whole cut on a sale. An order whose provider is not
+ * listed books what it recorded and nothing more, rather than a guessed figure.
  *
- * Orders settled since 2026-11-02 carry their real fee in
- * `Order.commissionAmount`, which wins over this table; the rates are what
- * price the history, where no fee was recorded.
+ * A Chariow order records only the 8 % payment fee in `commissionAmount` (the
+ * 2 % service fee comes later, on the payout), so the fee booked is the larger
+ * of what the order recorded and the provider's whole rate: never less than
+ * what the provider really keeps.
  */
 export const FEE_RATES: Readonly<Record<string, number>> = {
+  chariow: CHARIOW_FEE_RATE,
   moneriz: MONERIZ_FEE_RATE,
 };
+
+/**
+ * Kie purchases made before the back-office recorded them (owner, 2026-12-09:
+ * « En tout, je crois que j'ai seulement fait 3 achats » — 5 $ each, all for
+ * RenderPro). Their dates are not known, only the year: they count in
+ * « Cette année » and « Depuis le début », never in a month. A purchase
+ * recorded in « Stock Kie » before `until` is one of these three, not a
+ * fourth; every purchase after it is recorded there, on the day it is made.
+ */
+export const KIE_PURCHASES_BEFORE_TRACKING = {
+  count: 3,
+  usdEach: KIE_PACK_USD,
+  year: '2026',
+  until: new Date('2026-12-10T00:00:00.000Z'),
+} as const;
 
 /** What the owner pays every month whatever the sales (hosting, domain,
  *  tools), in dollars, from the month it started (YYYY-MM). Empty until the
@@ -40,7 +72,13 @@ export interface Ledger {
   revenueXof: number;
   orders: number;
   providerFeeXof: number;
+  /** Money paid to Kie for credits on the period — the Kie expense. */
   kieXof: number;
+  /** How many Kie purchases that is. */
+  kiePurchases: number;
+  /** Value of the credits the images used (credits × 3 FCFA): a figure, not
+   *  an expense — the money left when the credits were bought. */
+  kieUsedXof: number;
   kieCredits: number;
   kieImages: number;
   /** Images made on the direct Google / OpenAI keys: cost not recorded. */
@@ -57,7 +95,11 @@ export interface Accounting {
   /** The last 12 months, oldest first (YYYY-MM). */
   months: ({ key: string } & Ledger)[];
   xofPerUsd: number;
+  /** Chariow's whole cut, for the page's caption. */
   feeRate: number;
+  kiePack: { usd: number; credits: number; xof: number };
+  /** The purchases made before they were recorded, as counted here. */
+  kieBeforeTracking: { count: number; usd: number; xof: number };
   fixedCosts: { label: string; xofPerMonth: number }[];
 }
 
@@ -69,6 +111,8 @@ function emptyLedger(): Ledger {
     orders: 0,
     providerFeeXof: 0,
     kieXof: 0,
+    kiePurchases: 0,
+    kieUsedXof: 0,
     kieCredits: 0,
     kieImages: 0,
     directImages: 0,
@@ -90,6 +134,7 @@ function settle(l: Ledger): Ledger {
     ...l,
     providerFeeXof: Math.round(l.providerFeeXof),
     kieXof: Math.round(l.kieXof),
+    kieUsedXof: Math.round(l.kieUsedXof),
     kieCredits: Math.round(l.kieCredits * 100) / 100,
     fixedXof: Math.round(l.fixedXof),
     expensesXof: Math.round(expenses),
@@ -97,12 +142,22 @@ function settle(l: Ledger): Ledger {
   };
 }
 
+/** The provider's whole cut on one order (see FEE_RATES). */
+export function orderFeeXof(o: {
+  amount: number;
+  provider: string;
+  commissionAmount: number | null;
+}): number {
+  const recorded = o.commissionAmount !== null && o.commissionAmount > 0 ? o.commissionAmount : 0;
+  return Math.max(recorded, o.amount * (FEE_RATES[o.provider] ?? 0));
+}
+
 export async function computeAccounting(
   prisma: PrismaClient,
   now: Date = new Date(),
   fixedCosts: readonly { label: string; usdPerMonth: number; since: string }[] = FIXED_COSTS,
 ): Promise<Accounting> {
-  const [orders, nodes] = await Promise.all([
+  const [orders, nodes, topUps] = await Promise.all([
     prisma.order.findMany({
       where: { status: 'PAID', currency: 'XOF' },
       select: {
@@ -120,6 +175,7 @@ export async function computeAccounting(
       },
       select: { createdAt: true, engine: true, engineVersion: true, providerCredits: true },
     }),
+    prisma.kieTopUp.findMany({ select: { amountUsd: true, createdAt: true } }),
   ]);
 
   const byMonth = new Map<string, Ledger>();
@@ -133,26 +189,34 @@ export async function computeAccounting(
     const l = at(monthKey(o.paidAt ?? o.createdAt));
     l.revenueXof += o.amount;
     l.orders++;
-    // The real commission when the order recorded one (Moneriz writes
-    // `commissionAmount` at settlement, from the sum actually settled),
-    // else the provider's published rate. Nothing is invented for a
-    // provider whose cut we do not know: it books zero rather than a guess.
-    if (o.commissionAmount !== null && o.commissionAmount > 0) {
-      l.providerFeeXof += o.commissionAmount;
-    } else {
-      l.providerFeeXof += o.amount * (FEE_RATES[o.provider] ?? 0);
-    }
+    l.providerFeeXof += orderFeeXof(o);
   }
   for (const n of nodes) {
     const l = at(monthKey(n.createdAt));
     if (n.providerCredits !== null) {
       l.kieCredits += n.providerCredits;
-      l.kieXof += n.providerCredits * XOF_PER_CREDIT;
+      l.kieUsedXof += n.providerCredits * XOF_PER_CREDIT;
       l.kieImages++;
     } else if (!n.engineVersion && n.engine) {
       l.directImages++;
     }
   }
+
+  // The Kie purchases recorded in « Stock Kie », on the day they were made.
+  let recordedBeforeUsd = 0;
+  for (const t of topUps ?? []) {
+    const l = at(monthKey(t.createdAt));
+    l.kieXof += t.amountUsd * XOF_PER_USD;
+    l.kiePurchases++;
+    if (t.createdAt < KIE_PURCHASES_BEFORE_TRACKING.until) recordedBeforeUsd += t.amountUsd;
+  }
+  // The purchases made before they were recorded: what the owner declared,
+  // less what was recorded before that day (the same purchases).
+  const declared = KIE_PURCHASES_BEFORE_TRACKING;
+  const beforeUsd = Math.max(0, declared.count * declared.usdEach - recordedBeforeUsd);
+  const before = emptyLedger();
+  before.kieXof = beforeUsd * XOF_PER_USD;
+  before.kiePurchases = Math.round(beforeUsd / declared.usdEach);
 
   // The last 12 months always exist, even empty, for the chart.
   const thisMonth = monthKey(now);
@@ -173,23 +237,33 @@ export async function computeAccounting(
 
   const lastMonth = chartKeys[10] ?? thisMonth;
   const year = thisMonth.slice(0, 4);
-  const sum = (keep: (k: string) => boolean) => {
+  const sum = (keep: (k: string) => boolean, withBefore: boolean) => {
     const total = emptyLedger();
     for (const [k, l] of byMonth) if (k <= thisMonth && keep(k)) add(total, l);
+    if (withBefore) add(total, before);
     return settle(total);
   };
 
   return {
     periods: {
-      month: sum((k) => k === thisMonth),
-      lastMonth: sum((k) => k === lastMonth),
-      year: sum((k) => k.startsWith(year)),
-      all: sum(() => true),
+      month: sum((k) => k === thisMonth, false),
+      lastMonth: sum((k) => k === lastMonth, false),
+      year: sum((k) => k.startsWith(year), year === declared.year),
+      all: sum(() => true, true),
     },
     months: chartKeys.map((key) => ({ key, ...settle({ ...at(key) }) })),
     xofPerUsd: Math.round(XOF_PER_USD * 100) / 100,
-    // The rate of the provider now in use, for the page's own caption.
-    feeRate: MONERIZ_FEE_RATE,
+    feeRate: CHARIOW_FEE_RATE,
+    kiePack: {
+      usd: KIE_PACK_USD,
+      credits: KIE_PACK_CREDITS,
+      xof: Math.round(KIE_PACK_USD * XOF_PER_USD),
+    },
+    kieBeforeTracking: {
+      count: before.kiePurchases,
+      usd: beforeUsd,
+      xof: Math.round(before.kieXof),
+    },
     fixedCosts: fixedCosts.map((c) => ({
       label: c.label,
       xofPerMonth: Math.round(c.usdPerMonth * XOF_PER_USD),

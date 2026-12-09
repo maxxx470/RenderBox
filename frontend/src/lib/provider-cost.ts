@@ -37,9 +37,22 @@ export const XOF_PER_CREDIT = KIE_USD_PER_CREDIT * XOF_PER_USD;
  * price.
  */
 export const MONERIZ_FEE_RATE = 0.05;
+/**
+ * Chariow's cut on every sale, the provider since 2026-11-28 (mobile money):
+ * 10 %, read on the owner's real Chariow sales on 2026-12-09 — 8 % of payment
+ * fee (`payment.fee`) plus 2 % of service fee (`settlement.service_fee`); the
+ * seller receives 90 % (3 000 FCFA sold → 240 + 60 kept → 2 700 paid out).
+ * The owner thought 15 %: the sales say 10 %.
+ */
+export const CHARIOW_FEE_RATE = 0.1;
 /** The commission of the provider now in use — what `planMargin` charges a
- *  plan against. One line to change if the provider ever changes again. */
-export const PROVIDER_FEE_RATE = MONERIZ_FEE_RATE;
+ *  plan against. Chariow since 2026-11-28 (Moneriz only takes the card-only
+ *  countries). One line to change if the provider ever changes again. */
+export const PROVIDER_FEE_RATE = CHARIOW_FEE_RATE;
+/** One Kie purchase: the owner always buys 5 $, which is 1 000 credits
+ *  (owner, 2026-12-09: « c'est toujours à 5 $ que j'ai acheté »). */
+export const KIE_PACK_USD = 5;
+export const KIE_PACK_CREDITS = KIE_PACK_USD / KIE_USD_PER_CREDIT;
 /** What the materials-sheet analysis cost (2026-10-19 → 23). The analysis is gone
  *  (2026-10-23): only used to refund one that was started and never finished. */
 export const SHEET_COST = 2;
