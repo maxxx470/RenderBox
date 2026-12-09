@@ -85,8 +85,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         req.headers.get('x-webhook-timestamp'),
       )
     ) {
+      // 200, not 401 (2026-12-09): SasPay checks the address with the NEW
+      // webhook's secret before the owner can put it on Vercel, and refuses
+      // the address on anything but a 2xx. An unsigned call acts on nothing.
       log.warn('saspay webhook: bad or stale signature', { requestId: ctx.requestId });
-      return NextResponse.json({ error: 'INVALID_SIGNATURE' }, { status: 401, headers });
+      return NextResponse.json({ ok: true, ignored: 'invalid_signature' }, { headers });
     }
 
     let event: string | null = req.headers.get('x-webhook-event');
