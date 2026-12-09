@@ -50,15 +50,20 @@ export const EXAMPLE_RENDERS: readonly ExampleRender[] = [
 ];
 
 /**
- * The Améliorer page's fan (owner, 2026-10-13): each card is one picture cut
- * in two by a white bar — on the left the image as a weak render, with its
- * resolution, on the right the same image sharp, with its own. Built from the
- * owner's generated images (the four above), the left half really brought down
- * to the resolution it prints. Files in public/ameliorer/.
+ * The Améliorer page's fan (owner, 2026-12-09, « balayage lumineux »): each
+ * card shows a weak 3D render that a line of blue light sweeps across, turning
+ * it into the finished photo, then the loop starts again. The « before » is the
+ * same view remade in Flow as a flat, plastic render; the « after » the owner's
+ * finished render. Files in public/ameliorer/, 600x800 WebP.
  */
-export const ENHANCE_EXAMPLES: readonly ExampleRender[] = [
-  { src: '/ameliorer/immeuble-blanc.jpg' },
-  { src: '/ameliorer/maison-foret.jpg' },
-  { src: '/ameliorer/tour-en-pierre.jpg' },
-  { src: '/ameliorer/villa-palmiers.jpg' },
+export interface EnhancePair {
+  before: string;
+  after: string;
+}
+
+export const ENHANCE_EXAMPLES: readonly EnhancePair[] = [
+  { before: '/ameliorer/tour-pierre-avant.webp', after: '/ameliorer/tour-pierre-apres.webp' },
+  { before: '/ameliorer/tour-brique-avant.webp', after: '/ameliorer/tour-brique-apres.webp' },
+  { before: '/ameliorer/tour-verre-avant.webp', after: '/ameliorer/tour-verre-apres.webp' },
+  { before: '/ameliorer/penthouse-avant.webp', after: '/ameliorer/penthouse-apres.webp' },
 ];

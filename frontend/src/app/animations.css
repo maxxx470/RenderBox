@@ -285,6 +285,58 @@
   transform-origin: top right;
 }
 
+/* Améliorer fan (2026-12-09): a line of blue light sweeps each card and the
+   finished photo is revealed behind it, holds, then fades back to the weak
+   render for the next pass. */
+@keyframes rb-sweep-after {
+  0%,
+  10% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
+  }
+  52%,
+  88% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+
+@keyframes rb-sweep-beam {
+  0%,
+  10% {
+    left: 0;
+    opacity: 1;
+  }
+  52% {
+    left: 100%;
+    opacity: 1;
+  }
+  53%,
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+.rb-sweep-after {
+  clip-path: inset(0 100% 0 0);
+  animation: rb-sweep-after 5.5s cubic-bezier(0.6, 0, 0.3, 1) infinite backwards;
+}
+
+.rb-sweep-beam {
+  left: 0;
+  opacity: 0;
+  background: #fff;
+  box-shadow:
+    0 0 12px 3px #8fd3ff,
+    0 0 34px 8px rgba(41, 72, 252, 0.7);
+  animation: rb-sweep-beam 5.5s cubic-bezier(0.6, 0, 0.3, 1) infinite backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rb-pulse,
   .rb-spark,
@@ -303,5 +355,14 @@
      the accent stays coloured rather than collapsing to transparent text. */
   .rb-gradient-pan {
     animation: none !important;
+  }
+
+  .rb-sweep-after,
+  .rb-sweep-beam {
+    animation: none !important;
+  }
+
+  .rb-sweep-after {
+    clip-path: none;
   }
 }

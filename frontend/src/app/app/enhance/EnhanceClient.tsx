@@ -59,7 +59,7 @@ import { useAppChrome } from '../AppChrome';
 import { useRenderPrice } from '../use-render-price';
 import type { AppSurfaceProps } from '../AppSurface';
 import { useObjectUrl } from '../CommandBar';
-import { CARD_TRANSFORM, ExampleFanCard, FanCarousel } from '../fan';
+import { CARD_TRANSFORM, EnhanceFanCard, FanCarousel } from '../fan';
 import { ENHANCE_EXAMPLES } from '../generer-examples';
 import { MOBILE_NAV_PAD, PHONE_STICKY_BAR } from '../MobileNav';
 import { RecentImages, recentImageLabel, useFreshRecent } from '../RecentImages';
@@ -415,13 +415,13 @@ export function EnhanceClient({
           {/* Without a plan the page is the same (owner, 2026-10-15);
               launching opens the plans (run). */}
           {!hasSource ? (
-            // Nothing attached yet: four blurry/sharp examples, each one picture
-            // split in two with both resolutions on it (owner, 2026-10-13).
+            // Nothing attached yet: four examples where a line of light turns a
+            // weak render into the photo (owner, 2026-12-09).
             // The render comes in through the bar's paperclip.
             <FanCarousel
-              items={ENHANCE_EXAMPLES.slice(0, CARD_TRANSFORM.length).map((example, i) => ({
-                key: example.src,
-                node: <ExampleFanCard example={example} index={i} />,
+              items={ENHANCE_EXAMPLES.slice(0, CARD_TRANSFORM.length).map((pair, i) => ({
+                key: pair.after,
+                node: <EnhanceFanCard pair={pair} index={i} />,
               }))}
             />
           ) : (

@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslations } from '@/lib/i18n/LocaleContext';
-import type { ExampleRender } from './generer-examples';
+import type { EnhancePair, ExampleRender } from './generer-examples';
 
 export const CARD_TRANSFORM = [
   '',
@@ -206,6 +206,43 @@ export function ExampleFanCard({ example, index }: { example: ExampleRender; ind
       } ${CARD_TRANSFORM[index] ?? ''}`}
     >
       <img src={example.src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      {OUTLINE}
+    </div>
+  );
+}
+
+// An Améliorer example (owner, 2026-12-09, « balayage lumineux »): the weak
+// render, then a line of blue light crossing the card that leaves the finished
+// photo behind it, on a loop. Each card starts a little after the previous one
+// so the fan never sweeps in unison. Reduced motion shows the photo, still.
+export function EnhanceFanCard({ pair, index }: { pair: EnhancePair; index: number }) {
+  const t = useTranslations();
+  const delay = { animationDelay: `${index * 600}ms` };
+  const tag =
+    'pointer-events-none absolute top-2.5 z-[3] rounded-md px-2 py-1 text-[11px] font-semibold leading-none text-white';
+  return (
+    <div
+      style={{ animationDelay: `${index * 90}ms` }}
+      className={`rb-card-in ${CARD_SHAPE} bg-[#F7F7FA] ${
+        index === 0 ? '' : '-ml-6'
+      } ${CARD_TRANSFORM[index] ?? ''}`}
+    >
+      <img src={pair.before} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <img
+        src={pair.after}
+        alt=""
+        style={delay}
+        className="rb-sweep-after absolute inset-0 h-full w-full object-cover"
+      />
+      <span
+        aria-hidden
+        style={delay}
+        className="rb-sweep-beam pointer-events-none absolute inset-y-0 z-[2] w-[3px]"
+      />
+      <span className={`${tag} left-2.5 bg-[#17161F]/60 backdrop-blur-sm`}>
+        {t('enhance.before')}
+      </span>
+      <span className={`${tag} right-2.5 bg-[#2948FC]`}>{t('enhance.after')}</span>
       {OUTLINE}
     </div>
   );
