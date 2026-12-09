@@ -29,14 +29,12 @@ describe('The fourteen dictated prompts', () => {
       for (const locale of LOCALES) {
         const text = AMBIANCE_PROMPTS[key][locale];
         expect(text, `${key}/${locale}`).toBeTruthy();
-        // Dictated texts are one paragraph and are never cut: each ends on
+        // The texts are one paragraph and are never cut: each ends on
         // its own fidelity clause.
         expect(text, `${key}/${locale}`).not.toContain('\n');
         expect(text.trim(), `${key}/${locale}`).toBe(text);
         expect(text, `${key}/${locale}`).toMatch(/\.$/);
-        expect(text, `${key}/${locale}`).toMatch(
-          locale === 'fr' ? /Garder exactement/ : /Keep the exact/,
-        );
+        expect(text, `${key}/${locale}`).toMatch(/Keep the exact/);
       }
     }
   });
@@ -68,8 +66,8 @@ describe('The fourteen dictated prompts', () => {
     expect(one('nanobanana')).toBe(one('gpt_image'));
   });
 
-  it('French and English are different texts, each in its own language', () => {
-    expect(AMBIANCE_PROMPTS.pluie.fr).toContain('temps de pluie');
+  it('one English text serves both languages (owner, 2026-12-09)', () => {
+    expect(AMBIANCE_PROMPTS.pluie.fr).toBe(AMBIANCE_PROMPTS.pluie.en);
     expect(AMBIANCE_PROMPTS.pluie.en).toContain('rainy weather');
     expect(ambianceText('croquis', 'en')).toBe(AMBIANCE_PROMPTS.croquis.en);
   });
