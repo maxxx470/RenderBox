@@ -64,6 +64,14 @@ export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
   'NE',
 ] as const;
 
+/**
+ * SasPay's bank card (2026-12-09): its hosted page showed the card greyed
+ * « Contactez-nous pour activer ce moyen de paiement » on the first real
+ * session, crypto only. The « Payer par carte bancaire » button stays hidden
+ * until SasPay activates the card — flip to true then, and redeploy.
+ */
+export const SASPAY_CARD_ENABLED = false;
+
 /** Which sentence the pricing surfaces show, given the card's real state. */
 export function paymentMethodsNoteKey(): 'tarifs.methodsNote' | 'tarifs.methodsNoteWithCard' {
   return CARD_PAYMENTS_ENABLED ? 'tarifs.methodsNoteWithCard' : 'tarifs.methodsNote';

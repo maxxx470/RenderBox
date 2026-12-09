@@ -33,6 +33,7 @@ import {
   type MonerizCheckoutResult,
 } from '@/lib/server/payments/moneriz';
 import { getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
+import { SASPAY_CARD_ENABLED } from '@/lib/payment-methods';
 import { createLogger } from '@/lib/server/logger';
 import {
   checkoutProviderFor,
@@ -423,7 +424,7 @@ async function chariowCheckoutResponse(
       {
         code: 'CUSTOMER_DETAILS_REQUIRED',
         // The form then offers « Payer par carte bancaire » (SasPay).
-        cardAvailable: isSaspayConfigured(),
+        cardAvailable: SASPAY_CARD_ENABLED && isSaspayConfigured(),
         defaults: {
           firstName: customer.firstName ?? known.firstName,
           lastName: customer.lastName ?? known.lastName,
