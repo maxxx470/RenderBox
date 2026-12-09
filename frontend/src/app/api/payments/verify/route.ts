@@ -23,9 +23,14 @@ import {
   reconcileChariowOrder,
 } from '@/lib/server/payments/chariow';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import {
+  SaspayApiError,
+  SaspayNotConfiguredError,
+  reconcileSaspayOrder,
+} from '@/lib/server/payments/saspay';
 
-/** Providers this route knows how to re-verify. */
-const SUPPORTED = new Set(['moneriz', 'chariow']);
+/** Providers this route knows how to re-verify. SasPay since 2026-12-09. */
+const SUPPORTED = new Set(['moneriz', 'chariow', 'saspay']);
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
@@ -79,19 +84,29 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       const result =
         order.provider === 'chariow'
           ? await reconcileChariowOrder(prisma, order)
-          : await reconcileMonerizOrder(prisma, order);
+          : order.provider === 'saspay'
+            ? await reconcileSaspayOrder(prisma, order)
+            : await reconcileMonerizOrder(prisma, order);
       return NextResponse.json(
         { status: result.status },
         { headers: { 'x-request-id': ctx.requestId } },
       );
     } catch (e) {
-      if (e instanceof MonerizNotConfiguredError || e instanceof ChariowNotConfiguredError) {
+      if (
+        e instanceof MonerizNotConfiguredError ||
+        e instanceof ChariowNotConfiguredError ||
+        e instanceof SaspayNotConfiguredError
+      ) {
         return NextResponse.json(
           { code: 'PAYMENT_PROVIDER_UNCONFIGURED', message: 'Payment provider not configured' },
           { status: 503, headers: { 'x-request-id': ctx.requestId } },
         );
       }
-      if (e instanceof MonerizApiError || e instanceof ChariowApiError) {
+      if (
+        e instanceof MonerizApiError ||
+        e instanceof ChariowApiError ||
+        e instanceof SaspayApiError
+      ) {
         // Transient provider-side hiccup — the webhook and the reconcile
         // cron will retry. Report the order's last-known local status rather
         // than 502ing the customer's return page.

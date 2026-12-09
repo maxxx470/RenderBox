@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   CARD_PAYMENTS_ENABLED,
+  CHARIOW_MOBILE_MONEY_COUNTRIES,
   MOBILE_MONEY_COUNTRIES,
   heroPaymentPillKey,
   paymentMethodsNoteKey,
@@ -44,6 +45,27 @@ describe('the payment-methods copy', () => {
     }
     expect(MOBILE_MONEY_COUNTRIES).toHaveLength(6);
     expect([...MOBILE_MONEY_COUNTRIES].sort()).toEqual(['BF', 'BJ', 'CI', 'ML', 'SN', 'TG']);
+    // Chariow's own list (2026-12-09), the one the copy names.
+    expect([...CHARIOW_MOBILE_MONEY_COUNTRIES].sort()).toEqual([
+      'BF',
+      'BJ',
+      'CD',
+      'CG',
+      'CI',
+      'CM',
+      'GA',
+      'GN',
+      'ML',
+      'NE',
+      'SN',
+      'TG',
+    ]);
+    for (const d of [fr, en]) {
+      for (const sentence of [d['tarifs.methodsNote'], d['tarifs.methodsNoteWithCard']]) {
+        expect(sentence).toMatch(/Cameroun|Cameroon/);
+        expect(sentence).toMatch(/RD Congo|DR Congo/);
+      }
+    }
   });
 });
 

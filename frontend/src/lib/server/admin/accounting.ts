@@ -38,10 +38,12 @@ export { CHARIOW_FEE_RATE, MONERIZ_FEE_RATE, XOF_PER_USD };
  * Each payment provider's whole cut on a sale. An order whose provider is not
  * listed books what it recorded and nothing more, rather than a guessed figure.
  *
- * A Chariow order records only the 8 % payment fee in `commissionAmount` (the
- * 2 % service fee comes later, on the payout), so the fee booked is the larger
- * of what the order recorded and the provider's whole rate: never less than
- * what the provider really keeps.
+ * A Chariow order records its payment fee plus its service fee in
+ * `commissionAmount`, so the fee booked is the larger of what the order
+ * recorded and the provider's whole rate: never less than what the provider
+ * really keeps. SasPay (2026-12-09) is deliberately NOT listed: its card fee
+ * is not published, so a SasPay order books what SasPay itself reported
+ * (requested − net, recorded by its reconcile) and nothing guessed.
  */
 export const FEE_RATES: Readonly<Record<string, number>> = {
   chariow: CHARIOW_FEE_RATE,

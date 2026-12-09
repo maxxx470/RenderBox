@@ -165,9 +165,24 @@ describe('checkoutProviderFor', () => {
     for (const c of ['BJ', 'BF', 'CI', 'ML', 'SN', 'tg'])
       expect(checkoutProviderFor(c)).toBe('chariow');
   });
-  it('sends every other known country to Moneriz (card)', () => {
+  it('keeps Chariow for the mobile-money countries read on real sales (Cameroon…)', () => {
     chariowOn();
-    for (const c of ['MM', 'FR', 'US', 'CM', 'NG']) expect(checkoutProviderFor(c)).toBe('moneriz');
+    for (const c of ['CM', 'CD', 'CG', 'GA', 'GN', 'NE'])
+      expect(checkoutProviderFor(c)).toBe('chariow');
+  });
+  it('sends every other known country to Moneriz (card) while SasPay has no keys', () => {
+    chariowOn();
+    vi.stubEnv('SASPAY_SECRET_KEY', '');
+    for (const c of ['MM', 'FR', 'US', 'NG', 'NA']) expect(checkoutProviderFor(c)).toBe('moneriz');
+  });
+  it('sends them to SasPay once both its keys are set — never a mobile-money country', () => {
+    chariowOn();
+    vi.stubEnv('SASPAY_SECRET_KEY', 'sk_live_x');
+    vi.stubEnv('SASPAY_WEBHOOK_SECRET', 'whsec_x');
+    for (const c of ['MM', 'FR', 'US', 'NA']) expect(checkoutProviderFor(c)).toBe('saspay');
+    for (const c of ['TG', 'CI', 'CM']) expect(checkoutProviderFor(c)).toBe('chariow');
+    vi.stubEnv('SASPAY_WEBHOOK_SECRET', '');
+    expect(checkoutProviderFor('MM')).toBe('moneriz');
   });
   it('stays on Chariow when the country is unknown', () => {
     chariowOn();

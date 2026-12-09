@@ -138,9 +138,9 @@ const fr = {
   'tarifs.usdNote':
     'Le montant du haut est indicatif, converti dans votre devise au taux du jour. Le paiement se fait en FCFA, au montant indiqué en rouge.',
   'tarifs.methodsNote':
-    'Paiement par Mobile Money au Bénin, au Burkina Faso, en Côte d’Ivoire, au Mali, au Sénégal et au Togo. Les opérateurs disponibles s’affichent au moment du paiement. La carte bancaire n’est pas encore disponible.',
+    'Paiement par Mobile Money au Bénin, au Burkina Faso, au Cameroun, au Congo, en Côte d’Ivoire, au Gabon, en Guinée, au Mali, au Niger, en RD Congo, au Sénégal et au Togo. Les opérateurs disponibles s’affichent au moment du paiement. La carte bancaire n’est pas encore disponible.',
   'tarifs.methodsNoteWithCard':
-    'Paiement par Mobile Money au Bénin, au Burkina Faso, en Côte d’Ivoire, au Mali, au Sénégal et au Togo, ou par carte bancaire. Les moyens disponibles s’affichent au moment du paiement.',
+    'Paiement par Mobile Money au Bénin, au Burkina Faso, au Cameroun, au Congo, en Côte d’Ivoire, au Gabon, en Guinée, au Mali, au Niger, en RD Congo, au Sénégal et au Togo, ou par carte bancaire. Les moyens disponibles s’affichent au moment du paiement.',
   'tarifs.historyTitle': 'Historique',
   'tarifs.historyEmpty': 'Aucun paiement pour le moment.',
   'tarifs.historyItem': 'Formule {tier}',
@@ -1117,6 +1117,8 @@ const fr = {
   'paiement.country': 'Pays',
   'paiement.detailsCta': 'Continuer vers le paiement',
   'paiement.detailsBusy': 'Ouverture du paiement…',
+  'paiement.cardOr': 'ou',
+  'paiement.cardCta': 'Payer par carte bancaire',
   'paiement.detailsError': "Le paiement n'a pas pu s'ouvrir. Vérifiez le numéro et réessayez.",
   'paiementRetour.checking': 'Vérification du paiement…',
   'paiementRetour.paidTitle': 'Paiement confirmé',

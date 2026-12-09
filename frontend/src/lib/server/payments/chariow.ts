@@ -35,7 +35,8 @@ import { activateTier } from '@/lib/server/generation/tier-quota';
 import { log } from '@/lib/server/observability/log';
 import { alertAdminsIfStockShort } from './moneriz-reconcile';
 import { isMonerizConfigured } from './moneriz';
-import { MOBILE_MONEY_COUNTRIES } from '@/lib/payment-methods';
+import { CHARIOW_MOBILE_MONEY_COUNTRIES } from '@/lib/payment-methods';
+import { isSaspayConfigured } from './saspay';
 
 const BASE_URL = 'https://api.chariow.com/v1';
 const TIMEOUT_MS = 15_000;
@@ -110,12 +111,15 @@ export function activeCheckoutProvider(): 'chariow' | 'moneriz' {
  */
 export function checkoutProviderFor(
   countryHeader: string | null | undefined,
-): 'chariow' | 'moneriz' {
+): 'chariow' | 'moneriz' | 'saspay' {
   const base = activeCheckoutProvider();
   if (base === 'moneriz') return 'moneriz';
   const country = countryHeader?.trim().toUpperCase() ?? '';
   if (!/^[A-Z]{2}$/.test(country) || country === 'XX') return 'chariow';
-  if ((MOBILE_MONEY_COUNTRIES as readonly string[]).includes(country)) return 'chariow';
+  if ((CHARIOW_MOBILE_MONEY_COUNTRIES as readonly string[]).includes(country)) return 'chariow';
+  // 2026-12-09 (owner): SasPay's card checkout first, once its two keys are
+  // on Vercel; Moneriz's card (switched off on its side that day) otherwise.
+  if (isSaspayConfigured()) return 'saspay';
   return isMonerizConfigured() ? 'moneriz' : 'chariow';
 }
 

@@ -44,6 +44,11 @@ import {
   type ChariowCustomer,
 } from '@/lib/server/payments/chariow';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
+import {
+  isSaspayCertainRefusal,
+  isSaspayConfigured,
+  saspayCheckout,
+} from '@/lib/server/payments/saspay';
 
 const log = createLogger();
 
@@ -58,6 +63,11 @@ const ORDER_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24h — matches the order-expira
 const Body = z.object({
   tier: z.enum(['decouverte', 'standard', 'pro']),
   mode: z.enum(['iframe', 'redirect']).optional(),
+  // « Payer par carte bancaire » (2026-12-09, owner: « tu pourras mettre un
+  // bouton sur le checkout, invitant ceux qui veulent acheter par carte
+  // bancaire … ça va rediriger vers SasPay »). A mobile-money visitor stays on
+  // Chariow unless they press it; ignored while SasPay has no keys.
+  method: z.enum(['mobile', 'card']).optional(),
   // Chariow (2026-11-28) requires a first name, a last name and a phone.
   // The dialog sends them once the server has answered
   // CUSTOMER_DETAILS_REQUIRED with what the account already knows.
@@ -112,7 +122,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const { tier } = parsed.data;
     const mode = parsed.data.mode ?? 'iframe';
 
-    const provider = checkoutProviderFor(req.headers.get('x-vercel-ip-country'));
+    const provider =
+      parsed.data.method === 'card' && isSaspayConfigured()
+        ? 'saspay'
+        : checkoutProviderFor(req.headers.get('x-vercel-ip-country'));
     if (provider === 'moneriz' && !isMonerizConfigured()) {
       return NextResponse.json(
         { code: 'PAYMENT_PROVIDER_UNCONFIGURED', message: 'Payment provider not configured' },
@@ -133,6 +146,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (provider === 'chariow') {
       return chariowCheckoutResponse(req, ctx.requestId, user, tier, parsed.data.customer);
+    }
+    if (provider === 'saspay') {
+      return saspayCheckoutResponse(req, ctx.requestId, user, tier);
     }
 
     const amount = getTierAmount(tier);
@@ -304,6 +320,84 @@ async function endOrder(
 }
 
 /**
+ * The SasPay path (2026-12-09): the card checkout for the countries without
+ * mobile money. A hosted page, like Chariow's — `paymentUrl` and no
+ * `embedUrl`, which the dialog reads as « go there ». SasPay sends the
+ * customer back to /paiement/retour after a success only; a failure stays on
+ * its page with a retry button.
+ */
+async function saspayCheckoutResponse(
+  req: NextRequest,
+  requestId: string,
+  user: { id: string; email: string; name: string | null; phone: string | null },
+  tier: PricingTierId,
+): Promise<NextResponse> {
+  const headers = { 'x-request-id': requestId };
+  const amount = getTierAmount(tier);
+  const name = user.name?.trim() || user.email.split('@')[0] || user.email;
+  const order = await prisma.order.create({
+    data: {
+      userId: user.id,
+      amount,
+      currency: 'XOF',
+      status: 'PENDING',
+      customerEmail: user.email,
+      customerName: name,
+      customerPhone: user.phone,
+      provider: 'saspay',
+      metadata: { tier },
+      expiresAt: new Date(Date.now() + ORDER_EXPIRY_MS),
+    },
+    select: { id: true },
+  });
+  const appUrl = (process.env.APP_URL ?? req.nextUrl.origin).replace(/\/+$/, '');
+  try {
+    const checkout = await saspayCheckout({
+      amountXof: amount,
+      orderId: order.id,
+      tier,
+      description: sessionTitle(tier),
+      email: user.email,
+      name,
+      country: req.headers.get('x-vercel-ip-country')?.trim().toUpperCase() ?? null,
+      returnUrl: `${appUrl}/paiement/retour?orderId=${order.id}`,
+    });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { providerChargeId: checkout.sessionId, paymentUrl: checkout.checkoutUrl },
+    });
+    const pricing = getPricingTier(tier);
+    return NextResponse.json(
+      {
+        orderId: order.id,
+        sessionId: checkout.sessionId,
+        embedUrl: null,
+        embedToken: null,
+        paymentUrl: checkout.checkoutUrl,
+        integrationMode: 'redirect',
+        amount,
+        currency: 'XOF',
+        credits: pricing?.creditsPerMonth ?? null,
+      },
+      { status: 201, headers },
+    );
+  } catch (e) {
+    log.warn('saspay checkout failed', { orderId: order.id, err: String(e), requestId });
+    if (isSaspayCertainRefusal(e)) {
+      await prisma.order.update({ where: { id: order.id }, data: { status: 'FAILED' } });
+      return NextResponse.json(
+        { code: 'PAYMENT_PROVIDER_ERROR', message: 'Could not start checkout' },
+        { status: 502, headers },
+      );
+    }
+    return NextResponse.json(
+      { code: 'PAYMENT_RESULT_UNKNOWN', message: 'Could not confirm the checkout — please retry' },
+      { status: 503, headers },
+    );
+  }
+}
+
+/**
  * The Chariow path (2026-11-28). Chariow's checkout is a hosted page: the
  * answer carries `paymentUrl` and no `embedUrl`, which the dialog already
  * reads as « go there ». The customer comes back to /paiement/retour.
@@ -328,6 +422,8 @@ async function chariowCheckoutResponse(
     return NextResponse.json(
       {
         code: 'CUSTOMER_DETAILS_REQUIRED',
+        // The form then offers « Payer par carte bancaire » (SasPay).
+        cardAvailable: isSaspayConfigured(),
         defaults: {
           firstName: customer.firstName ?? known.firstName,
           lastName: customer.lastName ?? known.lastName,

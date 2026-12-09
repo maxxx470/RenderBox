@@ -42,6 +42,28 @@ export const CARD_PAYMENTS_ENABLED = true;
  */
 export const MOBILE_MONEY_COUNTRIES = ['BJ', 'BF', 'CI', 'ML', 'SN', 'TG'] as const;
 
+/**
+ * The countries whose visitors pay on CHARIOW, by mobile money (2026-12-09,
+ * owner: « on doit d'abord faire la liste des pays qui n'ont pas accès à
+ * Mobile Money »). Read on the owner's own Chariow stores, 1 152 paid sales
+ * from September to December 2026: mobile money succeeded in CI, BJ, TG, CM,
+ * BF, CD and SN (8 sales or more each), GA, GN and ML (a few), and NE and CG
+ * have paid sales too. Until that day only Moneriz's six were kept on
+ * Chariow, so a Cameroonian — 102 mobile-money sales on those stores — was
+ * sent to a card checkout that did not work. Every other country gets the
+ * card checkout (SasPay, else Moneriz). Nigeria, Liberia, Ethiopia and Cape
+ * Verde showed one sale each, too little to move them.
+ */
+export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
+  ...MOBILE_MONEY_COUNTRIES,
+  'CM',
+  'CD',
+  'CG',
+  'GA',
+  'GN',
+  'NE',
+] as const;
+
 /** Which sentence the pricing surfaces show, given the card's real state. */
 export function paymentMethodsNoteKey(): 'tarifs.methodsNote' | 'tarifs.methodsNoteWithCard' {
   return CARD_PAYMENTS_ENABLED ? 'tarifs.methodsNoteWithCard' : 'tarifs.methodsNote';

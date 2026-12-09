@@ -55,6 +55,9 @@ interface DetailsStep {
   tier: PricingTierId;
   defaults: CustomerDetails;
   submit: (details: CustomerDetails) => Promise<boolean>;
+  /** SasPay is configured: the form offers « Payer par carte bancaire ». */
+  cardAvailable: boolean;
+  payByCard: () => Promise<boolean>;
 }
 
 type CheckoutState = CheckoutSession | DetailsStep;
@@ -94,11 +97,12 @@ export function useMonerizCheckout() {
   const [startingTier, setStartingTier] = useState<PricingTierId | null>(null);
 
   const request = useCallback(
-    async (tier: PricingTierId, customer?: CustomerDetails): Promise<boolean> => {
+    async (tier: PricingTierId, customer?: CustomerDetails, method?: 'card'): Promise<boolean> => {
       setStartingTier(tier);
       try {
         const body: Record<string, unknown> = isPhone() ? { tier, mode: 'redirect' } : { tier };
         if (customer) body.customer = customer;
+        if (method) body.method = method;
         const res = await api<CheckoutSession>('/api/payments/checkout', {
           method: 'POST',
           body,
@@ -129,6 +133,8 @@ export function useMonerizCheckout() {
               country: d.country ?? 'TG',
             },
             submit: (details) => request(tier, details),
+            cardAvailable: e.body.cardAvailable === true,
+            payByCard: () => request(tier, undefined, 'card'),
           });
           return true;
         }
@@ -227,6 +233,18 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
     setError(false);
     const ok = await step.submit({ ...form, phone });
     // On success the page is already leaving for the payment.
+    if (!ok) {
+      setError(true);
+      setBusy(false);
+    }
+  };
+
+  // The card skips the form: SasPay asks for what it needs on its own page.
+  const payByCard = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    const ok = await step.payByCard();
     if (!ok) {
       setError(true);
       setBusy(false);
@@ -333,6 +351,23 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
         >
           {busy ? t('paiement.detailsBusy') : t('paiement.detailsCta')}
         </button>
+        {step.cardAvailable && (
+          <>
+            <span className="flex items-center gap-3 text-[12px] text-[#8A8896]">
+              <span className="h-px flex-1 bg-[#ECECF2]" />
+              {t('paiement.cardOr')}
+              <span className="h-px flex-1 bg-[#ECECF2]" />
+            </span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={payByCard}
+              className="rounded-xl bg-[#F2F2F5] px-5 py-3.5 text-[15px] font-semibold text-[#17161F] transition-colors hover:bg-[#E9E9EE] active:scale-[0.98] disabled:opacity-50"
+            >
+              {t('paiement.cardCta')}
+            </button>
+          </>
+        )}
       </form>
     </div>
   );
