@@ -1,4 +1,4 @@
-// Phase 5 — payload validation (add_element needs a reference image,
+// Phase 5 — payload validation (add_element needs a text or a point,
 // targeted_retouch needs a zone, variantCount is 1-4), editing an uploaded
 // photo without an ambiance, multi-variant creation (N RenderNodes, N-unit rate-limit
 // charge), and the moderation gate on the reference image.
@@ -22,6 +22,7 @@ const {
   mockDebitCredits,
   mockRefundCredits,
   mockDetectMaterials,
+  mockDrawMarked,
 } = vi.hoisted(() => ({
   mockEnforceGenerationRateLimit: vi.fn(),
   mockGenerate: vi.fn(),
@@ -30,7 +31,11 @@ const {
   mockDebitCredits: vi.fn(),
   mockRefundCredits: vi.fn(),
   mockDetectMaterials: vi.fn(),
+  mockDrawMarked: vi.fn(),
 }));
+
+// Null: the markers could not be drawn. Drawn for real in marked-image.test.ts.
+vi.mock('@/lib/server/generation/marked-image', () => ({ drawMarkedImage: mockDrawMarked }));
 
 vi.mock('@/lib/server/materials/detect-and-merge', () => ({
   detectAndMergeMaterials: mockDetectMaterials,
@@ -83,11 +88,13 @@ function added(
   rows: [string, string][] = [],
   instruction = 'Un banc en bois',
   engine: 'nanobanana' | 'gpt_image' = 'nanobanana',
+  reference = true,
 ): string {
   return buildAddElementPrompt({
     engine,
     instruction,
     materials: rows.map(([face, valeur]) => ({ face, valeur })),
+    images: { reference },
   });
 }
 
@@ -188,6 +195,7 @@ beforeEach(() => {
   mockRefundCredits.mockReset().mockResolvedValue(undefined);
   mockModerateImage.mockReset().mockResolvedValue({ flagged: false, categories: [] });
   mockDetectMaterials.mockReset().mockResolvedValue(undefined);
+  mockDrawMarked.mockReset().mockResolvedValue(null);
   process.env.BLOB_READ_WRITE_TOKEN = 'test-token';
 
   vi.mocked(verifyToken).mockResolvedValue({
@@ -233,8 +241,22 @@ beforeEach(() => {
 });
 
 describe('POST /api/projects/[projectId]/edit — validation', () => {
-  it('400s when add_element has no referenceImage', async () => {
-    const res = await POST(makeReq(baseFields({ editType: 'add_element', zone: '' })), ctx());
+  it('adds an element from the text alone: the photo is optional (2026-12-10)', async () => {
+    const res = await POST(
+      makeReq(baseFields({ editType: 'add_element', zone: '', instruction: 'Un palmier' })),
+      ctx(),
+    );
+    expect(res.status).toBe(201);
+    const input = mockGenerate.mock.calls[0]?.[1] as { prompt: string; referenceImages?: unknown };
+    expect(input.referenceImages).toBeUndefined();
+    expect(input.prompt).toBe(added([], 'Un palmier', 'nanobanana', false));
+  });
+
+  it('400s when add_element has neither a text nor a point', async () => {
+    const res = await POST(
+      makeReq(baseFields({ editType: 'add_element', zone: '', instruction: '' })),
+      ctx(),
+    );
     expect(res.status).toBe(400);
     expect(mockGenerate).not.toHaveBeenCalled();
   });
@@ -456,10 +478,10 @@ describe('POST /api/projects/[projectId]/edit — annotate (point-and-comment)',
     { x: 70, y: 85, comment: 'Sol en pierre claire' },
   ]);
 
-  function annotateReq(fields: Record<string, string>, marked?: File): NextRequest {
+  function annotateReq(fields: Record<string, string>, photos: File[] = []): NextRequest {
     const form = new FormData();
     for (const [k, v] of Object.entries(fields)) form.append(k, v);
-    if (marked) form.append('markedImage', marked);
+    photos.forEach((f, i) => form.append(`photo${i}`, f));
     return new NextRequest(`https://test/api/projects/${PROJECT_ID}/edit`, {
       method: 'POST',
       headers: {
@@ -501,38 +523,68 @@ describe('POST /api/projects/[projectId]/edit — annotate (point-and-comment)',
     expect(mockGenerate).not.toHaveBeenCalled();
   });
 
-  it('passes the marked copy as a reference image after moderating it', async () => {
-    const res = await POST(annotateReq(fields, pngFile('marked.png')), ctx());
-    expect(res.status).toBe(201);
-    expect(mockModerateImage).toHaveBeenCalledTimes(1);
-    const input = mockGenerate.mock.calls[0]?.[1] as {
-      referenceImages?: unknown[];
-      prompt: string;
-    };
-    expect(input.referenceImages).toHaveLength(1);
-    expect(input.prompt).toContain('numbered markers');
-  });
+  const MARKED = { buffer: Buffer.from('marked'), mimeType: 'image/jpeg' };
+  const withPhoto = JSON.stringify([
+    { x: 20, y: 40, comment: 'Façade en bardage bois' },
+    { x: 70, y: 85, comment: 'Mets ce carrelage ici', photo: 0 },
+  ]);
+  type Sent = { referenceImages?: { buffer: Buffer }[]; prompt: string };
 
-  // 2026-10-18: production has no OPENAI_API_KEY; every comment was refused.
-  it('leaves the marked copy out, unsent, when moderation cannot run — the comment still runs', async () => {
+  // 2026-10-18 to 2026-12-10 production, which has no moderation provider,
+  // never sent the markers. The server draws them from its own image now.
+  it('always sends the numbered copy, drawn here, with no upload to check', async () => {
     const { ModerationNotConfiguredError } = await import('@/lib/server/moderation/moderate-image');
     mockModerateImage.mockRejectedValue(new ModerationNotConfiguredError());
-    const res = await POST(annotateReq(fields, pngFile('marked.png')), ctx());
+    mockDrawMarked.mockResolvedValue(MARKED);
+    const res = await POST(annotateReq(fields), ctx());
     expect(res.status).toBe(201);
-    const input = mockGenerate.mock.calls[0]?.[1] as {
-      referenceImages?: unknown[];
-      prompt: string;
-    };
-    expect(input.referenceImages).toBeUndefined();
-    expect(input.prompt).not.toContain('numbered markers');
-    expect(input.prompt).toContain('- Marker 1, at 20% from the left, 40% from the top');
+    const input = mockGenerate.mock.calls[0]?.[1] as Sent;
+    expect(input.referenceImages).toEqual([MARKED]);
+    expect(input.prompt).toContain('numbered markers');
+    expect(mockModerateImage).not.toHaveBeenCalled();
   });
 
-  it('refuses a marked copy whose bytes are not an image', async () => {
-    const bad = new File([Buffer.from('not a png')], 'marked.png', { type: 'image/png' });
-    const res = await POST(annotateReq(fields, bad), ctx());
-    expect(res.status).toBe(415);
+  it('a point’s photo follows the numbered copy, under the number the prompt gives it', async () => {
+    mockDrawMarked.mockResolvedValue(MARKED);
+    const res = await POST(annotateReq({ ...fields, annotations: withPhoto }, [pngFile()]), ctx());
+    expect(res.status).toBe(201);
+    const input = mockGenerate.mock.calls[0]?.[1] as Sent;
+    expect(input.referenceImages).toHaveLength(2);
+    expect(input.referenceImages?.[1]?.buffer.equals(PNG_BYTES)).toBe(true);
+    expect(input.prompt).toContain(
+      'Mets ce carrelage ici (use the material or object shown in image 3)',
+    );
+  });
+
+  it('400s when a point names a photo that was not sent', async () => {
+    const res = await POST(annotateReq({ ...fields, annotations: withPhoto }), ctx());
+    expect(res.status).toBe(400);
+    expect(mockDebitCredits).not.toHaveBeenCalled();
+  });
+
+  it('refuses a photo whose bytes are not an image, or that moderation flags', async () => {
+    const bad = new File([Buffer.from('not a png')], 'p.png', { type: 'image/png' });
+    const body = { ...fields, annotations: withPhoto };
+    expect((await POST(annotateReq(body, [bad]), ctx())).status).toBe(415);
+    mockModerateImage.mockResolvedValue({ flagged: true, categories: ['violence'] });
+    expect((await POST(annotateReq(body, [pngFile()]), ctx())).status).toBe(422);
     expect(mockGenerate).not.toHaveBeenCalled();
+  });
+
+  it('Ajouter takes points too, with no text, on the engine chosen', async () => {
+    mockDrawMarked.mockResolvedValue(MARKED);
+    const res = await POST(
+      annotateReq({ ...fields, editType: 'add_element', annotations: withPhoto }, [pngFile()]),
+      ctx(),
+    );
+    expect(res.status).toBe(201);
+    expect(mockGenerate.mock.calls[0]?.[0]).toBe('nanobanana');
+    const input = mockGenerate.mock.calls[0]?.[1] as Sent;
+    expect(input.prompt).toContain('Only add the numbered elements below');
+    expect(input.prompt).toContain('Mets ce carrelage ici (it looks like image 3)');
+    expect(prismaMock.renderNode.create.mock.calls[0]?.[0]?.data).toMatchObject({
+      editType: 'add_element',
+    });
   });
 
   it('re-reads the materials from the result, and a detection failure does not fail the edit', async () => {
@@ -702,10 +754,9 @@ describe('POST /api/projects/[projectId]/edit — what reaches the engine', () =
       { x: 70, y: 85, comment: 'Sol en pierre claire' },
     ]);
 
-    function commentReq(fields: Record<string, string>, marked?: File): NextRequest {
+    function commentReq(fields: Record<string, string>): NextRequest {
       const form = new FormData();
       for (const [k, v] of Object.entries(fields)) form.append(k, v);
-      if (marked) form.append('markedImage', marked);
       return new NextRequest(`https://test/api/projects/${PROJECT_ID}/edit`, {
         method: 'POST',
         headers: {
@@ -728,7 +779,9 @@ describe('POST /api/projects/[projectId]/edit — what reaches the engine', () =
 
     it('with the marked copy: full prompt, source first, the marked copy as the only reference', async () => {
       sourceNode('jour_ext');
-      await POST(commentReq(fields(), pngFile('marked.png')), ctx());
+      mockDrawMarked.mockResolvedValue({ buffer: PNG_BYTES, mimeType: 'image/png' });
+      await POST(commentReq(fields()), ctx());
+      expect((mockDrawMarked.mock.calls[0]?.[0] as Buffer).equals(SOURCE_BYTES)).toBe(true);
       const { engine, input } = engineCall();
       expect(engine).toBe('gpt_image');
       expect(input.sourceImageBuffer.equals(SOURCE_BYTES)).toBe(true);
@@ -750,12 +803,9 @@ describe('POST /api/projects/[projectId]/edit — what reaches the engine', () =
 
     it('adds the text of the bar as an overall note, last', async () => {
       sourceNode(null, 'UPLOADED');
-      await POST(
-        commentReq(fields({ instruction: 'Lumière du soir' }), pngFile('marked.png')),
-        ctx(),
-      );
+      await POST(commentReq(fields({ instruction: 'Lumière du soir' })), ctx());
       const { prompt } = engineCall().input;
-      expect(prompt).toContain('- Overall note: Lumière du soir\n3. KEEP');
+      expect(prompt).toContain('- Overall note: Lumière du soir\n3. INTEGRATION');
     });
 
     it('passes an explicit ratio and size on, and keeps the coordinates as sent', async () => {

@@ -17,6 +17,7 @@ export const ENGINE_VERSION_KEYS = [
   'visio-2-1',
   'visio-2-lite',
   'visio-3',
+  'visio-nb3',
   'pixel-1-5',
   'pixel-2',
   'pixel-2-5',
@@ -97,7 +98,7 @@ export const ENGINE_VERSIONS: Record<EngineVersionKey, EngineVersion> = {
   'visio-2-1': {
     engine: 'nanobanana',
     name: { fr: 'Nano Banana 2.1', en: 'Nano Banana 2.1' },
-    description: { fr: 'Le plus récent, jusqu’en 4K', en: 'The latest, up to 4K' },
+    description: { fr: 'Génération précédente, jusqu’en 4K', en: 'Previous generation, up to 4K' },
     kieModel: 'nano-banana-2-1',
     imageField: 'image_input',
     maxImages: 10,
@@ -136,6 +137,21 @@ export const ENGINE_VERSIONS: Record<EngineVersionKey, EngineVersion> = {
     quality: { '1K': 'basic', '2K': 'high', '4K': 'high' },
     maxPromptChars: 5000,
     extra: { output_format: 'png' },
+  },
+  // Nano Banana 3 (owner, 2026-12-10: « on va remplacer Nano Banana 2.1 par
+  // 3 »). Read from docs.kie.ai that day: up to 14 input images, 1K to 8K, no
+  // `output_format` field (usually a JPEG comes back; kie.ts reads the type).
+  'visio-nb3': {
+    engine: 'nanobanana',
+    name: { fr: 'Nano Banana 3', en: 'Nano Banana 3' },
+    description: { fr: 'Le plus récent, jusqu’en 4K', en: 'The latest, up to 4K' },
+    kieModel: 'nano-banana-3',
+    imageField: 'image_input',
+    maxImages: 14,
+    ratios: [...OUR_RATIOS, 'auto'],
+    ratioRequired: false,
+    resolution: true,
+    maxPromptChars: 20000,
   },
   'pixel-1-5': {
     engine: 'gpt_image',
@@ -182,11 +198,12 @@ export const ENGINE_VERSIONS: Record<EngineVersionKey, EngineVersion> = {
  * that day: GPT Image 2.5 Sunburst leads LMArena's image editing and changes
  * only what is asked. Visio ran on Nano Banana Pro until 2026-10-19, then on
  * Seedream 5.0 Pro, and since 2026-10-20 on the latest Nano Banana, 2.1
- * (owner: « la dernière version de Nano Banana remplace Seedream »). The other
+ * (owner: « la dernière version de Nano Banana remplace Seedream »), then 3
+ * since 2026-12-10. The other
  * versions stay in the catalogue for the renders already made.
  */
 export const DEFAULT_ENGINE_VERSION: Record<EngineName, EngineVersionKey> = {
-  nanobanana: 'visio-2-1',
+  nanobanana: 'visio-nb3',
   gpt_image: 'pixel-2-5',
 };
 

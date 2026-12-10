@@ -1,5 +1,5 @@
-// Enhance: multipart, the free text alone allowed, an explicit ratio passed
-// on; since 2026-10-19 eight boxes, three intensities and no reference image.
+// Enhance: multipart; three modes since 2026-12-10, the third an upscaler at
+// its own price; only the source image is sent.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { prismaMock } from '@/test-utils/prisma-mock';
@@ -20,6 +20,8 @@ const {
   mockDebitCredits,
   mockRefundCredits,
   mockDetectMaterials,
+  mockUpscale,
+  mockIsKieConfigured,
 } = vi.hoisted(() => ({
   mockEnforceGenerationRateLimit: vi.fn(),
   mockGenerate: vi.fn(),
@@ -28,6 +30,8 @@ const {
   mockDebitCredits: vi.fn(),
   mockRefundCredits: vi.fn(),
   mockDetectMaterials: vi.fn(),
+  mockUpscale: vi.fn(),
+  mockIsKieConfigured: vi.fn(),
 }));
 
 vi.mock('@/lib/server/materials/detect-and-merge', () => ({
@@ -55,6 +59,16 @@ vi.mock('@/lib/server/generation/engines', async () => {
   };
 });
 
+vi.mock('@/lib/server/generation/engines/upscale', () => ({
+  UPSCALE_VERSION: 'kie-upscale',
+  upscaleImage: mockUpscale,
+}));
+
+vi.mock('@/lib/server/generation/engines/kie', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/generation/engines/kie')>()),
+  isKieConfigured: mockIsKieConfigured,
+}));
+
 vi.mock('@/lib/server/upload/vercel-blob-client', () => ({
   uploadBuffer: vi.fn().mockResolvedValue({ blobUrl: 'https://blob.test/out.png', bytes: 123 }),
   StorageNotConfiguredError: class StorageNotConfiguredError extends Error {},
@@ -70,7 +84,6 @@ vi.mock('@/lib/server/moderation/moderate-image', async () => {
 import { verifyToken } from '@/lib/server/auth';
 import { POST, maxDuration } from './route';
 import { EngineTimeoutError } from '@/lib/server/generation/engines';
-import { ENHANCE_OPTION_KEYS } from '@/lib/server/generation/enhance';
 import { enhancePrompt } from '@/lib/server/generation/spec-prompts';
 
 const USER_ID = 'user-1';
@@ -108,8 +121,7 @@ function baseFields(overrides: Record<string, string | string[]> = {}) {
   return {
     sourceNodeId: SOURCE_NODE_ID,
     engine: 'nanobanana',
-    strength: 'subtle',
-    options: ['lighting'],
+    mode: 'realistic',
     ...overrides,
   };
 }
@@ -128,6 +140,12 @@ beforeEach(() => {
   mockRefundCredits.mockReset().mockResolvedValue(undefined);
   mockModerateImage.mockReset().mockResolvedValue({ flagged: false, categories: [] });
   mockDetectMaterials.mockReset().mockResolvedValue(undefined);
+  mockIsKieConfigured.mockReset().mockReturnValue(true);
+  mockUpscale.mockReset().mockResolvedValue({
+    imageBuffer: Buffer.from('big'),
+    mimeType: 'image/jpeg',
+    providerCredits: 4,
+  });
   process.env.BLOB_READ_WRITE_TOKEN = 'test-token';
 
   vi.mocked(verifyToken).mockResolvedValue({
@@ -172,36 +190,32 @@ beforeEach(() => {
 });
 
 describe('POST /api/projects/[projectId]/enhance', () => {
-  it('400s when nothing is ticked and nothing is described', async () => {
-    const res = await POST(makeReq(baseFields({ options: [] })), ctx());
+  it('refuses an unknown mode', async () => {
+    const res = await POST(makeReq(baseFields({ mode: 'magic' })), ctx());
     expect(res.status).toBe(400);
     expect(mockGenerate).not.toHaveBeenCalled();
   });
 
-  it('runs on the free text alone, nothing ticked, as a request limited to what it names', async () => {
+  it('a page opened before the change still works: boxes ignored, « Plus réaliste »', async () => {
     const res = await POST(
-      makeReq(baseFields({ options: [], instruction: 'brighter interior' })),
+      makeReq({
+        sourceNodeId: SOURCE_NODE_ID,
+        engine: 'nanobanana',
+        strength: 'subtle',
+        options: ['lighting'],
+      }),
       ctx(),
     );
     expect(res.status).toBe(201);
-    const input = mockGenerate.mock.calls[0]?.[1] as { prompt: string };
-    expect(input.prompt).toBe(
-      enhancePrompt({
-        options: [],
-        strength: 'subtle',
-        instruction: 'brighter interior',
-      }),
+    expect((mockGenerate.mock.calls[0]?.[1] as { prompt: string }).prompt).toBe(
+      enhancePrompt({ mode: 'realistic' }),
     );
-    expect(input.prompt).toContain("In the user's words: brighter interior.");
   });
 
   it.each(['ref_sky', 'ref_materials'])(
     'refuses any reference image (%s): only the source is sent (D8)',
     async (field) => {
-      const res = await POST(
-        makeReq(baseFields({ options: ['sky', 'materials'] }), { [field]: pngFile() }),
-        ctx(),
-      );
+      const res = await POST(makeReq(baseFields(), { [field]: pngFile() }), ctx());
       expect(res.status).toBe(400);
       expect(((await res.json()) as { error: string }).error).toBe('REFERENCES_NOT_ACCEPTED');
       expect(mockGenerate).not.toHaveBeenCalled();
@@ -216,30 +230,35 @@ describe('POST /api/projects/[projectId]/enhance', () => {
     await POST(makeReq(baseFields({ ratio: '1:1' })), ctx());
     expect(mockGenerate.mock.calls[1]?.[1]).toMatchObject({ aspectRatio: '1:1' });
   });
+});
 
-  it('accepts the three intensities and refuses another', async () => {
-    for (const strength of ['subtle', 'medium', 'strong']) {
-      const res = await POST(makeReq(baseFields({ strength })), ctx());
-      expect(res.status).toBe(201);
-    }
-    const res = await POST(makeReq(baseFields({ strength: 'extreme' })), ctx());
-    expect(res.status).toBe(400);
-  });
-
-  it('« Ambiance » needs its profile', async () => {
-    const res = await POST(makeReq(baseFields({ options: ['ambiance'] })), ctx());
-    expect(res.status).toBe(400);
-    expect(mockGenerate).not.toHaveBeenCalled();
-    const ok = await POST(
-      makeReq(baseFields({ options: ['ambiance'], ambiance: 'nuit_ext' })),
+describe('POST /api/projects/[projectId]/enhance — « Agrandir en 4K »', () => {
+  it('runs the upscaler instead of an engine, at its one price', async () => {
+    const res = await POST(
+      makeReq(baseFields({ mode: 'upscale', engine: 'gpt_image', resolution: '4k' })),
       ctx(),
     );
-    expect(ok.status).toBe(201);
+    expect(res.status).toBe(201);
+    expect(mockDebitCredits).toHaveBeenCalledWith(prismaMock, USER_ID, 4);
+    expect(mockUpscale).toHaveBeenCalledTimes(1);
+    expect(mockGenerate).not.toHaveBeenCalled();
+    expect(prismaMock.renderNode.create.mock.calls[0]?.[0].data).toMatchObject({
+      editType: 'enhance',
+      engineVersion: 'kie-upscale',
+      providerCredits: 4,
+    });
+  });
+
+  it('gives the credits back when it fails', async () => {
+    mockUpscale.mockRejectedValueOnce(new Error('down'));
+    const res = await POST(makeReq(baseFields({ mode: 'upscale' })), ctx());
+    expect(res.status).toBe(502);
+    expect(mockRefundCredits).toHaveBeenCalledWith(prismaMock, USER_ID, 4);
   });
 });
 
 // What the engine actually receives from Améliorer (2026-10-19, the owner's
-// prompt audit): the prompt built by the server from the ticked boxes, only
+// prompt audit): the prompt built by the server from the button, only
 // the source image, ratio, size and engine.
 describe('POST /api/projects/[projectId]/enhance — what reaches the engine', () => {
   const SOURCE_BYTES = Buffer.from('source-node-bytes');
@@ -269,52 +288,21 @@ describe('POST /api/projects/[projectId]/enhance — what reaches the engine', (
     }) as unknown as typeof fetch;
   });
 
-  it('builds the prompt from the boxes, « pièce sombre » and the profile', async () => {
-    await POST(
-      makeReq(
-        baseFields({
-          options: ['sky', 'lighting', 'ambiance'],
-          strength: 'medium',
-          darkRoom: '1',
-          ambiance: 'jour_int',
-          instruction: 'Ambiance de fin de journée',
-        }),
-      ),
-      ctx(),
-    );
-    expect(engineCall().input.prompt).toBe(
-      enhancePrompt({
-        options: ['sky', 'lighting', 'ambiance'],
-        strength: 'medium',
-        darkRoom: true,
-        ambiance: 'jour_int',
-        instruction: 'Ambiance de fin de journée',
-      }),
-    );
-  });
-
-  it('ignores « pièce sombre » and the profile when their box is not ticked', async () => {
-    await POST(
-      makeReq(baseFields({ options: ['sharpness'], darkRoom: '1', ambiance: 'nuit_int' })),
-      ctx(),
-    );
-    expect(engineCall().input.prompt).toBe(
-      enhancePrompt({ options: ['sharpness'], strength: 'subtle' }),
-    );
-  });
-
-  it('sends the same prompt to both engines', async () => {
-    await POST(makeReq(baseFields({ engine: 'gpt_image' })), ctx());
-    expect(engineCall().input.prompt).toBe(
-      enhancePrompt({ options: ['lighting'], strength: 'subtle' }),
-    );
-  });
+  it.each(['sharp', 'realistic'] as const)(
+    'builds the prompt of « %s » with the user’s words, the same for both engines',
+    async (mode) => {
+      const instruction = 'Ambiance de fin de journée';
+      for (const engine of ['nanobanana', 'gpt_image']) {
+        await POST(makeReq(baseFields({ mode, engine, instruction })), ctx());
+      }
+      const expected = enhancePrompt({ mode, instruction });
+      expect(engineCall(0).input.prompt).toBe(expected);
+      expect(engineCall(1).input.prompt).toBe(expected);
+    },
+  );
 
   it('sends the source image only: no reference field', async () => {
-    await POST(
-      makeReq(baseFields({ options: [...ENHANCE_OPTION_KEYS], ambiance: 'jour_ext' })),
-      ctx(),
-    );
+    await POST(makeReq(baseFields()), ctx());
     const { input } = engineCall();
     expect(global.fetch).toHaveBeenCalledWith('https://blob.test/source.png');
     expect(input.sourceImageBuffer.equals(SOURCE_BYTES)).toBe(true);

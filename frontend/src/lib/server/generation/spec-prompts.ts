@@ -18,21 +18,14 @@
 // put on ONE line (toPromptLine), so a line break typed or detected inside a
 // value cannot start a line of its own in the prompt.
 //
-// Ameliorer keeps the specification's prompt (`enhancePrompt`), which the
-// owner's fourteen texts do not cover.
+// Ameliorer's two prompts (`enhancePrompt`) follow the same layout.
 // The same text goes to Nano Banana and ChatGPT, with the source image.
 import 'server-only';
 import type { Locale } from '@/lib/i18n/dictionaries';
 import { ambiancePromptText } from './ambiance-prompts';
 import type { PresetKey } from './presets';
-import { referenceIntro, referenceLock, toPromptLine, profileLight } from './render-profiles';
-import {
-  ENHANCE_OPTION_KEYS,
-  type EnhanceAmbianceKey,
-  type EnhanceOptionKey,
-  type EnhanceStrength,
-} from './enhance';
-import { DARK_ROOM_LINE, ENHANCE_LINES, STRENGTH_LINES } from './enhance-prompt';
+import { referenceIntro, referenceLock, toPromptLine } from './render-profiles';
+import type { EnhancePromptMode } from './enhance';
 
 /** What {materials} says when the image has none recorded: the engine is
  *  then told nothing, since the ambiance's own text names its materials. */
@@ -58,11 +51,14 @@ export function userText(...parts: (string | undefined)[]): string {
     .join(' ');
 }
 
-/** Ambiances 7 to 14 have fixed texts: the user's words come as a request
- *  that never lifts a lock. */
+/** The user's words beside an ambiance. Until 2026-12-10 the line forbade any
+ *  change of material, so « façade en brique rouge » was asked for and refused
+ *  in the same sentence. Now what the user names is changed, and only that. */
 function requestLine(text: string): string[] {
   return text
-    ? [`User request: ${text}. It never changes the geometry, the openings or the materials above.`]
+    ? [
+        `User request: ${text}. Apply this request: for what it explicitly names, it takes priority over everything above, materials and colors included. Everything it does not name stays exactly as described above: the geometry, the openings, the framing and every other material.`,
+      ]
     : [];
 }
 
@@ -125,56 +121,23 @@ export function ambiancePrompt(input: {
 
 // ── Améliorer ───────────────────────────────────────────────────────────────
 
-/** The specification's premium finish guide (same class, same colour family). */
-export const PREMIUM_FINISH_GUIDE =
-  'render or wall paint → lime-based render, fine grain with subtle trowel marks, matte; concrete → architectural board-formed concrete, fine formwork lines, tiny natural pores, even tone; wood cladding or slats → clear-oiled timber slats with visible grain and tight even joints, in the original wood tone; brick → fired brick, fine mortar joints, slight natural tone variation between bricks; stone → dressed natural stone, honed face, tight joints, fine natural pores; tiles and hard floors → large-format porcelain tile, thin joints, soft sheen; parquet → wide-plank wood flooring, visible grain, satin oil finish; aluminium joinery → slim matte powder-coated aluminium profiles, crisp edges; glass → clear low-iron glass, accurate reflections of sky and surroundings, subtle edge tint; metal (railings, roofing) → brushed metal with fine linear grain, soft reflections; exterior ground → stone pavers with fine joints, subtle natural wear; lawn and plants → dense healthy turf with natural variation, plants with detailed leaf texture, same plant types as in the image; textile → true fiber depth, visible weave, natural drape, subtle sheen';
+/** What both buttons keep, first as in the ambiances' texts. */
+const ENHANCE_KEEP =
+  'Keep the exact content of image 1: the same camera position, angle, perspective and framing, every volume, opening, object, person and plant in its exact place, shape and size, the same time of day. Do not redesign, move, add or remove anything.';
 
-/** The improvements of the page that change the light: ticked, the image's
- *  own light is no longer locked (the user's choice comes first). */
-const LIGHT_OPTIONS: readonly EnhanceOptionKey[] = ['lighting', 'sky', 'ambiance'];
-
-/** Neither exterior nor interior is known without an analysis: the render
- *  specs name both kinds of photograph. */
-const ENHANCE_SPECS =
-  'Ultra-photorealistic, 8K print quality, full dynamic range with rich detail in both deep shadows and bright highlights, color science warm, natural and cinematic with subtle richness without oversaturation, output must feel like a professional architectural or interior photograph shot for a premium magazine like Architectural Digest.';
+/**
+ * Améliorer's two AI buttons (owner, 2026-12-10: three simple buttons, the
+ * third, « Agrandir », being an upscaler with no prompt, engines/upscale.ts).
+ * Laid out like the ambiances' texts. « Plus net » never touches a material.
+ */
+const ENHANCE_TEXT: Record<EnhancePromptMode, string> = {
+  sharp: `Image 1 is a finished image of my architectural project. This is a restoration of image 1, not a new image. ${ENHANCE_KEEP} Keep every material, colour, light and shadow exactly as it is. SHARPNESS: clean, crisp edges on every line of the architecture, window frames, railings and joints. Bring back the fine texture already present in each surface: the grain of wood, the weave of fabric, the joints of stone and tile, the leaves of plants. Remove blur, noise, compression blocks, jagged edges and moiré patterns. FINISH: natural photographic sharpness from the foreground to the background. No halos, no oversharpening, no invented detail, no change of colour or contrast, no text, no watermark.`,
+  realistic: `Image 1 is a finished image of my architectural project. Make it look like a real photograph. ${ENHANCE_KEEP} Keep the type and colour of every material. MATERIALS: render each existing material with its true texture. Plaster with a fine, slightly irregular finish and soft tonal variation. Concrete with fine pores and faint formwork marks. Wood with visible grain and small colour differences between boards. Stone, brick and tile with crisp joints, each piece slightly different in tone. Fabric with visible weave and natural folds. Metal with thin, controlled highlights. Glass with slightly distorted reflections of its surroundings, never a perfect mirror. Plants with varied leaves and natural greens. LIGHT AND SHADOWS: keep the direction, colour and time of the existing light and make it physically believable: soft contact shadows where every object touches a surface, shadows that soften with distance, light bouncing gently between surfaces, detail in the darkest and the brightest areas. CAMERA: full-frame architectural camera, vertical lines perfectly vertical, the whole scene in focus. FINISH: high-end architectural magazine photograph, natural exposure, true-to-life colours, very fine film grain. Remove flat CG shading and plastic-looking surfaces. No HDR look, no oversaturation, no oversharpening, no text, no watermark.`,
+};
 
 export function enhancePrompt(input: {
-  options: readonly EnhanceOptionKey[];
-  strength: EnhanceStrength;
-  darkRoom?: boolean | undefined;
-  ambiance?: EnhanceAmbianceKey | undefined;
+  mode: EnhancePromptMode;
   instruction?: string | undefined;
 }): string {
-  const picked = ENHANCE_OPTION_KEYS.filter((k) => input.options.includes(k));
-  const changesLight = picked.some((k) => LIGHT_OPTIONS.includes(k));
-
-  // The page's own choices — ticked improvements, intensity, the user's words
-  // — come as the user's request, after the specification's prompt.
-  const asked: string[] = [];
-  for (const k of picked) {
-    asked.push(ENHANCE_LINES[k]);
-    if (k === 'lighting' && input.darkRoom) asked.push(DARK_ROOM_LINE);
-    if (k === 'ambiance' && input.ambiance) {
-      asked.push(
-        `Lighting guidance of the selected profile: ${profileLight(input.ambiance).visio}`,
-      );
-    }
-  }
-  asked.push(STRENGTH_LINES[input.strength]);
-  const words = userText(input.instruction);
-  if (words) asked.push(`In the user's words: ${words}.`);
-
-  return [
-    `Improve the material quality and realism of this image. Keep the exact composition, geometry, perspective, proportions, camera${changesLight ? '' : ', lighting'} and all elements identical — do not redesign, move, add or remove anything.`,
-    `Upgrade only the surface quality, element by element, each on its exact element and placement: identify the material of each visible element and apply the premium finish of the same material from this guide: ${PREMIUM_FINISH_GUIDE}. If a material cannot be identified with confidence, keep it as is.`,
-    'Each upgrade keeps the material type and the color family of the original and only adds premium detail: true grain, fine joints, subtle sheen, correct reflections, natural micro-variation. Elements not listed stay untouched.',
-    'Increase overall sharpness and micro-detail without halos or oversharpening. Preserve people, plants, furniture and context exactly as in the image.',
-    'RENDER SPECS:',
-    ENHANCE_SPECS,
-    '',
-    'USER REQUEST:',
-    ...asked,
-    '',
-    `NEGATIVE: no redesign, no new or removed elements, no change of material type or color family, no plastic look, no oversharpening halos${changesLight ? '' : ', no change of lighting or weather'}.`,
-  ].join('\n');
+  return [ENHANCE_TEXT[input.mode], ...requestLine(userText(input.instruction))].join('\n\n');
 }

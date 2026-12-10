@@ -46,8 +46,8 @@ const TOPICS: { keys: string[]; fr: string; en: string }[] = [
       'sharp',
       'upscale',
     ],
-    fr: "La page Enhance améliore un rendu existant sans changer le cadrage ni le bâtiment : joignez l'image avec le trombone de la barre, cochez ce qu'il faut améliorer (netteté, détails, lumière — avec l’option « Pièce sombre » —, matériaux, ciel, végétation, vie et éléments de scène, ambiance) ou décrivez-le vous-même dans la barre, choisissez l'intensité Léger, Moyen ou Fort, puis lancez.",
-    en: 'The Enhance page improves an existing render without changing the framing or the building: attach the image with the paperclip in the bar, tick what to improve (sharpness, details, lighting — with its "Dark room" option —, materials, sky, planting, life and scene elements, atmosphere) or describe it yourself in the bar, pick Subtle, Medium or Strong, then run it.',
+    fr: "La page Améliorer améliore un rendu existant sans changer le cadrage ni le bâtiment : joignez l'image avec le trombone de la barre, choisissez « Plus net », « Plus réaliste » ou « Agrandir en 4K », puis lancez.",
+    en: 'The Enhance page improves an existing render without changing the framing or the building: attach the image with the paperclip in the bar, pick "Sharper", "More realistic" or "Upscale to 4K", then run it.',
   },
   {
     keys: ['moteur', 'engine', 'rouge', 'jaune', 'red', 'yellow'],
@@ -94,8 +94,8 @@ const TOPICS: { keys: string[]; fr: string; en: string }[] = [
   },
   {
     keys: ['ajout', 'ajouter', 'personnage', 'mobilier', 'add', 'person', 'furniture'],
-    fr: "Pour ajouter un élément (personnage, mobilier, végétation…) : dans le projet, mode « Ajouter », décrivez où et comment, joignez si besoin une image de référence de l'élément, choisissez le nombre de variantes, puis générez.",
-    en: 'To add an element (a person, furniture, planting…): in the project, "Add" mode, describe where and how, attach a reference image of the element if needed, choose how many variants, then generate.',
+    fr: "Pour ajouter un élément (personnage, mobilier, végétation…) : mode « Ajouter », cliquez sur l'image à l'endroit voulu, dites quoi ajouter ou prenez un élément prêt, joignez une photo si besoin, puis lancez.",
+    en: 'To add an element (a person, furniture, planting…): "Add" mode, click the image where it goes, say what to add or pick a ready element, attach a photo if needed, then run it.',
   },
   {
     keys: ['télécharg', 'telecharg', 'export', 'download'],

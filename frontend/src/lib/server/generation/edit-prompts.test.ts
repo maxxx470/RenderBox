@@ -1,6 +1,11 @@
 // The prompts of Ajouter, the zone retouch and Commenter (2026-10-19).
 import { describe, it, expect } from 'vitest';
-import { buildAddElementPrompt, buildAnnotationPrompt, buildZonePrompt } from './edit-prompts';
+import {
+  buildAddElementPrompt,
+  buildAnnotationPrompt,
+  buildZonePrompt,
+  COMMENT_LOCK,
+} from './edit-prompts';
 import { GEOMETRY_LOCK, PROJECT_MATERIALS_HEADER } from './render-profiles';
 import { ENGINE_NAMES } from './engines/types';
 import { ANNOTATE_ENGINE } from './annotations';
@@ -9,7 +14,12 @@ const MATERIALS = [{ face: 'toiture', valeur: 'Tuile' }];
 
 describe('Ajouter', () => {
   it.each(ENGINE_NAMES)('one path: lock first, only the element, the light kept (%s)', (engine) => {
-    const p = buildAddElementPrompt({ engine, instruction: 'un olivier', materials: MATERIALS });
+    const p = buildAddElementPrompt({
+      engine,
+      instruction: 'un olivier',
+      materials: MATERIALS,
+      images: { reference: true },
+    });
     expect(p.split('\n').slice(0, 3)).toContain(GEOMETRY_LOCK);
     expect(p.indexOf(GEOMETRY_LOCK)).toBeLessThan(p.indexOf('Only add: un olivier.'));
     expect(p).toContain("reference for that element's appearance only");
@@ -23,6 +33,27 @@ describe('Ajouter', () => {
     const p = buildAddElementPrompt({ engine: 'gpt_image', instruction: 'x', materials: [] });
     expect(p.endsWith('nothing new except the requested element.')).toBe(true);
     expect(p).not.toContain(PROJECT_MATERIALS_HEADER);
+  });
+
+  it('several points, the copy, a common photo and a point’s own: each image has its number', () => {
+    const p = buildAddElementPrompt({
+      engine: 'nanobanana',
+      instruction: '',
+      materials: [],
+      annotations: [
+        { x: 20, y: 80, comment: 'un palmier' },
+        { x: 60, y: 80, comment: 'cette voiture', photo: 0 },
+      ],
+      images: { marked: true, reference: true },
+    });
+    expect(p).toContain('Image 2 is the same picture with numbered markers');
+    expect(p).toContain('Image 3 shows the appearance of the elements that have no photo');
+    expect(p).toContain('cette voiture (it looks like image 4)');
+  });
+
+  it('without a photo, no reference image is spoken of', () => {
+    const p = buildAddElementPrompt({ engine: 'gpt_image', instruction: 'x', materials: [] });
+    expect(p).not.toContain('Image 2');
   });
 
   it('the element is one line', () => {
@@ -69,7 +100,9 @@ describe('Commenter', () => {
     });
     const lines = p.split('\n');
     expect(lines[0]).toBe('1. LOCK');
-    expect(lines[2]).toBe(GEOMETRY_LOCK);
+    expect(lines[2]).toBe(COMMENT_LOCK);
+    // It forbade what a comment may ask: « ajoute une fenêtre ici ».
+    expect(p).not.toContain(GEOMETRY_LOCK);
     expect(lines).toContain(
       '- Marker 1, at 20% from the left, 40% from the top (the middle-left): enduit gris',
     );
@@ -83,7 +116,7 @@ describe('Commenter', () => {
   it('without the marked copy, places each change by its coordinates', () => {
     const p = buildAnnotationPrompt({ engine: 'gpt_image', annotations, withMarkedImage: false });
     expect(p).toContain('anchored to a point given in percent');
-    expect(p).not.toContain('second attached image');
+    expect(p).not.toContain('Image 2');
   });
 
   it('adds the overall note last among the changes, and skips a blank one', () => {
@@ -93,7 +126,7 @@ describe('Commenter', () => {
       instruction: ' plus chaud ',
       withMarkedImage: false,
     });
-    expect(p).toContain('- Overall note: plus chaud\n3. KEEP');
+    expect(p).toContain('- Overall note: plus chaud\n3. INTEGRATION');
     expect(
       buildAnnotationPrompt({
         engine: 'gpt_image',

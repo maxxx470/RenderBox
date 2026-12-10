@@ -5,21 +5,27 @@
 // change there. Several numbered pins can sit on one image; they are sent
 // together in one pass (see lib/server/generation/annotations.ts).
 //
+// Since 2026-12-10 "Ajouter" uses the same points (blue instead of red): each
+// says what to add there. A bubble also offers ready-made texts and takes a
+// photo of the material or the object.
+//
 // The layer is laid over the IMAGE, not the canvas: the render is
 // object-contain inside a larger box, so canvas-relative percentages would
 // point at the letterboxing. The image's own box is read from the <img>
 // (offsetLeft/Top/Width/Height — the canvas is its offset parent) and kept
 // current with a ResizeObserver.
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { useTranslations } from '@/lib/i18n/LocaleContext';
-import { MAX_ANNOTATIONS, MAX_COMMENT_LENGTH } from '@/lib/server/generation/annotations';
-
-export interface Pin {
-  id: string;
-  x: number;
-  y: number;
-  comment: string;
-}
+import { createPortal } from 'react-dom';
+import { useLocale } from '@/lib/i18n/LocaleContext';
+import {
+  MAX_ANNOTATION_PHOTOS,
+  MAX_ANNOTATIONS,
+  MAX_COMMENT_LENGTH,
+} from '@/lib/server/generation/annotations';
+import { Glyph } from './RailIcon';
+import { ACCEPTED_UPLOAD_TYPES } from './upload-types';
+import { photoCount, QUICK_TEXTS, type Pin, type PinMode } from './pins';
+import { useObjectUrl } from './use-object-url';
 
 interface Box {
   left: number;
@@ -57,36 +63,67 @@ function useImageBox(imgRef: RefObject<HTMLImageElement | null>): Box | null {
   return box;
 }
 
+/** Same width as the phone navigation (MobileNav). */
+const PHONE_QUERY = '(max-width: 899px)';
+
+const PIN_COLOR: Record<PinMode, { on: string; off: string }> = {
+  retouch: { on: 'bg-[#B91C1C]', off: 'bg-[#DC2626]' },
+  add: { on: 'bg-[#1E36D6]', off: 'bg-[#2948FC]' },
+};
 const PIN =
-  'flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white font-[family-name:var(--font-mono)] text-[12px] font-semibold text-white shadow-[0_6px_16px_-4px_rgba(220,38,38,0.6)]';
+  'flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white font-[family-name:var(--font-mono)] text-[12px] font-semibold text-white shadow-[0_6px_16px_-4px_rgba(23,22,31,0.55)]';
 
 export function AnnotationLayer({
+  mode,
   imgRef,
   pins,
   onChange,
   disabled,
 }: {
+  mode: PinMode;
   imgRef: RefObject<HTMLImageElement | null>;
   pins: Pin[];
   onChange: (pins: Pin[]) => void;
   disabled: boolean;
 }) {
-  const t = useTranslations();
+  const { t, locale } = useLocale();
   const box = useImageBox(imgRef);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // What the point said when its bubble opened: Escape goes back to it.
+  const before = useRef('');
 
   const active = pins.find((p) => p.id === activeId) ?? null;
+  const photoUrl = useObjectUrl(active?.photo);
+  // On a phone the bubble is a sheet at the bottom of the screen: beside the
+  // pin it slid under the command bar.
+  const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
-    if (active) textRef.current?.focus();
-  }, [active]);
+    if (!activeId) return;
+    const phone = window.matchMedia(PHONE_QUERY).matches;
+    setSheet(phone);
+    // There the keyboard would hide the ready-made texts: it waits for a tap.
+    if (!phone) textRef.current?.focus();
+  }, [activeId]);
+
+  function edit(change: Partial<Pin>) {
+    onChange(pins.map((p) => (p.id === activeId ? { ...p, ...change } : p)));
+  }
+
+  // Written on the point as it is typed: sending with the bubble still open
+  // loses nothing.
+  function write(text: string) {
+    setDraft(text);
+    edit({ comment: text });
+  }
 
   // An emptied bubble left open becomes a stray pin with nothing to say.
   function close(save: boolean) {
     if (!active) return;
-    const text = (save ? draft : active.comment).trim();
+    const text = (save ? draft : before.current).trim();
     onChange(
       text
         ? pins.map((p) => (p.id === active.id ? { ...p, comment: text } : p))
@@ -108,6 +145,7 @@ export function AnnotationLayer({
     const pin: Pin = { id: `${Date.now()}-${pins.length}`, x, y, comment: '' };
     onChange([...pins, pin]);
     setDraft('');
+    before.current = '';
     setActiveId(pin.id);
   }
 
@@ -136,6 +174,107 @@ export function AnnotationLayer({
       ? { bottom: box.height - pinY + 22 }
       : { top: pinY + 22 };
 
+  const bubble = active && (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className={`rounded-2xl bg-white p-2.5 shadow-[0_18px_40px_-16px_rgba(23,22,31,0.45)] ${
+        sheet
+          ? 'fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-[60] cursor-auto'
+          : 'absolute z-10'
+      }`}
+      style={sheet ? undefined : { width: bubbleW, left: bubbleLeft, ...bubbleV }}
+    >
+      <div className="mb-2 flex flex-wrap gap-1">
+        {QUICK_TEXTS[mode].map((q) => (
+          <button
+            key={q.label.en}
+            type="button"
+            onClick={() => {
+              write(q.text[locale]);
+              textRef.current?.focus();
+            }}
+            className="flex-shrink-0 rounded-lg bg-[#EEF1FF] px-2 py-1 text-[11.5px] font-semibold text-[#1E36D6] hover:bg-[#DFE5FF]"
+          >
+            {q.label[locale]}
+          </button>
+        ))}
+      </div>
+      <textarea
+        ref={textRef}
+        value={draft}
+        maxLength={MAX_COMMENT_LENGTH}
+        rows={2}
+        placeholder={t(mode === 'add' ? 'annotate.placeholderAdd' : 'annotate.placeholder')}
+        onChange={(e) => write(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            close(true);
+          } else if (e.key === 'Escape') {
+            close(false);
+          }
+        }}
+        className="w-full resize-none rounded-xl bg-[#F7F7FA] px-2.5 py-2 text-[13px] text-[#17161F] outline-none placeholder:text-[#8A8896]"
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        accept={ACCEPTED_UPLOAD_TYPES.join(',')}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) edit({ photo: file });
+          e.target.value = '';
+        }}
+      />
+      <div className="mt-1.5 flex items-center gap-2">
+        <button
+          type="button"
+          disabled={!active.photo && photoCount(pins) >= MAX_ANNOTATION_PHOTOS}
+          title={t('annotate.photoMax', { n: MAX_ANNOTATION_PHOTOS })}
+          onClick={() => fileRef.current?.click()}
+          className="flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[12px] font-medium text-[#3D3B49] hover:bg-[#F2F2F5] disabled:opacity-40"
+        >
+          {photoUrl ? (
+            <img src={photoUrl} alt="" className="h-6 w-6 rounded-md object-cover" />
+          ) : (
+            <Glyph name="clip" size={13} color="#3D3B49" />
+          )}
+          {t(active.photo ? 'annotate.photoChange' : 'annotate.photoAdd')}
+        </button>
+        {active.photo && (
+          <button
+            type="button"
+            onClick={() => edit({ photo: undefined })}
+            className="rounded-lg px-1.5 py-1 text-[12px] text-[#8A8896] hover:text-[#E5484D]"
+          >
+            {t('annotate.photoRemove')}
+          </button>
+        )}
+      </div>
+      <div className="mt-1.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => {
+            onChange(pins.filter((p) => p.id !== active.id));
+            setActiveId(null);
+          }}
+          className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-[#E5484D] hover:bg-[#E5484D0F]"
+        >
+          {t('annotate.remove')}
+        </button>
+        <button
+          type="button"
+          onClick={() => close(true)}
+          disabled={!draft.trim()}
+          className="rounded-lg bg-[#2948FC] px-3.5 py-1 text-[12px] font-semibold text-white disabled:opacity-40"
+        >
+          {t('annotate.save')}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div
       onClick={handleClick}
@@ -153,107 +292,17 @@ export function AnnotationLayer({
             if (disabled) return;
             if (active && active.id !== p.id) close(true);
             setDraft(p.comment);
+            before.current = p.comment;
             setActiveId(p.id);
           }}
-          className={`absolute ${PIN} ${p.id === activeId ? 'scale-110 bg-[#B91C1C]' : 'bg-[#DC2626]'} transition-transform duration-150 ease-out`}
+          className={`absolute ${PIN} ${p.id === activeId ? `scale-110 ${PIN_COLOR[mode].on}` : PIN_COLOR[mode].off} transition-transform duration-150 ease-out`}
           style={{ left: `${p.x}%`, top: `${p.y}%` }}
         >
           {i + 1}
         </button>
       ))}
 
-      {active && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute z-10 rounded-2xl bg-white p-2.5 shadow-[0_18px_40px_-16px_rgba(23,22,31,0.45)]"
-          style={{
-            width: bubbleW,
-            left: bubbleLeft,
-            ...bubbleV,
-          }}
-        >
-          <textarea
-            ref={textRef}
-            value={draft}
-            maxLength={MAX_COMMENT_LENGTH}
-            rows={2}
-            placeholder={t('annotate.placeholder')}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                close(true);
-              } else if (e.key === 'Escape') {
-                close(false);
-              }
-            }}
-            className="w-full resize-none rounded-xl bg-[#F7F7FA] px-2.5 py-2 text-[13px] text-[#17161F] outline-none placeholder:text-[#8A8896]"
-          />
-          <div className="mt-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => {
-                onChange(pins.filter((p) => p.id !== active.id));
-                setActiveId(null);
-              }}
-              className="rounded-lg px-2.5 py-1 text-[12px] font-medium text-[#E5484D] hover:bg-[#E5484D0F]"
-            >
-              {t('annotate.remove')}
-            </button>
-            <button
-              type="button"
-              onClick={() => close(true)}
-              disabled={!draft.trim()}
-              className="rounded-lg bg-[#2948FC] px-3.5 py-1 text-[12px] font-semibold text-white disabled:opacity-40"
-            >
-              {t('annotate.save')}
-            </button>
-          </div>
-        </div>
-      )}
+      {sheet && bubble ? createPortal(bubble, document.body) : bubble}
     </div>
   );
-}
-
-/**
- * The render with its numbered markers burnt in — attached to the request as
- * the second image, so the engine sees exactly where each comment points.
- * Drawn at the image's natural size; JPEG keeps a large render well under the
- * upload limit. The markers are red, not the brand blue, on purpose: this
- * image is only ever read by the engine, never shown, and red stands out
- * against foliage and lawns where green markers would vanish.
- */
-export async function drawMarkedImage(src: string, pins: Pin[]): Promise<Blob | null> {
-  const img = new Image();
-  img.decoding = 'async';
-  img.src = src;
-  try {
-    await img.decode();
-  } catch {
-    return null;
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.drawImage(img, 0, 0);
-  const r = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) * 0.025));
-  pins.forEach((p, i) => {
-    const cx = (p.x / 100) * canvas.width;
-    const cy = (p.y / 100) * canvas.height;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#E5484D';
-    ctx.fill();
-    ctx.lineWidth = Math.max(3, r * 0.18);
-    ctx.strokeStyle = '#ffffff';
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `bold ${Math.round(r * 1.1)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(i + 1), cx, cy + 1);
-  });
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.9));
 }

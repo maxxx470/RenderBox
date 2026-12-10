@@ -10,14 +10,10 @@
 // RenderBox itself produced is the main use, but an architect's own render
 // from another tool is just as valid an input.
 //
-// Multipart since 2026-10-08 (owner): the free-text instruction can stand
-// alone, with nothing ticked, and a ratio may be asked for ('auto', the
-// default, keeps the framing). Since 2026-10-19 (the owner's prompt audit,
-// D6, D8): eight improvements, Lumière's « pièce sombre » sub-option
-// (`darkRoom`), the profile « Ambiance » harmonises towards (`ambiance`),
-// three intensities — and only the source image is sent: a reference image
-// (`ref_<option>`, accepted until then) is refused with 400
-// REFERENCES_NOT_ACCEPTED, never forwarded.
+// Multipart. Three modes since 2026-12-10 (owner: « Plus net », « Plus
+// réaliste », « Agrandir en 4K »): the first two run on the chosen engine with
+// the user's own words added; the third is the upscaler, at one price, with no
+// engine, ratio or size. Only the source image is ever sent (D8).
 export const runtime = 'nodejs';
 // The engine call may take up to ENGINE_DEADLINE_MS (180 s); the rest of the
 // request fits in what is left. 300 s is the ceiling on Vercel Hobby with
@@ -39,7 +35,7 @@ import {
   priceNotVerifiedResponse,
   refundCredits,
 } from '@/lib/server/generation/tier-quota';
-import { requestPrice } from '@/lib/provider-cost';
+import { requestPrice, UPSCALE_COST } from '@/lib/provider-cost';
 import {
   generateRender,
   isEngineConfigured,
@@ -50,11 +46,9 @@ import {
 } from '@/lib/server/generation/engines';
 import { ENGINE_VERSION_KEYS, ENGINE_VERSIONS } from '@/lib/server/generation/engine-versions';
 import { StorageNotConfiguredError, uploadBuffer } from '@/lib/server/upload/vercel-blob-client';
-import {
-  ENHANCE_AMBIANCE_KEYS,
-  ENHANCE_OPTION_KEYS,
-  ENHANCE_STRENGTHS,
-} from '@/lib/server/generation/enhance';
+import { DEFAULT_ENHANCE_MODE, ENHANCE_MODES } from '@/lib/server/generation/enhance';
+import { isKieConfigured } from '@/lib/server/generation/engines/kie';
+import { UPSCALE_VERSION, upscaleImage } from '@/lib/server/generation/engines/upscale';
 import { enhancePrompt } from '@/lib/server/generation/spec-prompts';
 import { RATIO_KEYS } from '@/lib/server/generation/ratios';
 import { RESOLUTION_KEYS } from '@/lib/server/generation/resolutions';
@@ -63,10 +57,7 @@ const Fields = z
   .object({
     sourceNodeId: z.string().min(1),
     engine: z.enum(ENGINE_NAMES),
-    options: z.array(z.enum(ENHANCE_OPTION_KEYS)).max(ENHANCE_OPTION_KEYS.length),
-    strength: z.enum(ENHANCE_STRENGTHS),
-    darkRoom: z.boolean().default(false),
-    ambiance: z.enum(ENHANCE_AMBIANCE_KEYS).optional(),
+    mode: z.enum(ENHANCE_MODES).default(DEFAULT_ENHANCE_MODE),
     instruction: z.string().trim().max(2000).optional(),
     ratio: z.enum(RATIO_KEYS).default('auto'),
     resolution: z.enum(RESOLUTION_KEYS).default('1k'),
@@ -76,14 +67,6 @@ const Fields = z
   .refine((v) => !v.version || ENGINE_VERSIONS[v.version].engine === v.engine, {
     message: 'version does not belong to engine',
     path: ['version'],
-  })
-  .refine((v) => v.options.length > 0 || Boolean(v.instruction), {
-    message: 'tick an improvement or describe one',
-    path: ['options'],
-  })
-  .refine((v) => !v.options.includes('ambiance') || v.ambiance !== undefined, {
-    message: 'ambiance needs its profile',
-    path: ['ambiance'],
   });
 
 export async function POST(
@@ -125,10 +108,7 @@ export async function POST(
     const parsed = Fields.safeParse({
       sourceNodeId: text('sourceNodeId'),
       engine: text('engine'),
-      options: form.getAll('options').filter((v): v is string => typeof v === 'string'),
-      strength: text('strength'),
-      darkRoom: text('darkRoom') === '1',
-      ambiance: text('ambiance'),
+      mode: text('mode'),
       instruction: text('instruction'),
       ratio: text('ratio'),
       resolution: text('resolution'),
@@ -140,9 +120,7 @@ export async function POST(
         { status: 400, headers: { 'x-request-id': ctx.requestId } },
       );
     }
-    const { sourceNodeId, engine, options, strength, darkRoom, ambiance, instruction } =
-      parsed.data;
-    const { ratio, resolution } = parsed.data;
+    const { sourceNodeId, engine, mode, instruction, ratio, resolution } = parsed.data;
     const version = resolveEngineVersion(engine, parsed.data.version);
 
     // No reference image of any kind reaches the engine (D8): refused, not
@@ -158,7 +136,7 @@ export async function POST(
 
     // One image at the size asked for, priced by the server, debited
     // atomically before the engine call — see generate/route.ts.
-    const cost = requestPrice(engine, resolution, 1, version);
+    const cost = mode === 'upscale' ? UPSCALE_COST : requestPrice(engine, resolution, 1, version);
     if (cost === null) return priceNotVerifiedResponse(ctx.requestId);
     const debit = await debitCredits(prisma, auth.user.sub, cost);
     if (!debit.ok) return creditRefusalResponse(debit, cost, ctx.requestId);
@@ -182,7 +160,7 @@ export async function POST(
         );
       }
 
-      if (!isEngineConfigured(engine)) {
+      if (mode === 'upscale' ? !isKieConfigured() : !isEngineConfigured(engine)) {
         return NextResponse.json(
           { code: 'AI_ENGINE_NOT_CONFIGURED', message: 'AI generation is not configured' },
           { status: 503, headers: { 'x-request-id': ctx.requestId } },
@@ -205,26 +183,32 @@ export async function POST(
       }
       const sourceImageBuffer = Buffer.from(await sourceRes.arrayBuffer());
 
-      const prompt = enhancePrompt({
-        options,
-        strength,
-        darkRoom: options.includes('lighting') && darkRoom,
-        ambiance: options.includes('ambiance') ? ambiance : undefined,
-        instruction,
-      });
+      const prompt = mode === 'upscale' ? '' : enhancePrompt({ mode, instruction });
 
-      let result;
+      let result: {
+        imageBuffer: Buffer;
+        mimeType: string;
+        engineVersion?: string;
+        providerCredits?: number;
+      };
       try {
-        // 'auto' keeps the framing — one of the things enhance preserves; any
-        // other ratio is the user's explicit choice in the bar.
-        result = await generateRender(engine, {
-          sourceImageBuffer,
-          sourceMimeType: sourceNode.mimeType,
-          prompt,
-          ...(ratio !== 'auto' ? { aspectRatio: ratio } : {}),
-          resolution,
-          ...(version ? { version } : {}),
-        });
+        if (mode === 'upscale') {
+          result = {
+            ...(await upscaleImage(sourceImageBuffer, sourceNode.mimeType)),
+            engineVersion: UPSCALE_VERSION,
+          };
+        } else {
+          // 'auto' keeps the framing — one of the things enhance preserves;
+          // any other ratio is the user's explicit choice in the bar.
+          result = await generateRender(engine, {
+            sourceImageBuffer,
+            sourceMimeType: sourceNode.mimeType,
+            prompt,
+            ...(ratio !== 'auto' ? { aspectRatio: ratio } : {}),
+            resolution,
+            ...(version ? { version } : {}),
+          });
+        }
       } catch (e) {
         if (e instanceof EngineNotConfiguredError) {
           return NextResponse.json(

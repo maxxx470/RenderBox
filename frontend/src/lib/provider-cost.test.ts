@@ -45,6 +45,7 @@ describe('the grid: every engine version × size', () => {
 
   it('the verified prices', () => {
     expect(KIE_PRICES['visio-2-1']).toEqual({ '1k': 4, '2k': 6, '4k': 9 });
+    expect(KIE_PRICES['visio-nb3']).toEqual({ '1k': 4, '2k': 6, '4k': 9 });
     expect(KIE_PRICES['pixel-2-5']).toEqual({ '1k': 6, '2k': 10, '4k': 16 });
     expect(KIE_PRICES['visio-pro']).toEqual({ '1k': 18, '2k': 18, '4k': 24 });
     expect(KIE_PRICES['visio-3']).toEqual({ '1k': 7, '2k': 14, '4k': 14 });

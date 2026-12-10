@@ -35,9 +35,11 @@ import { useLegacyAttach } from './useLegacyAttach';
 import type { SubmitResult } from './legacy-attach-state';
 import { faceDisplayLabel } from './face-labels';
 import type { ContextMaterial } from './ContextChip';
-import { AnnotationLayer, drawMarkedImage, type Pin } from './AnnotationLayer';
+import { AnnotationLayer } from './AnnotationLayer';
+import { appendPins, writtenPins, type Pin } from './pins';
+import { useObjectUrl } from './use-object-url';
 import { ANNOTATE_ENGINE } from '@/lib/server/generation/annotations';
-import { CommandBar, useObjectUrl, type AppMode, type PinnedImage } from './CommandBar';
+import { CommandBar, type AppMode, type PinnedImage } from './CommandBar';
 import {
   creditErrorKey,
   plansReasonFor,
@@ -396,9 +398,9 @@ export function AppShell({
     if (mode === 'generate' || !selectedNode) return;
     // In "Commenter" the comments carry the instructions; the bar's text is
     // an optional overall note.
-    const notes = pins.filter((p) => p.comment.trim());
-    if (mode === 'add' && (!prompt.trim() || !referenceFile)) return;
-    if (mode === 'retouch' && notes.length === 0) return;
+    const pointed = writtenPins(pins).length > 0;
+    if (mode === 'add' && !prompt.trim() && !pointed) return;
+    if (mode === 'retouch' && !pointed) return;
 
     setSubmittingEdit(true);
     setRetryable(false);
@@ -413,23 +415,7 @@ export function AppShell({
       if (chrome?.versionsEnabled) form.append('version', chrome.versions[editEngine]);
       form.append('ratio', ratio);
       form.append('resolution', resolution);
-      if (mode === 'retouch') {
-        form.append(
-          'annotations',
-          JSON.stringify(notes.map((p) => ({ x: p.x, y: p.y, comment: p.comment.trim() }))),
-        );
-        // Best effort: without the marked copy the server still places each
-        // comment by its coordinates.
-        const marked = await drawMarkedImage(`/api/render-nodes/${selectedNode.id}/image`, notes);
-        if (marked)
-          form.append(
-            'markedImage',
-            await fitForUpload(
-              new File([marked], 'marked.jpg', { type: 'image/jpeg' }),
-              UPLOAD_FIT.reference,
-            ),
-          );
-      }
+      await appendPins(form, pins);
       if (mode === 'add' && referenceFile)
         form.append('referenceImage', await fitForUpload(referenceFile, UPLOAD_FIT.reference));
 
@@ -524,7 +510,7 @@ export function AppShell({
     : null;
   // Any image can be commented on or added to — a render or the photo itself.
   const canEdit = mode !== 'generate' && Boolean(selectedNode);
-  const hasComments = pins.some((p) => p.comment.trim());
+  const hasComments = writtenPins(pins).length > 0;
   // Attaching rows of the old sheet to the selected image (étape 3C.5.4).
   // Nothing is sent before the user confirms; the answer is applied as the
   // server gives it — the image's faces, then the sheet read again (its marks
@@ -588,7 +574,7 @@ export function AppShell({
       ? !selectedId || generating
       : !canEdit ||
         submittingEdit ||
-        (mode === 'add' ? !prompt.trim() || !referenceFile : !hasComments);
+        (mode === 'add' ? !prompt.trim() && !hasComments : !hasComments);
 
   // Names the FIRST missing thing, in the order the user would fix them.
   // The bar used to just dim its button and say nothing, so a blocked user had
@@ -601,13 +587,9 @@ export function AppShell({
         : undefined
       : !canEdit
         ? t('app.modeSelectNodeHint')
-        : mode === 'add' && !referenceFile
-          ? t('edit.referenceRequired')
-          : mode === 'retouch' && !hasComments
-            ? t('edit.zoneRequired')
-            : !prompt.trim()
-              ? t('app.hintNoPrompt')
-              : undefined;
+        : mode === 'add'
+          ? t('edit.elementRequired')
+          : t('edit.zoneRequired');
 
   // The image the action starts from, then (Ajouter) the element to add.
   const pinned: PinnedImage[] = [];
@@ -688,7 +670,7 @@ export function AppShell({
               <div
                 ref={canvasRef}
                 className={`relative flex flex-1 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#EEF1FF] to-[#F7F7FA] ${
-                  mode === 'retouch' ? 'select-none' : ''
+                  mode !== 'generate' ? 'select-none' : ''
                 }`}
               >
                 {selectedId && (
@@ -728,9 +710,11 @@ export function AppShell({
                       className="pointer-events-none max-h-full max-w-full object-contain"
                     />
 
-                    {/* "Commenter": numbered pins laid over the image itself. */}
-                    {mode === 'retouch' && selectedNode && (
+                    {/* Commenter, Ajouter: numbered pins laid over the image. */}
+                    {mode !== 'generate' && selectedNode && (
                       <AnnotationLayer
+                        key={mode}
+                        mode={mode}
                         imgRef={imgRef}
                         pins={pins}
                         onChange={setPins}

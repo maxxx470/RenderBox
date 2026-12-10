@@ -1,16 +1,23 @@
 1. LOCK
 This is an edit of the first image, not a new design.
 Preserve the exact geometry, proportions, openings, roof shape, camera angle, framing and perspective of the source image. Keep vertical lines straight. Do not add, remove, move, resize or redesign any architectural element, furniture or object unless explicitly instructed. If part of the building is blurry, hidden or cut off, do not invent distinctive features: no new window, no new roof shape, no new volume.
-Only add: un olivier en pot. The second image is a reference for that element's appearance only: never copy its background, framing, light or any other object.
-Place it at a believable scale and position, in the existing perspective. Everything else must remain faithful to the source image.
-2. LIGHT
+Only add: un olivier en pot.
+Place it where the request says, or else at a believable position.
+Everything else must remain faithful to the source image.
+2. INTEGRATION
+- Scale: real-world size, read from the doors, steps, railings and furniture nearby, and from its distance to the camera.
+- Contact: it rests fully on the surface that carries it, with a soft dark contact shadow exactly where it touches; soft surfaces give way slightly under its weight.
+- Light: the same direction, color and softness as the scene; it casts its shadow the same way as the existing shadows and appears in reflective surfaces nearby.
+- Depth: whatever stands in front of it hides it; it never hides an entrance or the main lines of the architecture unless its place requires it.
+- Finish: the same sharpness, grain, contrast and color balance as the source image, as if it had been there when the photograph was taken.
+3. LIGHT
 - Keep the existing light, time of day and color balance unchanged.
 - Light the change with that same light, with matching shadows and reflections.
-3. MATERIALS
+4. MATERIALS
 Keep every other material, color and finish exactly as in the source image.
 Recorded materials of this source image (keep each one unless the request explicitly changes it):
 - toiture: Tuile
-4. AVOID
-Copying the reference image's background or light, changing the framing, relighting the scene, adding anything else.
-5. FINAL CHECK
+5. AVOID
+A pasted or floating look, a wrong scale, copying a reference image's background or light, changing the framing, relighting the scene, adding anything else.
+6. FINAL CHECK
 Before answering, verify: geometry unchanged, openings unchanged, materials unchanged, nothing new except the requested element.

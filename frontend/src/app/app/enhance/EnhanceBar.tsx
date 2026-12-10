@@ -16,8 +16,6 @@ import { Glyph } from '../RailIcon';
 import { RatioSelect } from '../RatioSelect';
 import { ResolutionSelect } from '../ResolutionSelect';
 import { ACCEPTED_UPLOAD_TYPES } from '../upload-types';
-import type { EngineName } from '@/lib/server/generation/engines/types';
-import { useRenderPrice } from '../use-render-price';
 
 export function EnhanceBar({
   instruction,
@@ -32,7 +30,8 @@ export function EnhanceBar({
   sendDisabled,
   sendHint,
   working,
-  engine,
+  cost,
+  upscale,
 }: {
   instruction: string;
   onInstructionChange: (v: string) => void;
@@ -48,11 +47,12 @@ export function EnhanceBar({
   /** Why the send button is off. */
   sendHint?: string | undefined;
   working: boolean;
-  /** The engine chosen in the right column: an admin pays its Kie price. */
-  engine: EngineName;
+  /** What the run costs, in credits. */
+  cost: number;
+  /** « Agrandir »: no text, ratio or size to choose. */
+  upscale: boolean;
 }) {
   const { t } = useLocale();
-  const priceOf = useRenderPrice();
   const fileRef = useRef<HTMLInputElement>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const showHint = Boolean(sendHint && sendDisabled && !working);
@@ -69,7 +69,7 @@ export function EnhanceBar({
     <SendButton
       big={big}
       label={t('enhance.submit')}
-      cost={priceOf(engine, resolution)}
+      cost={cost}
       disabled={sendDisabled}
       busy={working}
       onClick={onSubmit}
@@ -100,7 +100,7 @@ export function EnhanceBar({
                 rows={1}
                 placeholder={t('enhance.barPlaceholder')}
                 value={instruction}
-                disabled={working}
+                disabled={working || upscale}
                 maxLength={2000}
                 onChange={(e) => onInstructionChange(e.target.value)}
                 onKeyDown={(e) => {
@@ -137,11 +137,11 @@ export function EnhanceBar({
             {send(true)}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 px-0.5 pb-0.5 pt-2">
-            <RatioSelect ratio={ratio} onChange={onRatioChange} disabled={working} />
+            <RatioSelect ratio={ratio} onChange={onRatioChange} disabled={working || upscale} />
             <ResolutionSelect
               resolution={resolution}
               onChange={onResolutionChange}
-              disabled={working}
+              disabled={working || upscale}
             />
           </div>
         </div>

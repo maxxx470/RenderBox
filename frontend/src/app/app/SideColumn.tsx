@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 import type { RenderTreeNode } from '@/lib/server/render-tree';
 import { useTranslations } from '@/lib/i18n/LocaleContext';
 import type { AppMode } from './CommandBar';
-import type { Pin } from './AnnotationLayer';
+import type { Pin } from './pins';
 import { EditPanel } from './EditPanel';
 import { MOBILE_NAV_PAD } from './MobileNav';
 import { ProjectTree } from './ProjectTree';

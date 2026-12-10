@@ -59,19 +59,28 @@ import {
 } from '@/lib/server/generation/edit-prompts';
 import { log } from '@/lib/server/observability/log';
 import { isPresetKey } from '@/lib/server/generation/presets';
-import { ANNOTATE_ENGINE, AnnotationsSchema } from '@/lib/server/generation/annotations';
+import {
+  ANNOTATE_ENGINE,
+  AnnotationsSchema,
+  MAX_ANNOTATION_PHOTOS,
+} from '@/lib/server/generation/annotations';
+import { drawMarkedImage } from '@/lib/server/generation/marked-image';
 import { RATIO_KEYS } from '@/lib/server/generation/ratios';
 import { RESOLUTION_KEYS } from '@/lib/server/generation/resolutions';
 import { detectAndMergeMaterials } from '@/lib/server/materials/detect-and-merge';
 import { loadPromptMaterials, toPromptEntries } from '@/lib/server/materials/node-materials';
 import type { ResolvedMaterial } from '@/lib/server/materials/resolve';
 
+/** Ajouter with its elements placed on the image. */
+const isPointed = (v: { editType: string; annotations?: unknown }) =>
+  v.editType === 'add_element' && v.annotations !== undefined;
+
 const FieldsSchema = z
   .object({
     sourceNodeId: z.string().min(1),
     editType: z.enum(['add_element', 'targeted_retouch', 'annotate']),
-    // Optional for annotate only: there the comments carry the instructions
-    // and this is just an overall note.
+    // Optional once points are placed (annotate, and Ajouter since
+    // 2026-12-10): they carry the instructions, this is an overall note.
     instruction: z.string().trim().max(2000).default(''),
     variantCount: z.coerce.number().int().min(1).max(4),
     engine: z.enum(ENGINE_NAMES),
@@ -84,7 +93,7 @@ const FieldsSchema = z
     // IA) is ignored for the engine's default — see resolveEngineVersion.
     version: z.enum(ENGINE_VERSION_KEYS).optional(),
   })
-  .refine((v) => v.editType === 'annotate' || v.instruction.length > 0, {
+  .refine((v) => v.editType === 'annotate' || v.instruction.length > 0 || isPointed(v), {
     message: 'instruction is required',
     path: ['instruction'],
   })
@@ -188,10 +197,22 @@ export async function POST(
     const engine = editType === 'annotate' ? ANNOTATE_ENGINE : parsed.data.engine;
     const version = resolveEngineVersion(engine, parsed.data.version);
 
+    // Ajouter's photo is optional since 2026-12-10 (« ajoute un palmier »
+    // needs none).
     const referenceFile = form.get('referenceImage');
-    if (editType === 'add_element' && !(referenceFile instanceof File)) {
+    // The photos joined to points: photo0, photo1… without a gap, so a point's
+    // `photo` number is its place in the list.
+    const photoFiles: File[] = [];
+    if (editType !== 'targeted_retouch') {
+      for (let i = 0; i < MAX_ANNOTATION_PHOTOS; i++) {
+        const file = form.get(`photo${i}`);
+        if (!(file instanceof File)) break;
+        photoFiles.push(file);
+      }
+    }
+    if (annotations?.some((a) => a.photo !== undefined && a.photo >= photoFiles.length)) {
       return NextResponse.json(
-        { error: 'REFERENCE_IMAGE_REQUIRED', message: 'referenceImage file is required' },
+        { error: 'PHOTO_MISSING', message: 'A point names a photo that was not sent' },
         { status: 400, headers: { 'x-request-id': ctx.requestId } },
       );
     }
@@ -265,36 +286,22 @@ export async function POST(
       const limited = await enforceGenerationRateLimit(auth.user.sub, variantCount);
       if (limited) return limited;
 
-      let referenceImages: { buffer: Buffer; mimeType: string }[] | undefined;
-      if (editType === 'add_element') {
-        // Owner, 2026-10-28: « Ajouter » answered 503 to every request in
-        // production, which has no moderation provider — the action was
-        // dead. Same rule as the generator's reference images since
-        // 2026-10-25: the picture is private to the account and goes
-        // through, with its format still checked.
+      // Owner, 2026-10-28: « Ajouter » answered 503 to every request in
+      // production, which has no moderation provider — the action was dead.
+      // Same rule as the generator's reference images since 2026-10-25: the
+      // picture is private to the account and goes through, with its format
+      // still checked. A point's photo is the same kind of picture.
+      const uploads: { buffer: Buffer; mimeType: string }[] = [];
+      const withReference = editType === 'add_element' && referenceFile instanceof File;
+      for (const file of [...(withReference ? [referenceFile] : []), ...photoFiles]) {
         const checked = await checkImageFile(
-          referenceFile as File,
+          file,
           ctx.requestId,
           'Reference image',
           'send-unmoderated',
         );
         if (!checked.ok) return checked.res;
-        referenceImages = [{ buffer: checked.buffer, mimeType: checked.mimeType }];
-      }
-      // Optional: without it the prompt still places each comment by its
-      // coordinates and region name. So when moderation cannot run (no
-      // OPENAI_API_KEY in production, 2026-10-18) the copy is left out —
-      // never forwarded unchecked — instead of refusing every comment.
-      const markedFile = form.get('markedImage');
-      if (editType === 'annotate' && markedFile instanceof File) {
-        const checked = await checkImageFile(markedFile, ctx.requestId, 'Marked image');
-        if (checked.ok) {
-          referenceImages = [{ buffer: checked.buffer, mimeType: checked.mimeType }];
-        } else if (checked.code === 'MODERATION_NOT_CONFIGURED') {
-          log.warn('edit: marked copy left out, moderation not configured');
-        } else {
-          return checked.res;
-        }
+        uploads.push({ buffer: checked.buffer, mimeType: checked.mimeType });
       }
 
       // The project's old sheet, kept whole in Generation.materialsSnapshot (its
@@ -313,6 +320,14 @@ export async function POST(
       }
       const sourceImageBuffer = Buffer.from(await sourceRes.arrayBuffer());
 
+      const marked =
+        annotations && editType !== 'targeted_retouch'
+          ? await drawMarkedImage(sourceImageBuffer, annotations)
+          : null;
+      // The order edit-prompts.ts numbers them in (EditImages).
+      const sent = [...(marked ? [marked] : []), ...uploads];
+      const referenceImages = sent.length > 0 ? sent : undefined;
+
       const promptEntries = toPromptEntries(promptMaterials);
       const assembledPrompt =
         editType === 'annotate'
@@ -320,10 +335,16 @@ export async function POST(
               engine,
               annotations: annotations!,
               instruction,
-              withMarkedImage: referenceImages !== undefined,
+              withMarkedImage: marked !== null,
             })
           : editType === 'add_element'
-            ? buildAddElementPrompt({ engine, instruction, materials: promptEntries })
+            ? buildAddElementPrompt({
+                engine,
+                instruction,
+                materials: promptEntries,
+                annotations,
+                images: { marked: marked !== null, reference: withReference },
+              })
             : buildZonePrompt({ engine, zone: zone!, instruction, materials: promptEntries });
       const settled = await Promise.allSettled(
         Array.from({ length: variantCount }, () =>
@@ -390,7 +411,9 @@ export async function POST(
               providerCredits: result.providerCredits ?? null,
               editType,
               ...(editType === 'targeted_retouch' ? { editZone: zone! } : {}),
-              ...(editType === 'annotate' ? { editZone: { annotations: annotations! } } : {}),
+              ...(editType !== 'targeted_retouch' && annotations
+                ? { editZone: { annotations } }
+                : {}),
             },
             select: { id: true },
           });

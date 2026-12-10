@@ -67,7 +67,9 @@ export const ASSISTANT_COST: number = 0;
  * Kie credits per image, for every engine version × size. `null` = no
  * verified price: that combination is refused (409 PRICE_NOT_VERIFIED) until
  * the owner confirms a price. Where each figure comes from:
- *  - visio-2-1 (Nano Banana 2.1, the default today): kie.ai/nano-banana-2-1, read on
+ *  - visio-nb3 (Nano Banana 3, the default since 2026-12-10):
+ *    kie.ai/nano-banana-3, read that day (4 / 6 / 9, the price of 2.1);
+ *  - visio-2-1 (Nano Banana 2.1, the default until then): kie.ai/nano-banana-2-1, read on
  *    2026-10-22 (4 / 6 / 9), and 4 billed for a 1K render on 2026-10-21;
  *  - pixel-2-5 (GPT Image 2.5 Sunburst, ChatGPT today): billed in the paid
  *    tests of 2026-10-17 (6 / 10 / 16), 6 and 16 seen again on the renders;
@@ -85,10 +87,18 @@ export const KIE_PRICES: Record<EngineVersionKey, Record<ResolutionKey, number |
   'visio-2-1': { '1k': 4, '2k': 6, '4k': 9 },
   'visio-2-lite': { '1k': null, '2k': null, '4k': null },
   'visio-3': { '1k': 7, '2k': 14, '4k': 14 },
+  'visio-nb3': { '1k': 4, '2k': 6, '4k': 9 },
   'pixel-1-5': { '1k': null, '2k': null, '4k': null },
   'pixel-2': { '1k': null, '2k': null, '4k': null },
   'pixel-2-5': { '1k': 6, '2k': 10, '4k': 16 },
 };
+
+/**
+ * « Agrandir en 4K » (2026-12-10): Kie's own upscaler, kie.ai/image-upscaler
+ * read that day: 4 credits up to 16.78 megapixels out. engines/upscale.ts
+ * never asks for more, so this is always the tier billed.
+ */
+export const UPSCALE_COST = 4;
 
 /** The version a request runs on: the one resolved, else the engine's default
  *  (the direct engines, without Kie, are priced like it). */

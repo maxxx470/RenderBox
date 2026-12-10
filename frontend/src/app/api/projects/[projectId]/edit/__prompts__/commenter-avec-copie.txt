@@ -1,12 +1,15 @@
 1. LOCK
 This is an edit of the first image, not a new design.
-Preserve the exact geometry, proportions, openings, roof shape, camera angle, framing and perspective of the source image. Keep vertical lines straight. Do not add, remove, move, resize or redesign any architectural element, furniture or object unless explicitly instructed. If part of the building is blurry, hidden or cut off, do not invent distinctive features: no new window, no new roof shape, no new volume.
+Each numbered change below is an explicit instruction: apply it fully, even when it adds, removes or reshapes an architectural element, changes an opening or replaces a material. Everything the changes do not name is preserved exactly: geometry, proportions, openings, roof shape, camera angle, framing and perspective, furniture, objects, light and every other material. Keep vertical lines straight.
 Apply only the numbered changes below, each one at its own place.
-The second attached image is the same picture with numbered markers drawn on it: each number shows exactly where the matching change applies. Do not reproduce the markers in the result.
+Image 2 is the same picture with numbered markers drawn on it: each number shows exactly where the matching line applies. Do not reproduce the markers in the result.
 2. CHANGES
 - Marker 1, at 20% from the left, 40% from the top (the middle-left): Façade en bardage bois
 - Marker 2, at 70% from the left, 85% from the top (the bottom-right): Sol en pierre claire
-3. KEEP
-Keep everything else identical to the first image: composition, camera, framing, geometry, lighting and every material not mentioned.
+3. INTEGRATION
+- A change covers the whole element its marker points at (the whole wall, the whole roof, the whole object), unless the comment limits it.
+- A new material follows the perspective of its surface, at its real scale, with its joints aligned to the edges.
+- Whatever is removed leaves the surface behind it complete, with no trace or shadow of it.
+- Whatever changes takes the existing light, with matching shadows, reflections, sharpness and grain.
 4. FINAL CHECK
-Before answering, verify: geometry unchanged, openings unchanged, materials unchanged, no new objects, except where a numbered change says otherwise; no marker drawn in the result.
+Before answering, verify: every numbered change is applied at its marker; geometry, openings, materials, objects, light and framing are unchanged everywhere else; no marker drawn in the result.

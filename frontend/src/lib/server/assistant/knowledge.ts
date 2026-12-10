@@ -12,11 +12,8 @@ import { PRICING_TIERS } from '@/lib/pricing-tiers';
 import { ASSISTANT_COST, describePrices } from '@/lib/provider-cost';
 import { RATIO_KEYS } from '@/lib/server/generation/ratios';
 import { RESOLUTIONS, RESOLUTION_KEYS } from '@/lib/server/generation/resolutions';
-import {
-  ENHANCE_OPTION_KEYS,
-  ENHANCE_OPTIONS,
-  DEFAULT_ENHANCE_OPTIONS,
-} from '@/lib/server/generation/enhance';
+import { ENHANCE_MODE_LABELS, ENHANCE_MODES } from '@/lib/server/generation/enhance';
+import { UPSCALE_COST } from '@/lib/provider-cost';
 import { ENGINE_LABELS } from '@/lib/server/generation/engine-labels';
 import { MAX_ANNOTATIONS } from '@/lib/server/generation/annotations';
 
@@ -38,10 +35,9 @@ export function buildRenderBoxDoc(): string {
   const m2 = ENGINE_LABELS.gpt_image;
   const ratios = RATIO_KEYS.map((r) => (r === 'auto' ? 'Auto' : r)).join(', ');
   const res = RESOLUTION_KEYS.map((r) => RESOLUTIONS[r].label).join(', ');
-  const enhance = ENHANCE_OPTION_KEYS.map(
-    (k) => `${ENHANCE_OPTIONS[k].label.fr} (${ENHANCE_OPTIONS[k].hint.fr})`,
+  const enhance = ENHANCE_MODES.map(
+    (m) => `« ${ENHANCE_MODE_LABELS[m].label.fr} » (${ENHANCE_MODE_LABELS[m].hint.fr})`,
   ).join(' ; ');
-  const enhanceDefault = DEFAULT_ENHANCE_OPTIONS.map((k) => ENHANCE_OPTIONS[k].label.fr).join(', ');
 
   return `RenderPro transforme une photo ou un croquis de bâtiment en rendu architectural photoréaliste, avec l'IA.
 
@@ -65,7 +61,7 @@ IMAGE (générer un rendu)
 1. Joignez une photo ou un croquis (avec le trombone de la barre de commande : c'est le seul moyen d'ajouter une image, il n'y a pas de glisser-déposer dans l'espace de travail) : elle apparaît en miniature dans la barre, avec une croix pour la retirer. Un projet est créé à l'envoi.
 2. Choisissez éventuellement une ambiance : ${presets}. Plan 3D aménagé transforme un plan 2D en plan meublé vu de dessus ; Axonométrie éclatée détache le bâtiment couche par couche, avec une étiquette par couche ; Planche d’analyse fait une planche de concours (titre, vue 3D, plan, coupe, évolution des volumes, échantillons de matériaux) ; Maquette isométrique en fait une maquette en bois clair et béton avec de petits personnages ; Schéma d’accès en fait un schéma de présentation blanc en axonométrie, avec des flèches légendées vers les entrées et les espaces visibles sur l’image ; Esquisse en fait un croquis au crayon sur papier, même point de vue, sans réglage photo. Les ambiances qui changent la vue (plan 3D, éclaté, maquette, schéma) gardent l’emprise, les volumes et les ouvertures du bâtiment. Par défaut, aucune ambiance n’est choisie : un rendu photo fidèle à l’image (même point de vue, mêmes proportions, mêmes matériaux, la lumière de l’image corrigée seulement si besoin). Pour retirer une ambiance choisie, cliquez à nouveau dessus dans le menu. Les quatre lumières (jour et nuit, extérieur et intérieur) sont aussi des modèles de la page Générateur d’images.
 3. Décrivez éventuellement ce que vous voulez dans la barre de commande, puis « Générer ».
-- Commenter et Ajouter marchent aussi depuis le Générateur d’images, sur l'image épinglée : en Commenter, elle s'affiche en grand et on clique dessus pour poser les commentaires ; en Ajouter, on décrit l'élément et on joint sa photo avec le trombone. À l'envoi, un projet est créé et s'ouvre sur le résultat.
+- Commenter et Ajouter marchent aussi depuis le Générateur d’images, sur l'image épinglée : en Commenter, elle s'affiche en grand et on clique dessus pour poser les commentaires ; en Ajouter, on clique à l'endroit voulu et on dit quoi ajouter, avec une photo si besoin. À l'envoi, un projet est créé et s'ouvre sur le résultat.
 - LA BARRE DE COMMANDE, un cadre blanc. À gauche, la zone de saisie : les images épinglées en miniature (l'image de départ « Source », la photo ou la référence), la consigne en grand, qui s'agrandit avec le texte (Entrée envoie, Maj+Entrée va à la ligne), puis le trombone pour joindre une image et les deux moteurs toujours visibles (${m1.name.fr} rouge, ${m2.name.fr} jaune) : un clic suffit pour changer. À droite, le grand bouton carré d'envoi. En dessous, les actions en pastilles (Générer, Commenter, Ajouter) puis les réglages. Enhance n'est plus dans la barre : c'est sa propre page, dans la barre latérale. La barre garde toujours la même hauteur : l'image épinglée s'affiche en petit à côté du trombone. Sur téléphone, le bouton d'envoi est dans la zone de saisie et les réglages se déplient avec le bouton « Réglages » (roue dentée).
 - Réglages de la barre de commande : ambiance (chaque ambiance est montrée par une miniature de ce qu'elle produit ; aucune par défaut, et un second clic sur l'ambiance choisie la retire), format (${ratios} — tous disponibles avec les deux moteurs, en génération comme en retouche ; Auto garde le cadrage de l'image), résolution (${res}, avec les deux moteurs). ${m1.name.fr} rend directement au format et à la taille choisis ; ${m2.name.fr} produit son image puis RenderPro la recadre au format exact et l'agrandit à la taille choisie (l'agrandissement ajoute des pixels, pas de détail : pour un vrai 4K détaillé, choisir ${m1.name.fr}).
 - Réglages aussi dans la barre : Contexte (ce que le moteur a retenu du projet), @ Éléments (réutiliser une image du projet comme référence), et en mode Commenter ou Ajouter le nombre de Variantes (1 à 4).
@@ -87,15 +83,15 @@ DANS UN PROJET
 - Les onglets de la barre : Générer (nouvelle variante), Commenter et Ajouter.
 
 COMMENTER (modifier un rendu en le pointant)
-- Choisissez le mode « Commenter », cliquez sur l'image (un rendu ou la photo de départ) à l'endroit à changer, écrivez le changement dans la bulle (ex. « Façade en panneaux laqués jaunes »), Entrée pour valider. Jusqu'à ${MAX_ANNOTATIONS} commentaires numérotés, listés dans le panneau de droite ; une note générale est facultative. Puis « Appliquer ».
+- Choisissez le mode « Commenter », cliquez sur l'image (un rendu ou la photo de départ) à l'endroit à changer, écrivez le changement dans la bulle (ex. « Façade en panneaux laqués jaunes »), Entrée pour valider. La bulle propose aussi Supprimer, Matériau et Couleur, et on peut y joindre une photo (« mets ce carrelage ici »). Jusqu'à ${MAX_ANNOTATIONS} commentaires numérotés, listés dans le panneau de droite ; une note générale est facultative. Puis « Appliquer ».
 - Ce mode n'existe que sur ${m2.name.fr} (point jaune sur l'onglet ; ${m1.name.fr} est verrouillé, avec un cadenas, tant que Commenter est actif), le plus précis pour suivre des consignes localisées. Le reste de l'image est conservé autant que possible. Commenter n'envoie pas les matériaux de l'image : le commentaire dit lui-même ce qui change.
 - Le résultat devient une nouvelle branche de l'arbre : l'original reste disponible.
 
 AJOUTER (ajout d'élément)
-- Ajoute un élément à l'image, rendu ou photo de départ (personnage, mobilier, végétation…) : décrivez où et comment (ex. « ajoute une personne debout près de l'entrée principale »), joignez éventuellement une image de référence de l'élément, et choisissez le nombre de variantes dans la barre (chaque variante consomme une génération). L'image de référence apparaît en miniature dans la barre.
+- Ajoute un ou plusieurs éléments à l'image, rendu ou photo de départ (personnage, voiture, mobilier, végétation…) : cliquez sur l'image à l'endroit voulu et dites quoi ajouter, ou prenez un élément prêt dans la bulle (Femme, Voiture, Palmier, Canapé…). Jusqu'à ${MAX_ANNOTATIONS} éléments par envoi, chacun avec sa photo si besoin (facultative). On peut aussi simplement décrire l'élément dans la barre, sans pointer. Le nombre de variantes se choisit dans la barre (chaque variante consomme une génération).
 
 ENHANCE (améliorer un rendu existant)
-- Page Améliorer (« Enhance » en anglais), même disposition que l'espace de travail : au centre le rendu (ou les exemples tant qu'il n'y en a pas), dessous une barre de commande simplifiée — le texte libre, le trombone pour joindre le rendu (même fait ailleurs), le ratio et la résolution, puis « Améliorer le rendu ». À droite, la colonne « À améliorer » : ${enhance}. Par défaut : ${enhanceDefault}. Lumière a une sous-option « Pièce sombre » (éclaircir sans changer les couleurs) ; Ambiance harmonise l’atmosphère selon un profil à choisir (Jour ou Nuit, extérieur ou intérieur). Vie et éléments de scène améliore seulement les personnes et objets déjà présents, sans rien ajouter. Aucune image de référence : seule l’image à améliorer est envoyée. Dessous, l'intensité Léger, Moyen (par défaut) ou Fort, et le moteur. On peut aussi ne rien cocher et décrire soi-même l'amélioration dans la barre. Le cadrage et le bâtiment ne changent pas (sauf si l'on choisit un autre ratio que Auto). Le résultat se compare à l'original avec un curseur avant/après, et se télécharge.
+- Page Améliorer (« Enhance » en anglais), même disposition que l'espace de travail : au centre le rendu (ou les exemples tant qu'il n'y en a pas), dessous une barre de commande simplifiée — le texte libre, le trombone pour joindre le rendu (même fait ailleurs), le ratio et la résolution, puis « Améliorer le rendu ». À droite, la colonne « À améliorer », trois boutons au choix : ${enhance}. « Agrandir en 4K » coûte ${UPSCALE_COST} crédits et ne prend ni texte, ni format, ni moteur ; les deux autres utilisent le moteur choisi, et la barre permet d’ajouter une précision. Aucune image de référence : seule l’image à améliorer est envoyée. Le cadrage et le bâtiment ne changent pas (sauf si l'on choisit un autre ratio que Auto). Le résultat se compare à l'original avec un curseur avant/après, et se télécharge.
 
 VIDÉO (animer un rendu)
 - Page « Vidéo » (dans la barre latérale sous Améliorer ; sur téléphone, dans le menu « Plus ») : on part toujours d'une image du compte — jamais d'un texte seul, RenderPro ne fait pas de texte vers vidéo. Au centre l'image à animer et, à droite, la vidéo produite ; dessous une barre de commande : le moteur vidéo, la durée, la taille, le format d'image, le son quand le moteur en produit, le trombone pour joindre l'image et la description de ce qui doit se passer. À droite, les réglages : le mouvement de caméra (travelling, orbite, survol, visite intérieure…), ce qui doit bouger dans la scène (feuillage, ciel, eau, personnes de passage…) et l'intensité, puis « Images récentes » pour prendre un rendu de la galerie en un clic. On peut aussi donner une image de fin : le moteur construit le chemin entre l'image de départ et elle. Le bâtiment, son cadrage et ses proportions ne changent pas : c'est la caméra et la scène qui bougent. Chaque moteur n'affiche que ce qu'il sait vraiment faire — un moteur sans réglage de son n'en montre pas, un moteur sans format d'image non plus.

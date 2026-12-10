@@ -33,21 +33,12 @@ import { ENGINE_COLORS, ENGINE_LABELS } from '@/lib/server/generation/engine-lab
 import { EngineLogo } from '@/components/EngineLogo';
 import { VersionSelect } from '../VersionSelect';
 import {
-  DARK_ROOM_HINT,
-  DARK_ROOM_LABEL,
-  DEFAULT_ENHANCE_OPTIONS,
-  DEFAULT_ENHANCE_STRENGTH,
-  ENHANCE_AMBIANCE_KEYS,
-  ENHANCE_AMBIANCE_LABELS,
-  ENHANCE_OPTIONS,
-  ENHANCE_OPTION_KEYS,
-  ENHANCE_STRENGTHS,
-  ENHANCE_STRENGTH_HINTS,
-  ENHANCE_STRENGTH_LABELS,
-  type EnhanceAmbianceKey,
-  type EnhanceOptionKey,
-  type EnhanceStrength,
+  DEFAULT_ENHANCE_MODE,
+  ENHANCE_MODES,
+  ENHANCE_MODE_LABELS,
+  type EnhanceMode,
 } from '@/lib/server/generation/enhance';
+import { UPSCALE_COST } from '@/lib/provider-cost';
 import type { RatioKey } from '@/lib/server/generation/ratios';
 import {
   DEFAULT_RESOLUTION,
@@ -58,7 +49,7 @@ import { AppFrame } from '../AppFrame';
 import { useAppChrome } from '../AppChrome';
 import { useRenderPrice } from '../use-render-price';
 import type { AppSurfaceProps } from '../AppSurface';
-import { useObjectUrl } from '../CommandBar';
+import { useObjectUrl } from '../use-object-url';
 import { CARD_TRANSFORM, EnhanceFanCard, FanCarousel } from '../fan';
 import { ENHANCE_EXAMPLES } from '../generer-examples';
 import { MOBILE_NAV_PAD, PHONE_STICKY_BAR } from '../MobileNav';
@@ -85,8 +76,6 @@ const HEADING =
   'font-[family-name:var(--font-display)] text-[11px] uppercase tracking-wide text-[#8A8896]';
 /** The two-way toggle of the column (engine). */
 const SEGMENT = 'grid grid-cols-2 gap-1 rounded-xl bg-[#F7F7FA] p-1';
-/** The three intensities (2026-10-19, D6). */
-const SEGMENT_3 = 'grid grid-cols-3 gap-1 rounded-xl bg-[#F7F7FA] p-1';
 const SEGMENT_ITEM =
   'flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[12.5px] font-semibold transition-colors';
 
@@ -98,73 +87,6 @@ interface Session {
 
 function nodeImage(id: string) {
   return `/api/render-nodes/${id}/image`;
-}
-
-/** One improvement of the column: the tick, its name and hint. */
-function OptionRow({
-  optionKey,
-  on,
-  disabled,
-  onToggle,
-}: {
-  optionKey: EnhanceOptionKey;
-  on: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-}) {
-  const { locale } = useLocale();
-  const option = ENHANCE_OPTIONS[optionKey];
-
-  return (
-    <div
-      className={`flex items-center gap-2 rounded-xl py-1 pl-2 pr-1.5 transition-colors ${
-        on ? 'bg-[#EEF1FF]' : 'bg-[#F7F7FA] hover:bg-[#F2F2F5]'
-      }`}
-    >
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={on}
-        disabled={disabled}
-        onClick={onToggle}
-        className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:cursor-not-allowed"
-      >
-        <span
-          aria-hidden
-          className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-md ${
-            on ? GRADIENT : 'bg-white'
-          }`}
-        >
-          {on && (
-            <svg
-              viewBox="0 0 24 24"
-              width="11"
-              height="11"
-              fill="none"
-              stroke="#fff"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          )}
-        </span>
-        <span className="min-w-0">
-          <span
-            className={`block text-[13px] font-semibold leading-tight ${
-              on ? 'text-[#1E36D6]' : 'text-[#17161F]'
-            }`}
-          >
-            {option.label[locale]}
-          </span>
-          <span className="block truncate text-[11px] leading-snug text-[#6B6878] [@media(max-height:700px)]:hidden">
-            {option.hint[locale]}
-          </span>
-        </span>
-      </button>
-    </div>
-  );
 }
 
 export function EnhanceClient({
@@ -198,16 +120,13 @@ export function EnhanceClient({
   useFreshRecent(setRecent);
   // What made the result on the right (engine · size), for the line under it.
   const [resultMeta, setResultMeta] = useState<{
+    mode: EnhanceMode;
     engine: EngineName;
     resolution: ResolutionKey;
   } | null>(null);
 
-  const [options, setOptions] = useState<EnhanceOptionKey[]>(DEFAULT_ENHANCE_OPTIONS);
-  const [strength, setStrength] = useState<EnhanceStrength>(DEFAULT_ENHANCE_STRENGTH);
-  // Lumière's sub-option and the profile « Ambiance » harmonises towards
-  // (2026-10-19, D6) — sent only while their option is ticked.
-  const [darkRoom, setDarkRoom] = useState(false);
-  const [ambiance, setAmbiance] = useState<EnhanceAmbianceKey>('jour_ext');
+  const [mode, setMode] = useState<EnhanceMode>(DEFAULT_ENHANCE_MODE);
+  const upscale = mode === 'upscale';
   const [engine, setEngine] = useState<EngineName>('nanobanana');
   const [instruction, setInstruction] = useState('');
   const [ratio, setRatio] = useState<RatioKey>('auto');
@@ -235,14 +154,6 @@ export function EnhanceClient({
     setFile(next);
     setSession(null);
     setResultId(null);
-  }
-
-  function toggleOption(key: EnhanceOptionKey) {
-    if (options.includes(key)) {
-      setOptions((cur) => cur.filter((k) => k !== key));
-    } else {
-      setOptions((cur) => [...cur, key]);
-    }
   }
 
   async function uploadSource(source: File): Promise<Session> {
@@ -276,16 +187,18 @@ export function EnhanceClient({
     return { projectId: project.id, sourceNodeId: node.id };
   }
 
-  const canRun = hasSource && (options.length > 0 || instruction.trim().length > 0);
+  const canRun = hasSource;
+  // Upscaling has one price, whatever the engine or the size shown.
+  const cost = upscale ? UPSCALE_COST : priceOf(engine, resolution);
 
   async function run() {
     if (!canRun || working) return;
     // No plan, or not enough credits: the plans open over the page (owner,
     // 2026-10-15), before anything is uploaded.
     if (!surface.tier && !remaining) return chrome?.openPlans('noTier');
-    if (remaining !== null && remaining < priceOf(engine, resolution))
+    if (remaining !== null && remaining < cost)
       return chrome?.openPlans('noCredits', {
-        cost: priceOf(engine, resolution),
+        cost,
         balance: remaining,
       });
     setWorking(true);
@@ -302,13 +215,10 @@ export function EnhanceClient({
       form.append('sourceNodeId', current.sourceNodeId);
       form.append('engine', engine);
       if (chrome?.versionsEnabled) form.append('version', chrome.versions[engine]);
-      form.append('strength', strength);
+      form.append('mode', mode);
       form.append('ratio', ratio);
       form.append('resolution', resolution);
-      for (const key of options) form.append('options', key);
-      if (options.includes('lighting') && darkRoom) form.append('darkRoom', '1');
-      if (options.includes('ambiance')) form.append('ambiance', ambiance);
-      if (instruction.trim()) form.append('instruction', instruction.trim());
+      if (!upscale && instruction.trim()) form.append('instruction', instruction.trim());
       const csrf = getCsrfTokenForUpload();
       const res = await fetch(`/api/projects/${current.projectId}/enhance`, {
         method: 'POST',
@@ -319,7 +229,7 @@ export function EnhanceClient({
       if (!res.ok) throw new RequestError(await readErrorCode(res));
       const data = (await res.json()) as { nodeId: string; creditsBalance: number | null };
       setResultId(data.nodeId);
-      setResultMeta({ engine, resolution });
+      setResultMeta({ mode, engine, resolution });
       setRemaining(data.creditsBalance);
       const made = current;
       setRecent((cur) =>
@@ -329,7 +239,7 @@ export function EnhanceClient({
             projectId: made.projectId,
             projectName: '',
             preset: null,
-            engine,
+            engine: upscale ? null : engine,
             editType: 'enhance',
           },
           ...cur.filter((r) => r.id !== data.nodeId),
@@ -362,13 +272,11 @@ export function EnhanceClient({
   const beforeSrc = session ? nodeImage(session.sourceNodeId) : preview;
   const resultInfo =
     resultId && resultMeta
-      ? `${ENGINE_LABELS[resultMeta.engine].name[locale]} · ${RESOLUTIONS[resultMeta.resolution].label}`
+      ? resultMeta.mode === 'upscale'
+        ? ENHANCE_MODE_LABELS.upscale.label[locale]
+        : `${ENGINE_LABELS[resultMeta.engine].name[locale]} · ${RESOLUTIONS[resultMeta.resolution].label}`
       : '';
-  const sendHint = !hasSource
-    ? t('enhance.needImage')
-    : options.length === 0 && !instruction.trim()
-      ? t('enhance.pickOne')
-      : undefined;
+  const sendHint = !hasSource ? t('enhance.needImage') : undefined;
 
   return (
     <AppFrame
@@ -490,7 +398,8 @@ export function EnhanceClient({
 
         <div className={PHONE_STICKY_BAR}>
           <EnhanceBar
-            engine={engine}
+            cost={cost}
+            upscale={upscale}
             instruction={instruction}
             onInstructionChange={setInstruction}
             onAttach={pickFile}
@@ -557,120 +466,84 @@ export function EnhanceClient({
               />
             </div>
             <h3 className={`${HEADING} mb-3`}>{t('enhance.optionsHeading')}</h3>
-            <div className="flex flex-col gap-1">
-              {ENHANCE_OPTION_KEYS.map((key) => (
-                <div key={key} className="flex flex-col gap-1">
-                  <OptionRow
-                    optionKey={key}
-                    on={options.includes(key)}
+            <div
+              role="radiogroup"
+              aria-label={t('enhance.optionsHeading')}
+              className="flex flex-col gap-1.5"
+            >
+              {ENHANCE_MODES.map((m) => {
+                const on = m === mode;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
                     disabled={working}
-                    onToggle={() => toggleOption(key)}
-                  />
-                  {key === 'lighting' && options.includes('lighting') && (
-                    <label className="ml-7 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[12px] text-[#3D3B49] hover:bg-[#F7F7FA]">
-                      <input
-                        type="checkbox"
-                        checked={darkRoom}
-                        disabled={working}
-                        onChange={(e) => setDarkRoom(e.target.checked)}
-                        className="h-3.5 w-3.5 accent-[#2948FC]"
-                      />
-                      <span className="min-w-0">
-                        <span className="block font-semibold leading-tight">
-                          {DARK_ROOM_LABEL[locale]}
-                        </span>
-                        <span className="block truncate text-[11px] text-[#6B6878]">
-                          {DARK_ROOM_HINT[locale]}
-                        </span>
-                      </span>
-                    </label>
-                  )}
-                  {key === 'ambiance' && options.includes('ambiance') && (
-                    <div
-                      role="radiogroup"
-                      aria-label={t('enhance.ambianceProfile')}
-                      className="ml-7 grid grid-cols-2 gap-1"
+                    onClick={() => setMode(m)}
+                    className={`rounded-xl px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed ${
+                      on
+                        ? 'bg-[#EEF1FF] shadow-[inset_0_0_0_1.5px_#2948FC]'
+                        : 'bg-[#F7F7FA] hover:bg-[#F2F2F5]'
+                    }`}
+                  >
+                    <span
+                      className={`block text-[13.5px] font-semibold leading-tight ${
+                        on ? 'text-[#1E36D6]' : 'text-[#17161F]'
+                      }`}
                     >
-                      {ENHANCE_AMBIANCE_KEYS.map((k) => (
-                        <button
-                          key={k}
-                          type="button"
-                          role="radio"
-                          aria-checked={ambiance === k}
-                          disabled={working}
-                          onClick={() => setAmbiance(k)}
-                          className={`rounded-lg px-2 py-1 text-[11.5px] font-semibold transition-colors disabled:cursor-not-allowed ${
-                            ambiance === k
-                              ? 'bg-[#EEF1FF] text-[#1E36D6]'
-                              : 'bg-[#F7F7FA] text-[#3D3B49] hover:bg-[#F2F2F5]'
-                          }`}
-                        >
-                          {ENHANCE_AMBIANCE_LABELS[k][locale]}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                      {ENHANCE_MODE_LABELS[m].label[locale]}
+                    </span>
+                    <span className="mt-0.5 block text-[11.5px] leading-snug text-[#6B6878]">
+                      {ENHANCE_MODE_LABELS[m].hint[locale]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {upscale ? (
+              <p className="mt-3.5 text-[11.5px] leading-relaxed text-[#6B6878]">
+                {t('enhance.upscaleNote')}
+              </p>
+            ) : (
+              <>
+                <h3 className={`${HEADING} mb-1.5 mt-3.5`}>{t('enhance.engineHeading')}</h3>
+                <div className={SEGMENT}>
+                  {ENGINE_NAMES.map((e) => (
+                    <button
+                      key={e}
+                      type="button"
+                      aria-pressed={engine === e}
+                      disabled={working}
+                      title={ENGINE_LABELS[e].description[locale]}
+                      onClick={() => handleEngineChange(e)}
+                      className={`${SEGMENT_ITEM} ${
+                        engine === e
+                          ? `${ENGINE_COLORS[e].chip} shadow-[0_4px_10px_-6px_rgba(23,22,31,0.45)]`
+                          : 'text-[#3D3B49] hover:bg-white'
+                      }`}
+                    >
+                      <EngineLogo engine={e} size={16} />
+                      {ENGINE_LABELS[e].name[locale]}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-
-            <h3 className={`${HEADING} mb-1.5 mt-3.5`}>{t('enhance.strengthHeading')}</h3>
-            <div className={SEGMENT_3}>
-              {ENHANCE_STRENGTHS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={strength === s}
-                  disabled={working}
-                  onClick={() => setStrength(s)}
-                  className={`${SEGMENT_ITEM} flex-col gap-0.5 text-center ${
-                    strength === s
-                      ? 'bg-white text-[#17161F] shadow-[0_1px_3px_rgba(23,22,31,0.12)]'
-                      : 'text-[#6B6878]'
-                  }`}
-                >
-                  <span>{ENHANCE_STRENGTH_LABELS[s][locale]}</span>
-                  <span className="text-[10.5px] font-medium leading-tight text-[#8A8896] [@media(max-height:700px)]:hidden">
-                    {ENHANCE_STRENGTH_HINTS[s][locale]}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <h3 className={`${HEADING} mb-1.5 mt-3.5`}>{t('enhance.engineHeading')}</h3>
-            <div className={SEGMENT}>
-              {ENGINE_NAMES.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  aria-pressed={engine === e}
-                  disabled={working}
-                  title={ENGINE_LABELS[e].description[locale]}
-                  onClick={() => handleEngineChange(e)}
-                  className={`${SEGMENT_ITEM} ${
-                    engine === e
-                      ? `${ENGINE_COLORS[e].chip} shadow-[0_4px_10px_-6px_rgba(23,22,31,0.45)]`
-                      : 'text-[#3D3B49] hover:bg-white'
-                  }`}
-                >
-                  <EngineLogo engine={e} size={16} />
-                  {ENGINE_LABELS[e].name[locale]}
-                </button>
-              ))}
-            </div>
-            {chrome?.versionsEnabled && (
-              <div className="mt-2">
-                <VersionSelect
-                  engine={engine}
-                  version={chrome.versions[engine]}
-                  onChange={(v) => chrome.setVersion(engine, v)}
-                  disabled={working}
-                />
-              </div>
+                {chrome?.versionsEnabled && (
+                  <div className="mt-2">
+                    <VersionSelect
+                      engine={engine}
+                      version={chrome.versions[engine]}
+                      onChange={(v) => chrome.setVersion(engine, v)}
+                      disabled={working}
+                    />
+                  </div>
+                )}
+              </>
             )}
 
             <p className="mt-auto pt-3 text-center text-[11.5px] text-[#6B6878]">
-              {t('enhance.costNote', { cost: priceOf(engine, resolution) })}
+              {t('enhance.costNote', { cost })}
               {remaining !== null && surface.creditsMax !== null
                 ? ` · ${remaining}/${surface.creditsMax}`
                 : ''}

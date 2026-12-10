@@ -86,21 +86,6 @@ export interface PinnedImage {
   onRemove?: (() => void) | undefined;
 }
 
-/** A local file shown as a picture: the object URL lives as long as the file. */
-export function useObjectUrl(file: File | null | undefined): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!file) {
-      setUrl(null);
-      return;
-    }
-    const next = URL.createObjectURL(file);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [file]);
-  return url;
-}
-
 function StatusPill({ active, label }: { active: boolean; label: string }) {
   return (
     <span className={active ? CHIP_ACTIVE : CHIP_STATIC}>
@@ -527,12 +512,13 @@ export function CommandBar({
         label={t(zoneSelected ? 'app.pillZoneSelected' : 'app.pillZoneEmpty')}
       />,
     );
-  } else if (mode === 'add') {
+  } else if (mode === 'add' && (zoneSelected || referenceAdded)) {
+    // Both are optional in Ajouter (2026-12-10): said only once there.
     settings.push(
       <StatusPill
         key="status"
-        active={referenceAdded}
-        label={t(referenceAdded ? 'app.pillReferenceAdded' : 'app.pillReferenceEmpty')}
+        active
+        label={t(zoneSelected ? 'app.pillElementsPlaced' : 'app.pillReferenceAdded')}
       />,
     );
   }

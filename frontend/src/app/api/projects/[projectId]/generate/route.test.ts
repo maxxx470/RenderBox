@@ -392,10 +392,10 @@ describe('POST /api/projects/[projectId]/generate — credits', () => {
     vi.stubEnv('KIE_API_KEY', 'kie-test');
     try {
       await POST(makeReq(validBody({ resolution: '4k', version: 'visio-pro' })), ctx());
-      // The client's version is ignored: the default (Nano Banana 2.1) runs and is priced.
+      // The client's version is ignored: the default (Nano Banana 3) runs and is priced.
       expect(mockGenerate).toHaveBeenCalledWith(
         'nanobanana',
-        expect.objectContaining({ version: 'visio-2-1' }),
+        expect.objectContaining({ version: 'visio-nb3' }),
       );
       expect(mockDebitCredits).toHaveBeenLastCalledWith(prismaMock, USER_ID, 9);
     } finally {

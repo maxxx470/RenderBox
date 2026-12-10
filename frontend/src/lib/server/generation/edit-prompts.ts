@@ -42,25 +42,102 @@ function materialsSection(materials: readonly { face: string; valeur: string }[]
   return { title: 'MATERIALS', visio: lines.join('\n'), pixel: lines };
 }
 
-/** Ajouter: one element, its appearance read from the second image. */
+/** What makes an added element look photographed with the scene instead of
+ *  pasted on it (2026-12-10, after the owner's VizMaker prompts). */
+const INTEGRATION_LINES = [
+  '- Scale: real-world size, read from the doors, steps, railings and furniture nearby, and from its distance to the camera.',
+  '- Contact: it rests fully on the surface that carries it, with a soft dark contact shadow exactly where it touches; soft surfaces give way slightly under its weight.',
+  '- Light: the same direction, color and softness as the scene; it casts its shadow the same way as the existing shadows and appears in reflective surfaces nearby.',
+  '- Depth: whatever stands in front of it hides it; it never hides an entrance or the main lines of the architecture unless its place requires it.',
+  '- Finish: the same sharpness, grain, contrast and color balance as the source image, as if it had been there when the photograph was taken.',
+];
+
+const INTEGRATION: PromptSection = {
+  title: 'INTEGRATION',
+  visio: ['Integration:', ...INTEGRATION_LINES].join('\n'),
+  pixel: INTEGRATION_LINES,
+};
+
+/** The images an edit sends after the source (image 1), in this order: the
+ *  marked copy, the bar's reference, then the photos joined to points. */
+export interface EditImages {
+  marked?: boolean | undefined;
+  reference?: boolean | undefined;
+}
+
+/** "- Marker 1, at 20% from the left…: comment", with its photo's number. */
+function markerLines(
+  annotations: readonly Annotation[],
+  images: EditImages,
+  photoUse: string,
+): string[] {
+  const firstPhoto = 2 + (images.marked ? 1 : 0) + (images.reference ? 1 : 0);
+  return annotations.map((a, i) => {
+    const photo = a.photo === undefined ? '' : ` (${photoUse} image ${firstPhoto + a.photo})`;
+    return `- Marker ${i + 1}, at ${Math.round(a.x)}% from the left, ${Math.round(a.y)}% from the top (${regionOf(a.x, a.y)}): ${toPromptLine(a.comment)}${photo}`;
+  });
+}
+
+const MARKED_COPY =
+  'Image 2 is the same picture with numbered markers drawn on it: each number shows exactly where the matching line applies. Do not reproduce the markers in the result.';
+const BY_COORDINATES =
+  'Each line is anchored to a point given in percent from the top-left corner of the image.';
+const PHOTO_RULE =
+  'A photo named beside a line shows appearance only: never copy its background, framing, light or any other object.';
+
+/**
+ * Ajouter: the element described in the bar, or one element per point placed
+ * on the image (2026-12-10), each with an optional photo.
+ */
 export function buildAddElementPrompt(input: {
   engine: EngineName;
   instruction: string;
   materials: readonly { face: string; valeur: string }[];
+  annotations?: readonly Annotation[] | undefined;
+  images?: EditImages | undefined;
 }): string {
-  const element = toPromptLine(input.instruction);
+  const images = input.images ?? {};
+  const points = input.annotations ?? [];
+  const text = toPromptLine(input.instruction);
+  const referenceNumber = images.marked ? 3 : 2;
+  const request: string[] = [];
+  const sections: PromptSection[] = [];
+  if (points.length > 0) {
+    request.push(
+      'Only add the numbered elements below, one per line, each at its own point: the point is where the element stands or is fixed.',
+      images.marked ? MARKED_COPY : BY_COORDINATES,
+    );
+    const lines = markerLines(points, images, 'it looks like');
+    if (text) lines.push(`- For all of them: ${text}`);
+    if (images.reference) {
+      lines.push(
+        `- Image ${referenceNumber} shows the appearance of the elements that have no photo of their own.`,
+      );
+    }
+    if (images.reference || points.some((p) => p.photo !== undefined)) request.push(PHOTO_RULE);
+    sections.push({
+      title: 'ELEMENTS',
+      visio: ['Elements to add:', ...lines].join('\n'),
+      pixel: lines,
+    });
+  } else {
+    request.push(`Only add: ${text}.`);
+    if (images.reference) {
+      request.push(
+        `Image ${referenceNumber} is a reference for that element's appearance only: never copy its background, framing, light or any other object.`,
+      );
+    }
+    request.push('Place it where the request says, or else at a believable position.');
+  }
+  request.push('Everything else must remain faithful to the source image.');
   return formatPrompt(input.engine, {
     kind: 'edit',
     lock: GEOMETRY_LOCK,
-    request: [
-      `Only add: ${element}. The second image is a reference for that element's appearance only: never copy its background, framing, light or any other object.`,
-      'Place it at a believable scale and position, in the existing perspective. Everything else must remain faithful to the source image.',
-    ],
-    sections: [KEEP_LIGHT, materialsSection(input.materials)],
+    request,
+    sections: [...sections, INTEGRATION, KEEP_LIGHT, materialsSection(input.materials)],
     avoid:
-      "copying the reference image's background or light, changing the framing, relighting the scene, adding anything else",
-    check:
-      'geometry unchanged, openings unchanged, materials unchanged, nothing new except the requested element',
+      "a pasted or floating look, a wrong scale, copying a reference image's background or light, changing the framing, relighting the scene, adding anything else",
+    check: `geometry unchanged, openings unchanged, materials unchanged, nothing new except the requested element${points.length > 1 ? 's' : ''}${images.marked ? ', no marker drawn in the result' : ''}`,
   });
 }
 
@@ -85,8 +162,15 @@ export function buildZonePrompt(input: {
 }
 
 /**
- * Commenter: numbered points, each tied to its comment and to a coarse region
- * name so the edit still lands when the marked copy is missing.
+ * Commenter's own lock (2026-12-10). GEOMETRY_LOCK forbade any new opening or
+ * volume, and so fought a comment such as « ajoute une fenêtre ici ».
+ */
+export const COMMENT_LOCK =
+  'Each numbered change below is an explicit instruction: apply it fully, even when it adds, removes or reshapes an architectural element, changes an opening or replaces a material. Everything the changes do not name is preserved exactly: geometry, proportions, openings, roof shape, camera angle, framing and perspective, furniture, objects, light and every other material. Keep vertical lines straight.';
+
+/**
+ * Commenter: numbered points, each tied to its comment, its photo if it has
+ * one, and a coarse region name so the edit lands without the marked copy.
  */
 export function buildAnnotationPrompt(input: {
   engine: EngineName;
@@ -96,28 +180,32 @@ export function buildAnnotationPrompt(input: {
   /** True when the marked copy is attached as the second image. */
   withMarkedImage: boolean;
 }): string {
-  const changes = input.annotations.map(
-    (a, i) =>
-      `- Marker ${i + 1}, at ${Math.round(a.x)}% from the left, ${Math.round(a.y)}% from the top (${regionOf(a.x, a.y)}): ${toPromptLine(a.comment)}`,
+  const changes = markerLines(
+    input.annotations,
+    { marked: input.withMarkedImage },
+    'use the material or object shown in',
   );
   const note = input.instruction ? toPromptLine(input.instruction) : '';
   if (note) changes.push(`- Overall note: ${note}`);
-  const keep =
-    'Keep everything else identical to the first image: composition, camera, framing, geometry, lighting and every material not mentioned.';
+  const fit = [
+    '- A change covers the whole element its marker points at (the whole wall, the whole roof, the whole object), unless the comment limits it.',
+    '- A new material follows the perspective of its surface, at its real scale, with its joints aligned to the edges.',
+    '- Whatever is removed leaves the surface behind it complete, with no trace or shadow of it.',
+    '- Whatever changes takes the existing light, with matching shadows, reflections, sharpness and grain.',
+  ];
   return formatPrompt(input.engine, {
     kind: 'edit',
-    lock: GEOMETRY_LOCK,
+    lock: COMMENT_LOCK,
     request: [
       'Apply only the numbered changes below, each one at its own place.',
-      input.withMarkedImage
-        ? 'The second attached image is the same picture with numbered markers drawn on it: each number shows exactly where the matching change applies. Do not reproduce the markers in the result.'
-        : 'Each change is anchored to a point given in percent from the top-left corner of the image.',
+      input.withMarkedImage ? MARKED_COPY : BY_COORDINATES,
+      ...(input.annotations.some((a) => a.photo !== undefined) ? [PHOTO_RULE] : []),
     ],
     sections: [
       { title: 'CHANGES', visio: changes.join('\n'), pixel: changes },
-      { title: 'KEEP', visio: keep, pixel: [keep] },
+      { title: 'INTEGRATION', visio: fit.join('\n'), pixel: fit },
     ],
     check:
-      'geometry unchanged, openings unchanged, materials unchanged, no new objects, except where a numbered change says otherwise; no marker drawn in the result',
+      'every numbered change is applied at its marker; geometry, openings, materials, objects, light and framing are unchanged everywhere else; no marker drawn in the result',
   });
 }

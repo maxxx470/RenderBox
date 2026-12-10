@@ -87,7 +87,7 @@ describe('What the code still puts after the ambiance’s text', () => {
       'Finishes: facade_principale: Enduit blanc taloché; menuiseries: Aluminium noir.',
     );
     expect(request).toBe(
-      'User request: vue depuis le sud. It never changes the geometry, the openings or the materials above.',
+      'User request: vue depuis le sud. Apply this request: for what it explicitly names, it takes priority over everything above, materials and colors included. Everything it does not name stays exactly as described above: the geometry, the openings, the framing and every other material.',
     );
   });
 
@@ -149,24 +149,26 @@ describe('The bar’s text, read and changed before launching', () => {
 });
 
 describe('Améliorer', () => {
-  it('keeps the light unless a light option is ticked', () => {
-    const kept = enhancePrompt({ options: ['detail'], strength: 'subtle' });
-    expect(kept).toContain('camera, lighting and all elements identical');
-    expect(kept).toContain('no change of lighting or weather');
-    const lit = enhancePrompt({ options: ['lighting'], strength: 'subtle', darkRoom: true });
-    expect(lit).not.toContain('no change of lighting or weather');
-    expect(lit).toContain('Raise exposure');
+  it('« Plus net » restores and never touches a material or the light', () => {
+    const p = enhancePrompt({ mode: 'sharp' });
+    expect(p).toContain('Keep every material, colour, light and shadow exactly as it is');
+    expect(p).not.toContain('MATERIALS:');
   });
 
-  it('applies the premium finish guide and the user’s words', () => {
-    const p = enhancePrompt({ options: [], strength: 'strong', instruction: 'plus net' });
-    expect(p).toContain('lime-based render, fine grain with subtle trowel marks, matte');
-    expect(p).toContain("In the user's words: plus net.");
+  it('« Plus réaliste » keeps the content and the type of every material', () => {
+    const p = enhancePrompt({ mode: 'realistic' });
+    expect(p).toContain('Do not redesign, move, add or remove anything');
+    expect(p).toContain('Keep the type and colour of every material');
+  });
+
+  it('the user’s words come last and take priority for what they name', () => {
+    const p = enhancePrompt({ mode: 'realistic', instruction: 'ciel plus bleu' });
+    expect(p.split('\n\n').at(-1)).toMatch(/^User request: ciel plus bleu\. Apply this request/);
   });
 
   it('améliorer, frozen', async () => {
     await expect(
-      enhancePrompt({ options: ['sharpness', 'materials'], strength: 'medium' }),
+      [enhancePrompt({ mode: 'sharp' }), enhancePrompt({ mode: 'realistic' })].join('\n\n---\n\n'),
     ).toMatchFileSnapshot('./__prompts__/spec-ameliorer.txt');
   });
 });

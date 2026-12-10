@@ -87,7 +87,7 @@ async function readBody<T>(res: Response, stage: KieError['stage']): Promise<T> 
   return body.data;
 }
 
-async function upload(
+export async function uploadToKie(
   key: string,
   buffer: Buffer,
   mimeType: string,
@@ -118,6 +118,85 @@ interface TaskRecord {
   creditsConsumed?: number;
 }
 
+/**
+ * One Kie task from its creation to its downloaded image: shared by the
+ * engine versions below and the upscaler (upscale.ts).
+ */
+export async function runKieTask(
+  key: string,
+  model: string,
+  input: Record<string, unknown>,
+  signal: AbortSignal | undefined,
+): Promise<{ image: { imageBuffer: Buffer; mimeType: string }; record: TaskRecord }> {
+  const auth = { Authorization: `Bearer ${key}` };
+  const created = await fetch(`${API}/createTask`, {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      input,
+    }),
+    ...(signal ? { signal } : {}),
+  });
+  const { taskId } = await readBody<{ taskId?: string }>(created, 'create');
+  if (!taskId) throw new KieError('kie create: no taskId', null, 'create');
+
+  // Until success or failure; the engine deadline (index.ts) aborts the wait.
+  let record: TaskRecord;
+  await sleep(FIRST_POLL_MS, signal);
+  for (;;) {
+    const res = await fetch(`${API}/recordInfo?taskId=${encodeURIComponent(taskId)}`, {
+      headers: auth,
+      ...(signal ? { signal } : {}),
+    });
+    record = await readBody<TaskRecord>(res, 'poll');
+    if (record.state === 'success' || record.state === 'fail') break;
+    await sleep(POLL_MS, signal);
+  }
+
+  if (record.state === 'fail') {
+    log.warn('kie: task failed', {
+      model,
+      taskId,
+      failCode: record.failCode,
+      failMsg: record.failMsg,
+    });
+    throw new KieError(
+      `kie task failed: ${record.failMsg ?? 'unknown'}`,
+      record.failCode ? Number(record.failCode) : null,
+      'task',
+    );
+  }
+
+  let resultUrl: string | undefined;
+  try {
+    resultUrl = (JSON.parse(record.resultJson ?? '{}') as { resultUrls?: string[] })
+      .resultUrls?.[0];
+  } catch {
+    resultUrl = undefined;
+  }
+  if (!resultUrl) throw new KieError('kie task: no result URL', null, 'task');
+
+  // What each model really costs: read in the logs to price the versions.
+  log.info('kie: task done', {
+    model,
+    taskId,
+    costTime: record.costTime,
+    creditsConsumed: record.creditsConsumed,
+  });
+
+  const image = await fetch(resultUrl, signal ? { signal } : {});
+  if (!image.ok) throw new KieError(`kie download: HTTP ${image.status}`, image.status, 'download');
+  const mimeType = image.headers.get('content-type')?.split(';')[0]?.trim() || 'image/png';
+  return {
+    image: {
+      imageBuffer: Buffer.from(await image.arrayBuffer()),
+      mimeType: mimeType.startsWith('image/') ? mimeType : 'image/png',
+    },
+    record,
+  };
+}
+
 export async function generateWithKie(
   versionKey: EngineVersionKey,
   input: GenerateRenderInput,
@@ -126,7 +205,6 @@ export async function generateWithKie(
   if (!key) throw new KieError('kie: KIE_API_KEY missing', 401, 'create');
   const version = ENGINE_VERSIONS[versionKey];
   const { signal } = input;
-  const auth = { Authorization: `Bearer ${key}` };
 
   // Source first, then the references, as the prompt numbers them; cut to
   // what the model takes.
@@ -142,7 +220,9 @@ export async function generateWithKie(
     });
   }
   const urls = await Promise.all(
-    images.slice(0, version.maxImages).map((img) => upload(key, img.buffer, img.mimeType, signal)),
+    images
+      .slice(0, version.maxImages)
+      .map((img) => uploadToKie(key, img.buffer, img.mimeType, signal)),
   );
 
   const size = input.resolution ? RESOLUTIONS[input.resolution].gemini : undefined;
@@ -171,73 +251,19 @@ export async function generateWithKie(
     prompt = prompt.slice(0, version.maxPromptChars);
   }
 
-  const created = await fetch(`${API}/createTask`, {
-    method: 'POST',
-    headers: { ...auth, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: version.kieModel,
-      input: {
-        prompt,
-        [version.imageField]: urls,
-        ...(ratio ? { aspect_ratio: ratio } : {}),
-        ...(version.resolution ? { resolution: size ?? '1K' } : {}),
-        ...(version.quality ? { quality: version.quality[size ?? '1K'] } : {}),
-        ...version.extra,
-      },
-    }),
-    ...(signal ? { signal } : {}),
-  });
-  const { taskId } = await readBody<{ taskId?: string }>(created, 'create');
-  if (!taskId) throw new KieError('kie create: no taskId', null, 'create');
-
-  // Until success or failure; the engine deadline (index.ts) aborts the wait.
-  let record: TaskRecord;
-  await sleep(FIRST_POLL_MS, signal);
-  for (;;) {
-    const res = await fetch(`${API}/recordInfo?taskId=${encodeURIComponent(taskId)}`, {
-      headers: auth,
-      ...(signal ? { signal } : {}),
-    });
-    record = await readBody<TaskRecord>(res, 'poll');
-    if (record.state === 'success' || record.state === 'fail') break;
-    await sleep(POLL_MS, signal);
-  }
-
-  if (record.state === 'fail') {
-    log.warn('kie: task failed', {
-      version: versionKey,
-      taskId,
-      failCode: record.failCode,
-      failMsg: record.failMsg,
-    });
-    throw new KieError(
-      `kie task failed: ${record.failMsg ?? 'unknown'}`,
-      record.failCode ? Number(record.failCode) : null,
-      'task',
-    );
-  }
-
-  let resultUrl: string | undefined;
-  try {
-    resultUrl = (JSON.parse(record.resultJson ?? '{}') as { resultUrls?: string[] })
-      .resultUrls?.[0];
-  } catch {
-    resultUrl = undefined;
-  }
-  if (!resultUrl) throw new KieError('kie task: no result URL', null, 'task');
-
-  // What each version really costs: read in the logs to price the versions.
-  log.info('kie: task done', {
-    version: versionKey,
-    model: version.kieModel,
-    taskId,
-    costTime: record.costTime,
-    creditsConsumed: record.creditsConsumed,
-  });
-
-  const image = await fetch(resultUrl, signal ? { signal } : {});
-  if (!image.ok) throw new KieError(`kie download: HTTP ${image.status}`, image.status, 'download');
-  const mimeType = image.headers.get('content-type')?.split(';')[0]?.trim() || 'image/png';
+  const { image, record } = await runKieTask(
+    key,
+    version.kieModel,
+    {
+      prompt,
+      [version.imageField]: urls,
+      ...(ratio ? { aspect_ratio: ratio } : {}),
+      ...(version.resolution ? { resolution: size ?? '1K' } : {}),
+      ...(version.quality ? { quality: version.quality[size ?? '1K'] } : {}),
+      ...version.extra,
+    },
+    signal,
+  );
   // Kie's unit changed (tenths of a credit until 2026-10-19, credits after):
   // read against the grid's price, so providerCredits is always in credits.
   const credits = normalizeKieCredits(
@@ -245,8 +271,7 @@ export async function generateWithKie(
     KIE_PRICES[versionKey][input.resolution ?? DEFAULT_RESOLUTION],
   );
   return {
-    imageBuffer: Buffer.from(await image.arrayBuffer()),
-    mimeType: mimeType.startsWith('image/') ? mimeType : 'image/png',
+    ...image,
     ...(Number.isFinite(credits) && credits >= 0 ? { providerCredits: credits } : {}),
   };
 }

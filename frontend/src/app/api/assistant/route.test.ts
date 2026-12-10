@@ -136,7 +136,7 @@ describe('POST /api/assistant', () => {
     const json = await res.json();
     expect(mockGenerateContent).not.toHaveBeenCalled();
     expect(json.reply).toContain('Enhance');
-    expect(json.reply).toContain('Subtle');
+    expect(json.reply).toContain('Upscale to 4K');
   });
 
   it('returns the limiter response when the hourly limit is reached', async () => {

@@ -55,8 +55,10 @@ import { MOBILE_NAV_PAD, PHONE_STICKY_BAR } from './MobileNav';
 import { SideColumn } from './SideColumn';
 import { ReferencesPanel } from './ReferencesPanel';
 import { useReferences } from './references';
-import { CommandBar, useObjectUrl, type AppMode, type PinnedImage } from './CommandBar';
-import { AnnotationLayer, drawMarkedImage, type Pin } from './AnnotationLayer';
+import { CommandBar, type AppMode, type PinnedImage } from './CommandBar';
+import { AnnotationLayer } from './AnnotationLayer';
+import { appendPins, writtenPins, type Pin } from './pins';
+import { useObjectUrl } from './use-object-url';
 import { ANNOTATE_ENGINE } from '@/lib/server/generation/annotations';
 import { fitForUpload, UPLOAD_FIT } from './fit-upload';
 import { RecentImages, recentImageLabel, useFreshRecent } from './RecentImages';
@@ -435,7 +437,6 @@ export function GenerationHome({
   // Commenter / Ajouter: the edit runs from here, on the pinned image, and its
   // first result appears beside its source.
   async function runEdit() {
-    const notes = pins.filter((p) => p.comment.trim());
     const editMode = mode;
     const editEngine = editMode === 'retouch' ? ANNOTATE_ENGINE : engine;
     setCreating(true);
@@ -449,23 +450,7 @@ export function GenerationHome({
       form.append('engine', editEngine);
       form.append('ratio', ratio);
       form.append('resolution', resolution);
-      if (editMode === 'retouch') {
-        form.append(
-          'annotations',
-          JSON.stringify(notes.map((p) => ({ x: p.x, y: p.y, comment: p.comment.trim() }))),
-        );
-        // Best effort: without the marked copy the server still places each
-        // comment by its coordinates.
-        const marked = sourceSrc ? await drawMarkedImage(sourceSrc, notes) : null;
-        if (marked)
-          form.append(
-            'markedImage',
-            await fitForUpload(
-              new File([marked], 'marked.jpg', { type: 'image/jpeg' }),
-              UPLOAD_FIT.reference,
-            ),
-          );
-      }
+      await appendPins(form, pins);
       if (editMode === 'add' && referenceFile)
         form.append('referenceImage', await fitForUpload(referenceFile, UPLOAD_FIT.reference));
 
@@ -517,23 +502,21 @@ export function GenerationHome({
     }
   }
 
-  const hasComments = pins.some((p) => p.comment.trim());
+  const hasComments = writtenPins(pins).length > 0;
   const sendDisabled =
     creating ||
     !sourceSrc ||
     (mode === 'retouch' && !hasComments) ||
-    (mode === 'add' && (!referenceFile || !prompt.trim()));
+    (mode === 'add' && !hasComments && !prompt.trim());
   const sendHint = !sourceSrc
     ? mode === 'generate'
       ? t(template ? 'app.templateHint' : 'app.genHomeCardPlaceholder')
       : t('app.genHomeNeedPhoto')
     : mode === 'retouch' && !hasComments
       ? t('edit.zoneRequired')
-      : mode === 'add' && !referenceFile
-        ? t('edit.referenceRequired')
-        : mode === 'add' && !prompt.trim()
-          ? t('app.hintNoPrompt')
-          : undefined;
+      : mode === 'add' && !hasComments && !prompt.trim()
+        ? t('edit.elementRequired')
+        : undefined;
 
   const pinned: PinnedImage[] = [];
   if (sourceSrc)
@@ -669,8 +652,10 @@ export function GenerationHome({
                     style={fit ? { width: fit.w, height: fit.h } : undefined}
                     className="pointer-events-none max-h-full max-w-full rounded-lg object-contain"
                   />
-                  {mode === 'retouch' && (
+                  {mode !== 'generate' && (
                     <AnnotationLayer
+                      key={mode}
+                      mode={mode}
                       imgRef={imgRef}
                       pins={pins}
                       onChange={setPins}
