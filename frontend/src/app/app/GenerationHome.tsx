@@ -41,6 +41,7 @@ import { TEMPLATE_KEYS, TEMPLATES, type TemplateKey } from '@/lib/server/generat
 import { FAN_SLOTS, FanCarousel, TemplateFanCard } from './fan';
 import type { PricingTierId } from '@/lib/pricing-tiers';
 import { ACCEPTED_UPLOAD_TYPES } from './upload-types';
+import { sizeFor } from '@/lib/provider-cost';
 import type { RatioKey } from '@/lib/server/generation/ratios';
 import {
   DEFAULT_RESOLUTION,
@@ -48,6 +49,7 @@ import {
   type ResolutionKey,
 } from '@/lib/server/generation/resolutions';
 import { AppFrame } from './AppFrame';
+import Link from 'next/link';
 import { useAppChrome } from './AppChrome';
 import { creditsChanged, useSyncedCredits } from './fresh-credits';
 import { useRenderPrice } from './use-render-price';
@@ -91,7 +93,8 @@ interface ResultImage extends StoredImage {
 // little longer, so the server's own answer always arrives (see AppShell).
 const GENERATE_TIMEOUT_MS = 310_000;
 
-const imageUrl = (nodeId: string) => `/api/render-nodes/${nodeId}/image`;
+const imageUrl = (nodeId: string) => `/api/render-nodes/${nodeId}/image?size=view`;
+const fileUrl = (nodeId: string) => `/api/render-nodes/${nodeId}/image`;
 
 export function GenerationHome({
   initialImage = null,
@@ -124,7 +127,9 @@ export function GenerationHome({
   const [mode, setMode] = useState<AppMode>('generate');
   const [engine, setEngine] = useState<EngineName>('nanobanana');
   const [ratio, setRatio] = useState<RatioKey>('auto');
-  const [resolution, setResolution] = useState<ResolutionKey>(DEFAULT_RESOLUTION);
+  const [chosenSize, setResolution] = useState<ResolutionKey>(DEFAULT_RESOLUTION);
+  // 8K is Nano Banana's: the other engine falls back to 4K.
+  const resolution = sizeFor(mode === 'retouch' ? ANNOTATE_ENGINE : engine, chosenSize);
   const [prompt, setPrompt] = useState('');
   const [preset, setPreset] = useState<PresetKey | null>(null);
   // A template picked in the fan (owner, 2026-10-10): the server builds its
@@ -711,8 +716,14 @@ export function GenerationHome({
                           ? t('app.genIsReference')
                           : t('app.genUseAsReference')}
                       </button>
+                      <Link
+                        href={`/app/vues?projet=${result.projectId}&image=${result.nodeId}`}
+                        className="rounded-lg bg-[#F2F2F5] px-3 py-1.5 text-[12px] font-semibold text-[#3D3B49] transition-colors hover:bg-[#E9E9EE]"
+                      >
+                        {t('views.open')}
+                      </Link>
                       <a
-                        href={imageUrl(result.nodeId)}
+                        href={fileUrl(result.nodeId)}
                         download={`renderpro-${result.nodeId}.jpg`}
                         title={t('images.download')}
                         aria-label={t('images.download')}

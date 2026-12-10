@@ -9,6 +9,7 @@
 // on the same 24px grid with a stroke close to Curved's, so it sits with them.
 import type { ComponentType, ReactNode } from 'react';
 import {
+  Camera,
   Category,
   Chat,
   Folder,
@@ -27,6 +28,7 @@ export type RailIconName =
   | 'projects'
   | 'image'
   | 'enhance'
+  | 'views'
   | 'video'
   | 'pricing'
   | 'settings'
@@ -48,6 +50,7 @@ const ICON: Record<Exclude<RailIconName, 'clip'>, IconlyIcon> = {
   image: ImageIcon,
   // Iconly has no sparkle; the star is the closest "make it shine".
   enhance: Star,
+  views: Camera,
   video: Video,
   pricing: Wallet,
   settings: Setting,

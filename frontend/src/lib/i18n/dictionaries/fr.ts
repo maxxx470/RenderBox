@@ -170,6 +170,41 @@ const fr = {
   'app.railPricing': 'Abonnement',
   'app.railAdmin': 'Administration',
   'app.railEnhance': 'Améliorer',
+  'app.railViews': 'Vues',
+  'views.title': 'Vues',
+  'views.subtitle':
+    'À partir d’un rendu : un gros plan, un autre angle, un pack pour votre client.',
+  'views.open': 'Autres vues',
+  'views.empty':
+    'Joignez un rendu, ou prenez une de vos images récentes, pour en tirer d’autres vues.',
+  'views.attach': 'Joindre un rendu',
+  'views.submit': 'Créer',
+  'views.kindHeading': 'Que voulez-vous ?',
+  'views.zoom': 'Cadrage',
+  'views.angle': 'Vu de',
+  'views.sideAdd': '+ Photo ou plan de ce côté (facultatif)',
+  'views.sideRemove': 'Retirer cette photo',
+  'views.angleNote':
+    'Ce que l’image ne montre pas est imaginé par l’IA. Une photo ou un plan de ce côté l’aide à rester fidèle.',
+  'views.layerCount': 'Nombre de morceaux, fond compris',
+  'views.needImage': 'Joignez d’abord un rendu avec le trombone.',
+  'views.needPoint': 'Touchez le détail à photographier.',
+  'views.needObject': 'Touchez l’objet à détacher.',
+  'views.cutoutPlaceholder':
+    'Quel objet ? Par exemple : le canapé (facultatif si vous l’avez touché)',
+  'views.layersPlaceholder': 'Que faut-il séparer ? (facultatif)',
+  'views.working': 'Création en cours… jusqu’à 4 minutes pour les grandes tailles.',
+  'views.again': 'Nouvelle vue',
+  'views.downloadAll': 'Tout télécharger',
+  'views.zipping': 'Préparation…',
+  'views.downloadError': 'Le téléchargement a échoué. Réessayez.',
+  'views.partial':
+    '{created} images sur {requested} ont été créées. Les crédits des autres vous sont rendus.',
+  'views.fewerLayers':
+    'L’image a donné {created} morceaux sur {requested}. Les crédits des autres vous sont rendus.',
+  'views.error': 'La création a échoué. Vos crédits vous sont rendus. Réessayez.',
+  'views.projectName': 'Vues du {date}',
+  'views.costNote': 'Cette création coûte {cost} crédits',
   'app.railVideo': 'Vidéo',
   'video.title': 'Vidéo',
   'video.eyebrow': 'VIDÉO',
@@ -456,7 +491,7 @@ const fr = {
   'app.genResultTag': 'Rendu',
   'app.genResultEmpty':
     'Le rendu apparaîtra ici. Choisissez une ambiance ou un modèle, puis lancez la génération.',
-  'app.genResultWorking': 'Génération en cours… jusqu’à 2 à 3 minutes en 4K.',
+  'app.genResultWorking': 'Génération en cours… jusqu’à 2 à 4 minutes en 4K et 8K.',
   'app.genUseAsSource': 'Utiliser comme image source',
   'app.referencesTitle': 'Images de référence',
   'app.referencesEmpty':
@@ -1349,7 +1384,7 @@ const fr = {
   'landing.faq2A': "Oui. Chaque rendu généré est votre propriété, sans limite d'usage commercial.",
   'landing.faq3Q': 'Quelle est la différence entre les deux moteurs IA ?',
   'landing.faq3A':
-    'Nano Banana (rouge) rend directement à la taille choisie, jusqu’en 4K, avec le plus de détail ; ChatGPT (jaune) suit mieux les instructions précises. Vous choisissez celui qui convient à chaque rendu, à tout moment. Les modifications par commentaires utilisent toujours ChatGPT.',
+    'Nano Banana (rouge) rend directement à la taille choisie, jusqu’en 8K, avec le plus de détail ; ChatGPT (jaune) suit mieux les instructions précises. Vous choisissez celui qui convient à chaque rendu, à tout moment. Les modifications par commentaires utilisent toujours ChatGPT.',
   'landing.faq4Q': "Que se passe-t-il quand je n'ai plus de crédits ?",
   'landing.faq4A':
     'Les générations s’arrêtent jusqu’à votre prochain achat : l’application vous propose alors les formules. Rien n’est prélevé automatiquement — jamais de facturation surprise.',

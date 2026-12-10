@@ -38,7 +38,7 @@ import {
   ENHANCE_MODE_LABELS,
   type EnhanceMode,
 } from '@/lib/server/generation/enhance';
-import { UPSCALE_COST } from '@/lib/provider-cost';
+import { sizeFor, UPSCALE_COST } from '@/lib/provider-cost';
 import type { RatioKey } from '@/lib/server/generation/ratios';
 import {
   DEFAULT_RESOLUTION,
@@ -86,7 +86,7 @@ interface Session {
 }
 
 function nodeImage(id: string) {
-  return `/api/render-nodes/${id}/image`;
+  return `/api/render-nodes/${id}/image?size=view`;
 }
 
 export function EnhanceClient({
@@ -130,7 +130,8 @@ export function EnhanceClient({
   const [engine, setEngine] = useState<EngineName>('nanobanana');
   const [instruction, setInstruction] = useState('');
   const [ratio, setRatio] = useState<RatioKey>('auto');
-  const [resolution, setResolution] = useState<ResolutionKey>(DEFAULT_RESOLUTION);
+  const [chosenSize, setResolution] = useState<ResolutionKey>(DEFAULT_RESOLUTION);
+  const resolution = sizeFor(engine, chosenSize);
   const [remaining, setRemaining] = useState(surface.creditsBalance);
   useSyncedCredits(setRemaining);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -380,7 +381,7 @@ export function EnhanceClient({
                         </button>
                       )}
                       <a
-                        href={nodeImage(resultId)}
+                        href={`/api/render-nodes/${resultId}/image`}
                         download="renderpro-enhance.png"
                         title={t('enhance.download')}
                         aria-label={t('enhance.download')}
@@ -398,6 +399,7 @@ export function EnhanceClient({
 
         <div className={PHONE_STICKY_BAR}>
           <EnhanceBar
+            engine={engine}
             cost={cost}
             upscale={upscale}
             instruction={instruction}

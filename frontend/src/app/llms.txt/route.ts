@@ -50,12 +50,13 @@ function body(): string {
 ## What it does
 
 - Generate: upload an image (photo, scanned sketch, screenshot or image export from SketchUp, Revit, AutoCAD, Archicad or Rhino) and get a photorealistic render that keeps the framing, volumes and openings. Optional styles: furnished 3D plan, exploded axonometric, analysis board, isometric model, sketch; templates for day and night, exterior and interior.
-- Two AI engines: Nano Banana (most detail, renders straight at the chosen size up to 4K) and ChatGPT (follows precise instructions closely).
+- Two AI engines: Nano Banana (most detail, renders straight at the chosen size up to 8K) and ChatGPT (follows precise instructions closely).
 - Comment: click points on a render and write the change for each (up to 8 comments); the rest of the image is kept.
 - Add: insert an element (furniture, people, trees…) from a reference picture.
 - Enhance: improve a render made with any other software (sharpness, detail, light, materials, sky, planting, life and atmosphere), each with an optional reference image.
+- Views: from one render, get a close-up of a detail, another angle, a client pack of five images (day, night, another angle, two close-ups), an object on a transparent background, or the image split into layers.
 - Animate: turn a render into a short architectural video. The user picks one of their own renders, a camera movement (static, push in, pull out, pan, tilt, orbit, drone flyover, cinematic dolly, walkthrough), which surroundings may move (trees, foliage, grass, clouds, sky, water, reflections, people, vehicles, curtains, atmospheric light) and how much. The building itself is held still: geometry, proportions, roof, slabs, columns, openings, joinery and materials are preserved, and only the camera and the ticked elements are animated. Several video engines are offered, each with its own durations, sizes and options; some take a start and an end frame. Image to video only, never text to video.
-- Every ratio (1:1 to 21:9) and size (1K, 2K, 4K); every render is kept in a project tree; the user owns the renders, with no commercial-use limit.
+- Every ratio (1:1 to 21:9) and size (1K, 2K, 4K, and 8K with Nano Banana); every render is kept in a project tree; the user owns the renders, with no commercial-use limit.
 
 ## Pricing
 

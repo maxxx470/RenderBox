@@ -9,6 +9,7 @@
 // CommandBar: the thumbnail sits beside the paperclip.
 import { useEffect, useRef } from 'react';
 import { useLocale } from '@/lib/i18n/LocaleContext';
+import type { EngineName } from '@/lib/server/generation/engines/types';
 import type { RatioKey } from '@/lib/server/generation/ratios';
 import type { ResolutionKey } from '@/lib/server/generation/resolutions';
 import { GLOW, Pinned, ROUND, SendButton, type PinnedImage } from '../CommandBar';
@@ -18,6 +19,9 @@ import { ResolutionSelect } from '../ResolutionSelect';
 import { ACCEPTED_UPLOAD_TYPES } from '../upload-types';
 
 export function EnhanceBar({
+  engine,
+  copy,
+  max8k = true,
   instruction,
   onInstructionChange,
   onAttach,
@@ -31,15 +35,19 @@ export function EnhanceBar({
   sendHint,
   working,
   cost,
-  upscale,
+  upscale = false,
 }: {
+  engine: EngineName;
+  /** « Vues » uses the same bar with its own words, and no ratio. */
+  copy?: { placeholder: string; attach: string; submit: string };
+  max8k?: boolean;
   instruction: string;
   onInstructionChange: (v: string) => void;
   onAttach: (file: File) => void;
   /** The render being improved, once attached. */
   pinned: PinnedImage | null;
-  ratio: RatioKey;
-  onRatioChange: (ratio: RatioKey) => void;
+  ratio?: RatioKey;
+  onRatioChange?: (ratio: RatioKey) => void;
   resolution: ResolutionKey;
   onResolutionChange: (resolution: ResolutionKey) => void;
   onSubmit: () => void;
@@ -50,9 +58,14 @@ export function EnhanceBar({
   /** What the run costs, in credits. */
   cost: number;
   /** « Agrandir »: no text, ratio or size to choose. */
-  upscale: boolean;
+  upscale?: boolean;
 }) {
   const { t } = useLocale();
+  const words = copy ?? {
+    placeholder: t('enhance.barPlaceholder'),
+    attach: t('enhance.attach'),
+    submit: t('enhance.submit'),
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const showHint = Boolean(sendHint && sendDisabled && !working);
@@ -68,7 +81,7 @@ export function EnhanceBar({
   const send = (big: boolean) => (
     <SendButton
       big={big}
-      label={t('enhance.submit')}
+      label={words.submit}
       cost={cost}
       disabled={sendDisabled}
       busy={working}
@@ -98,7 +111,7 @@ export function EnhanceBar({
               <textarea
                 ref={promptRef}
                 rows={1}
-                placeholder={t('enhance.barPlaceholder')}
+                placeholder={words.placeholder}
                 value={instruction}
                 disabled={working || upscale}
                 maxLength={2000}
@@ -117,8 +130,8 @@ export function EnhanceBar({
                   type="button"
                   disabled={working}
                   onClick={() => fileRef.current?.click()}
-                  aria-label={t('enhance.attach')}
-                  title={t('enhance.attach')}
+                  aria-label={words.attach}
+                  title={words.attach}
                   className={ROUND}
                 >
                   <Glyph name="clip" size={15} color="#3D3B49" />
@@ -129,7 +142,7 @@ export function EnhanceBar({
                     showHint ? 'text-[#6B6878]' : 'text-[#8A8896]'
                   }`}
                 >
-                  {showHint ? sendHint : pinned ? '' : t('enhance.attach')}
+                  {showHint ? sendHint : pinned ? '' : words.attach}
                 </span>
                 {send(false)}
               </div>
@@ -137,8 +150,12 @@ export function EnhanceBar({
             {send(true)}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 px-0.5 pb-0.5 pt-2">
-            <RatioSelect ratio={ratio} onChange={onRatioChange} disabled={working || upscale} />
+            {ratio && onRatioChange && (
+              <RatioSelect ratio={ratio} onChange={onRatioChange} disabled={working || upscale} />
+            )}
             <ResolutionSelect
+              engine={engine}
+              max8k={max8k}
               resolution={resolution}
               onChange={onResolutionChange}
               disabled={working || upscale}

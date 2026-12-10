@@ -7,6 +7,7 @@
 // Deliberately NOT server-only (same reasoning as engine-labels.ts): the
 // command bar lists these. No secret here — only what each Kie model accepts,
 // read from docs.kie.ai on 2026-10-15.
+import type { ImageSize } from './resolutions';
 import type { EngineName } from './engines/types';
 import { ENGINE_LABELS } from './engine-labels';
 
@@ -42,13 +43,13 @@ export interface EngineVersion {
   /** The model takes `resolution` (1K / 2K / 4K); otherwise it renders ~1K. */
   resolution: boolean;
   /** Ratios the model refuses at a given size. */
-  ratioLimits?: Partial<Record<'1K' | '2K' | '4K', readonly string[]>>;
+  ratioLimits?: Partial<Record<ImageSize, readonly string[]>>;
   /**
    * The model's `quality` value for each size, when it takes one instead of
    * `resolution` (Seedream: basic = 1K, high = 2K; 4K asks for 2K and
    * output-shape.ts enlarges it).
    */
-  quality?: Record<'1K' | '2K' | '4K', string>;
+  quality?: Partial<Record<ImageSize, string>>;
   /** The longest prompt the model accepts. */
   maxPromptChars?: number;
   /** Fixed extra input fields (output format, quality). */
@@ -144,7 +145,7 @@ export const ENGINE_VERSIONS: Record<EngineVersionKey, EngineVersion> = {
   'visio-nb3': {
     engine: 'nanobanana',
     name: { fr: 'Nano Banana 3', en: 'Nano Banana 3' },
-    description: { fr: 'Le plus récent, jusqu’en 4K', en: 'The latest, up to 4K' },
+    description: { fr: 'Le plus récent, jusqu’en 8K', en: 'The latest, up to 8K' },
     kieModel: 'nano-banana-3',
     imageField: 'image_input',
     maxImages: 14,
@@ -264,7 +265,7 @@ export function kieRatioFor(
   version: EngineVersion,
   asked: string | undefined,
   sourceAspect: number | null,
-  size: '1K' | '2K' | '4K' | undefined,
+  size: ImageSize | undefined,
 ): string | undefined {
   const refused = (size && version.ratioLimits?.[size]) || [];
   const usable = version.ratios.filter((r) => r !== 'auto' && !refused.includes(r));

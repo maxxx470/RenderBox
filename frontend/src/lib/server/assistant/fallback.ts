@@ -51,8 +51,8 @@ const TOPICS: { keys: string[]; fr: string; en: string }[] = [
   },
   {
     keys: ['moteur', 'engine', 'rouge', 'jaune', 'red', 'yellow'],
-    fr: "RenderPro a deux moteurs. Nano Banana (pastille rouge) : rend directement à la taille choisie, jusqu’en 4K, avec le plus de détail. ChatGPT (pastille jaune) : meilleur suivi d'instructions précises. Vous choisissez le moteur à chaque rendu dans la barre de commande ; le moteur par défaut se règle dans Paramètres. Les deux partagent les matériaux et l'historique du projet.",
-    en: 'RenderPro has two engines. Nano Banana (red dot): renders straight at the chosen size, up to 4K, with the most detail. ChatGPT (yellow dot): best at following precise instructions. Pick the engine for each render in the command bar; set the default one in Settings. Both share the project’s materials and history.',
+    fr: "RenderPro a deux moteurs. Nano Banana (pastille rouge) : rend directement à la taille choisie, jusqu’en 8K, avec le plus de détail. ChatGPT (pastille jaune) : meilleur suivi d'instructions précises. Vous choisissez le moteur à chaque rendu dans la barre de commande ; le moteur par défaut se règle dans Paramètres. Les deux partagent les matériaux et l'historique du projet.",
+    en: 'RenderPro has two engines. Nano Banana (red dot): renders straight at the chosen size, up to 8K, with the most detail. ChatGPT (yellow dot): best at following precise instructions. Pick the engine for each render in the command bar; set the default one in Settings. Both share the project’s materials and history.',
   },
   {
     keys: [

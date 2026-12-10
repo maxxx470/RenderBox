@@ -68,7 +68,7 @@ export const ASSISTANT_COST: number = 0;
  * verified price: that combination is refused (409 PRICE_NOT_VERIFIED) until
  * the owner confirms a price. Where each figure comes from:
  *  - visio-nb3 (Nano Banana 3, the default since 2026-12-10):
- *    kie.ai/nano-banana-3, read that day (4 / 6 / 9, the price of 2.1);
+ *    kie.ai/nano-banana-3, read that day (4 / 6 / 9, the price of 2.1, and 18 at 8K, its own size);
  *  - visio-2-1 (Nano Banana 2.1, the default until then): kie.ai/nano-banana-2-1, read on
  *    2026-10-22 (4 / 6 / 9), and 4 billed for a 1K render on 2026-10-21;
  *  - pixel-2-5 (GPT Image 2.5 Sunburst, ChatGPT today): billed in the paid
@@ -81,16 +81,16 @@ export const ASSISTANT_COST: number = 0;
  * each engine's default) and have no verified price.
  */
 export const KIE_PRICES: Record<EngineVersionKey, Record<ResolutionKey, number | null>> = {
-  'visio-1': { '1k': null, '2k': null, '4k': null },
-  'visio-pro': { '1k': 18, '2k': 18, '4k': 24 },
-  'visio-2': { '1k': null, '2k': null, '4k': null },
-  'visio-2-1': { '1k': 4, '2k': 6, '4k': 9 },
-  'visio-2-lite': { '1k': null, '2k': null, '4k': null },
-  'visio-3': { '1k': 7, '2k': 14, '4k': 14 },
-  'visio-nb3': { '1k': 4, '2k': 6, '4k': 9 },
-  'pixel-1-5': { '1k': null, '2k': null, '4k': null },
-  'pixel-2': { '1k': null, '2k': null, '4k': null },
-  'pixel-2-5': { '1k': 6, '2k': 10, '4k': 16 },
+  'visio-1': { '1k': null, '2k': null, '4k': null, '8k': null },
+  'visio-pro': { '1k': 18, '2k': 18, '4k': 24, '8k': null },
+  'visio-2': { '1k': null, '2k': null, '4k': null, '8k': null },
+  'visio-2-1': { '1k': 4, '2k': 6, '4k': 9, '8k': null },
+  'visio-2-lite': { '1k': null, '2k': null, '4k': null, '8k': null },
+  'visio-3': { '1k': 7, '2k': 14, '4k': 14, '8k': null },
+  'visio-nb3': { '1k': 4, '2k': 6, '4k': 9, '8k': 18 },
+  'pixel-1-5': { '1k': null, '2k': null, '4k': null, '8k': null },
+  'pixel-2': { '1k': null, '2k': null, '4k': null, '8k': null },
+  'pixel-2-5': { '1k': 6, '2k': 10, '4k': 16, '8k': null },
 };
 
 /**
@@ -141,6 +141,16 @@ export function offeredPrices(): OfferedPrice[] {
   return out;
 }
 
+/** Whether an engine renders at that size (8K: Nano Banana only). */
+export function isSizeOffered(engine: EngineName, resolution: ResolutionKey): boolean {
+  return KIE_PRICES[DEFAULT_ENGINE_VERSION[engine]][resolution] !== null;
+}
+
+/** The size chosen, or 4K when this engine does not go that far. */
+export function sizeFor(engine: EngineName, resolution: ResolutionKey): ResolutionKey {
+  return isSizeOffered(engine, resolution) ? resolution : '4k';
+}
+
 /**
  * The price shown before a render (the send button, the check before
  * sending): the default version of the engine, which is what the server runs.
@@ -151,9 +161,12 @@ export function offeredPrice(engine: EngineName, resolution: ResolutionKey, coun
 }
 
 /** How many images a number of credits buys: with the dearest offered
- *  combination (min) and the cheapest (max). */
+ *  combination up to 4K (min) and the cheapest (max). */
 export function imageRange(credits: number): { min: number; max: number } {
-  const costs = offeredPrices().map((p) => p.credits);
+  const costs = offeredPrices()
+    // 8K is a print size, not an everyday render.
+    .filter((p) => p.resolution !== '8k')
+    .map((p) => p.credits);
   if (costs.length === 0) return { min: 0, max: 0 };
   return {
     min: Math.floor(credits / Math.max(...costs)),

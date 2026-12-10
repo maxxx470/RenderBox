@@ -9,7 +9,12 @@
 // before — a forgotten top-up never stops every render.
 import 'server-only';
 import type { EngineName, GenerateRenderInput, GenerateRenderOutput } from './types';
-import { ENGINE_DEADLINE_MS, EngineTimeoutError } from './types';
+import {
+  ENGINE_DEADLINE_MS,
+  EngineNotConfiguredError,
+  EngineTimeoutError,
+  LONG_DEADLINE_MS,
+} from './types';
 import { generateWithNanobanana } from './nanobanana';
 import { generateWithGptImage } from './gpt-image';
 import { generateWithKie, isKieAccountError, isKieConfigured } from './kie';
@@ -72,13 +77,19 @@ async function run(
   input: GenerateRenderInput,
   signal: AbortSignal,
 ): Promise<GenerateRenderOutput> {
-  const { version, ...direct } = input;
+  const { version, background, ...direct } = input;
+  if (!version && (background || input.resolution === '8k')) {
+    throw new EngineNotConfiguredError(engine);
+  }
   if (!version) return GENERATORS[engine]({ ...direct, signal });
   try {
     const out = await generateWithKie(version, { ...input, signal });
     return { ...out, engineVersion: version };
   } catch (err) {
-    if (!isKieAccountError(err) || !hasDirectKey(engine)) throw err;
+    // The direct engines have neither 8K nor a transparent ground: a fallback
+    // would sell an enlargement, or an opaque picture, under that name.
+    const kieOnly = input.resolution === '8k' || input.background !== undefined;
+    if (kieOnly || !isKieAccountError(err) || !hasDirectKey(engine)) throw err;
     log.error('kie: account refused (key or credits), falling back to the direct engine', {
       engine,
       version,
@@ -95,11 +106,13 @@ export async function generateRender(
   // One deadline for the whole engine call (retries, Kie's polling and the
   // fallbacks included): past it the engine's request is aborted and
   // EngineTimeoutError thrown; any other error comes through unchanged.
+  const deadline = input.resolution === '8k' ? LONG_DEADLINE_MS : ENGINE_DEADLINE_MS;
   const output = await withDeadline(
-    ENGINE_DEADLINE_MS,
+    deadline,
     (signal) => run(engine, input, signal),
-    () => new EngineTimeoutError(engine, ENGINE_DEADLINE_MS),
+    () => new EngineTimeoutError(engine, deadline),
   );
+  if (input.background) return output;
   // Every engine's image leaves here at the exact ratio and at least the size
   // asked for (2026-10-08, every option on both engines — see output-shape.ts).
   const shaped = await shapeOutput(output, {

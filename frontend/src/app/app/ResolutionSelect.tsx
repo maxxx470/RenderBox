@@ -3,8 +3,8 @@
 // Output resolution — the "1K / 2K / 4K" chip, modelled on the reference
 // command bar's own, down to the seconds-estimate trailing each row.
 //
-// Every size is available on both engines since 2026-10-08 (owner: a paying
-// user gets everything) — see generation/resolutions.ts and output-shape.ts.
+// Up to 4K on both engines since 2026-10-08 (owner: a paying user gets
+// everything); 8K on Nano Banana alone (2026-12-10) — see generation/resolutions.ts and output-shape.ts.
 import { ChevronUp, ChevronDown } from 'react-iconly';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import {
@@ -12,6 +12,8 @@ import {
   RESOLUTIONS,
   type ResolutionKey,
 } from '@/lib/server/generation/resolutions';
+import type { EngineName } from '@/lib/server/generation/engines/types';
+import { isSizeOffered } from '@/lib/provider-cost';
 import { CHIP_BASE } from './chip';
 import { Radio } from './Radio';
 import { POPOVER_HEADING, popoverPanelClass, useHoverPopover } from './useHoverPopover';
@@ -39,11 +41,17 @@ function GemGlyph() {
 }
 
 export function ResolutionSelect({
+  engine,
+  max8k = true,
   resolution,
   onChange,
   disabled,
   placement = 'up',
 }: {
+  /** Only the sizes this engine renders are listed. */
+  engine: EngineName;
+  /** False where 8K is not offered (the client pack). */
+  max8k?: boolean;
   resolution: ResolutionKey;
   onChange: (resolution: ResolutionKey) => void;
   disabled?: boolean;
@@ -82,7 +90,9 @@ export function ResolutionSelect({
       {open && (
         <div className={`${popoverPanelClass({ placement })} w-[212px]`} role="menu">
           <p className={POPOVER_HEADING}>{t('app.resolutionLabel')}</p>
-          {RESOLUTION_KEYS.map((key) => {
+          {RESOLUTION_KEYS.filter(
+            (key) => isSizeOffered(engine, key) && (max8k || key !== '8k'),
+          ).map((key) => {
             const selected = key === resolution;
             return (
               <button

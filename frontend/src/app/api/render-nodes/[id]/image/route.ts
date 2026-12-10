@@ -19,6 +19,12 @@ import { prisma } from '@/lib/server/prisma';
  *  make the server resize to arbitrary dimensions. */
 const THUMB_EDGE = 192;
 
+/** `?size=view` (2026-12-10): what a page shows. An image past this weight (an
+ *  8K render: 66 megapixels, too much for a phone to open) is brought down to
+ *  this long edge; any other goes as it is. Downloads ask for no size. */
+const VIEW_EDGE = 2560;
+const VIEW_MAX_BYTES = 12_000_000;
+
 // The browser keeps a node's bytes for good (see below), the thumbnail too.
 const CACHE = 'private, max-age=31536000, immutable';
 
@@ -35,6 +41,7 @@ export async function GET(
     select: {
       blobUrl: true,
       mimeType: true,
+      sizeBytes: true,
       project: { select: { userId: true } },
     },
   });
@@ -48,7 +55,20 @@ export async function GET(
     return NextResponse.json({ error: 'IMAGE_FETCH_FAILED' }, { status: 502 });
   }
 
-  if (req.nextUrl.searchParams.get('size') === 'thumb') {
+  const size = req.nextUrl.searchParams.get('size');
+  if (size === 'view' && (node.sizeBytes ?? 0) > VIEW_MAX_BYTES) {
+    const view = await sharp(Buffer.from(await upstream.arrayBuffer()))
+      .rotate()
+      .resize(VIEW_EDGE, VIEW_EDGE, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 88 })
+      .toBuffer();
+    return new Response(new Uint8Array(view), {
+      status: 200,
+      headers: { 'Content-Type': 'image/webp', 'Cache-Control': CACHE },
+    });
+  }
+
+  if (size === 'thumb') {
     const original = Buffer.from(await upstream.arrayBuffer());
     const thumb = await sharp(original)
       .rotate()

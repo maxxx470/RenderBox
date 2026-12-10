@@ -37,9 +37,12 @@ export interface GenerateRenderInput {
   // generation behaved before the ratio control existed. Each engine
   // translates this itself — see generation/ratios.ts.
   aspectRatio?: RatioKey | undefined;
-  // Requested output size (1K / 2K / 4K). Nano Banana renders at it; any engine
+  // Requested output size (1K / 2K / 4K, 8K on Nano Banana 3). Nano Banana renders at it; any engine
   // output smaller than it is enlarged afterwards — see output-shape.ts.
   resolution?: ResolutionKey | undefined;
+  // A subject alone on a transparent ground, returned as a PNG (Nano Banana 3
+  // only, « Fond transparent »): never reshaped, which would flatten it.
+  background?: 'transparent' | undefined;
   // The engine version (engine-versions.ts), run through Kie (kie.ts). Absent:
   // the engine's direct API (Gemini / OpenAI), as before versions existed.
   version?: EngineVersionKey | undefined;
@@ -55,6 +58,8 @@ export interface GenerateRenderInput {
  * and the 30 s material detection after it.
  */
 export const ENGINE_DEADLINE_MS = 180_000;
+/** 8K and the layers take longer; still inside the routes' 300 s. */
+export const LONG_DEADLINE_MS = 240_000;
 
 export interface GenerateRenderOutput {
   imageBuffer: Buffer;

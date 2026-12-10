@@ -459,6 +459,7 @@ export function CommandBar({
   settings.push(
     <ResolutionSelect
       key="res"
+      engine={engine}
       resolution={resolution}
       onChange={onResolutionChange}
       disabled={inputDisabled}

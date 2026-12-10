@@ -500,13 +500,13 @@ export const USE_CASES: readonly UseCase[] = [
       fr: [
         'Attachez votre croquis, votre capture 3D ou votre photo de maquette.',
         'Choisissez l’ambiance Jour extérieur.',
-        'Réglez le format et la taille — jusqu’au 4K.',
+        'Réglez le format et la taille — jusqu’au 8K.',
         'Lancez, puis ajoutez de la végétation ou des personnages si la scène en manque.',
       ],
       en: [
         'Attach your sketch, your 3D capture or your photo of a model.',
         'Pick the Exterior day ambiance.',
-        'Set the ratio and the size — up to 4K.',
+        'Set the ratio and the size — up to 8K.',
         'Send, then add planting or people if the scene lacks them.',
       ],
     },
@@ -559,8 +559,8 @@ export const USE_CASES: readonly UseCase[] = [
           en: 'What size for printing?',
         },
         a: {
-          fr: 'Le 4K est la taille la plus grande proposée. Au-delà, un agrandissement ajoute des pixels, pas du détail — nous le disons plutôt que de le vendre.',
-          en: '4K is the largest size offered. Beyond that, an enlargement adds pixels, not detail — we say so rather than sell it.',
+          fr: 'Le 4K suffit pour la plupart des planches ; le 8K, avec Nano Banana, est fait pour les grandes affiches. Au-delà, un agrandissement ajoute des pixels, pas du détail — nous le disons plutôt que de le vendre.',
+          en: '4K is enough for most boards; 8K, with Nano Banana, is made for large posters. Beyond that, an enlargement adds pixels, not detail — we say so rather than sell it.',
         },
       },
       {

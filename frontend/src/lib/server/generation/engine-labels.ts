@@ -54,7 +54,7 @@ export const ENGINE_LOGOS: Record<EngineName, string> = {
 export const ENGINE_LABELS: Record<EngineName, EngineLabel> = {
   nanobanana: {
     name: { fr: 'Nano Banana', en: 'Nano Banana' },
-    description: { fr: 'Haute définition, jusqu’en 4K', en: 'High definition, up to 4K' },
+    description: { fr: 'Haute définition, jusqu’en 8K', en: 'High definition, up to 8K' },
   },
   gpt_image: {
     name: { fr: 'ChatGPT', en: 'ChatGPT' },

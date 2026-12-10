@@ -17,12 +17,17 @@ import { log } from '@/lib/server/observability/log';
 // stored: it may not hold that request past its 300 s maxDuration. Past this
 // deadline it throws VisionTimeoutError, which the routes log as non-fatal.
 export const LEGACY_DETECTION_DEADLINE_MS = 30_000;
+const MAX_DETECTION_BYTES = 20_000_000;
 
 export async function detectAndMergeMaterials(
   projectId: string,
   imageBuffer: Buffer,
   mimeType: string,
 ): Promise<void> {
+  // Past this weight the model refuses the image: no point in holding the
+  // request to learn it (an 8K render already took most of its time).
+  if (imageBuffer.length > MAX_DETECTION_BYTES) return;
+
   let detected;
   try {
     detected = await detectMaterials(imageBuffer, mimeType, {

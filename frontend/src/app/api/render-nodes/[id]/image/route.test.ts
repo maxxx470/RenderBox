@@ -43,6 +43,19 @@ describe('GET /api/render-nodes/[id]/image', () => {
     expect(Buffer.from(await res.arrayBuffer()).equals(png)).toBe(true);
   });
 
+  it('brings a very heavy image down for the screen, and only then', async () => {
+    const light = await get('?size=view');
+    expect(Buffer.from(await light.arrayBuffer()).equals(png)).toBe(true);
+    prismaMock.renderNode.findUnique.mockResolvedValue({
+      blobUrl: 'https://blob.test/image.png',
+      mimeType: 'image/png',
+      sizeBytes: 40_000_000,
+      project: { userId: 'owner-1' },
+    } as never);
+    expect((await get('?size=view')).headers.get('content-type')).toBe('image/webp');
+    expect((await get()).headers.get('content-type')).toBe('image/png');
+  });
+
   it('serves a small WebP thumbnail with ?size=thumb, its long edge 192 px', async () => {
     const res = await get('?size=thumb');
     expect(res.status).toBe(200);

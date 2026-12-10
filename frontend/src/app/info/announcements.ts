@@ -39,6 +39,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'views',
+    date: '2026-12-10',
+    kind: 'shipped',
+    title: {
+      fr: 'Vues : un rendu, plusieurs images',
+      en: 'Views: one render, several images',
+    },
+    body: {
+      fr: 'À partir d’un rendu, la nouvelle page Vues crée un gros plan du détail que vous touchez, montre le projet sous un autre angle, ou prépare un pack client de cinq images à télécharger ensemble. Elle détache aussi un objet sur fond transparent et sépare une image en calques. Et Nano Banana rend désormais jusqu’en 8K, pour les grandes affiches.',
+      en: 'From one render, the new Views page makes a close-up of the detail you tap, shows the project from another angle, or prepares a client pack of five images to download together. It also cuts out an object on a transparent background and splits an image into layers. And Nano Banana now renders up to 8K, for large posters.',
+    },
+  },
+  {
     id: 'credits-never-expire',
     date: '2026-12-05',
     kind: 'shipped',

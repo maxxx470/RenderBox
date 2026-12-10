@@ -118,16 +118,58 @@ interface TaskRecord {
   creditsConsumed?: number;
 }
 
-/**
- * One Kie task from its creation to its downloaded image: shared by the
- * engine versions below and the upscaler (upscale.ts).
- */
+export interface KieImage {
+  imageBuffer: Buffer;
+  mimeType: string;
+}
+
+/** An input image over either limit is brought down before it is sent: an 8K
+ *  render weighs more than a model takes, and no model reads that much. */
+const MAX_INPUT_BYTES = 18_000_000;
+const MAX_INPUT_PIXELS = 20_000_000;
+
+export async function fitKieInput(image: {
+  buffer: Buffer;
+  mimeType: string;
+}): Promise<{ buffer: Buffer; mimeType: string }> {
+  const meta = await sharp(image.buffer)
+    .metadata()
+    .catch(() => null);
+  const pixels = (meta?.width ?? 0) * (meta?.height ?? 0);
+  if (image.buffer.length <= MAX_INPUT_BYTES && pixels <= MAX_INPUT_PIXELS) return image;
+  return {
+    buffer: await sharp(image.buffer)
+      .rotate()
+      .resize(4096, 4096, { fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 92 })
+      .toBuffer(),
+    mimeType: 'image/jpeg',
+  };
+}
+
+/** A task that gives one image: the engine versions below, the upscaler. */
 export async function runKieTask(
   key: string,
   model: string,
   input: Record<string, unknown>,
   signal: AbortSignal | undefined,
-): Promise<{ image: { imageBuffer: Buffer; mimeType: string }; record: TaskRecord }> {
+): Promise<{ image: KieImage; record: TaskRecord }> {
+  const { images, record } = await runKieTaskAll(key, model, input, signal, 1);
+  return { image: images[0]!, record };
+}
+
+/**
+ * One Kie task from its creation to its downloaded images, in the order Kie
+ * lists them, `max` at most (the layers return several).
+ */
+export async function runKieTaskAll(
+  key: string,
+  model: string,
+  input: Record<string, unknown>,
+  signal: AbortSignal | undefined,
+  max: number,
+): Promise<{ images: KieImage[]; record: TaskRecord }> {
   const auth = { Authorization: `Bearer ${key}` };
   const created = await fetch(`${API}/createTask`, {
     method: 'POST',
@@ -168,14 +210,14 @@ export async function runKieTask(
     );
   }
 
-  let resultUrl: string | undefined;
+  let resultUrls: string[] = [];
   try {
-    resultUrl = (JSON.parse(record.resultJson ?? '{}') as { resultUrls?: string[] })
-      .resultUrls?.[0];
+    const parsed = JSON.parse(record.resultJson ?? '{}') as { resultUrls?: string[] };
+    resultUrls = (parsed.resultUrls ?? []).filter(Boolean).slice(0, max);
   } catch {
-    resultUrl = undefined;
+    resultUrls = [];
   }
-  if (!resultUrl) throw new KieError('kie task: no result URL', null, 'task');
+  if (resultUrls.length === 0) throw new KieError('kie task: no result URL', null, 'task');
 
   // What each model really costs: read in the logs to price the versions.
   log.info('kie: task done', {
@@ -185,16 +227,20 @@ export async function runKieTask(
     creditsConsumed: record.creditsConsumed,
   });
 
-  const image = await fetch(resultUrl, signal ? { signal } : {});
-  if (!image.ok) throw new KieError(`kie download: HTTP ${image.status}`, image.status, 'download');
-  const mimeType = image.headers.get('content-type')?.split(';')[0]?.trim() || 'image/png';
-  return {
-    image: {
-      imageBuffer: Buffer.from(await image.arrayBuffer()),
-      mimeType: mimeType.startsWith('image/') ? mimeType : 'image/png',
-    },
-    record,
-  };
+  const images = await Promise.all(
+    resultUrls.map(async (url): Promise<KieImage> => {
+      const image = await fetch(url, signal ? { signal } : {});
+      if (!image.ok) {
+        throw new KieError(`kie download: HTTP ${image.status}`, image.status, 'download');
+      }
+      const mimeType = image.headers.get('content-type')?.split(';')[0]?.trim() || 'image/png';
+      return {
+        imageBuffer: Buffer.from(await image.arrayBuffer()),
+        mimeType: mimeType.startsWith('image/') ? mimeType : 'image/png',
+      };
+    }),
+  );
+  return { images, record };
 }
 
 export async function generateWithKie(
@@ -220,9 +266,10 @@ export async function generateWithKie(
     });
   }
   const urls = await Promise.all(
-    images
-      .slice(0, version.maxImages)
-      .map((img) => uploadToKie(key, img.buffer, img.mimeType, signal)),
+    images.slice(0, version.maxImages).map(async (img) => {
+      const fit = await fitKieInput(img);
+      return uploadToKie(key, fit.buffer, fit.mimeType, signal);
+    }),
   );
 
   const size = input.resolution ? RESOLUTIONS[input.resolution].gemini : undefined;
@@ -261,6 +308,7 @@ export async function generateWithKie(
       ...(version.resolution ? { resolution: size ?? '1K' } : {}),
       ...(version.quality ? { quality: version.quality[size ?? '1K'] } : {}),
       ...version.extra,
+      ...(input.background ? { background: input.background } : {}),
     },
     signal,
   );

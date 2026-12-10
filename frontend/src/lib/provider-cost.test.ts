@@ -11,11 +11,13 @@ import {
   creditsValue,
   describePrices,
   imageRange,
+  isSizeOffered,
   normalizeKieCredits,
   offeredPrice,
   offeredPrices,
   planMargin,
   requestPrice,
+  sizeFor,
 } from './provider-cost';
 import { DEFAULT_ENGINE_VERSION, ENGINE_VERSION_KEYS } from './server/generation/engine-versions';
 import { RESOLUTION_KEYS } from './server/generation/resolutions';
@@ -44,29 +46,33 @@ describe('the grid: every engine version × size', () => {
   });
 
   it('the verified prices', () => {
-    expect(KIE_PRICES['visio-2-1']).toEqual({ '1k': 4, '2k': 6, '4k': 9 });
-    expect(KIE_PRICES['visio-nb3']).toEqual({ '1k': 4, '2k': 6, '4k': 9 });
-    expect(KIE_PRICES['pixel-2-5']).toEqual({ '1k': 6, '2k': 10, '4k': 16 });
-    expect(KIE_PRICES['visio-pro']).toEqual({ '1k': 18, '2k': 18, '4k': 24 });
-    expect(KIE_PRICES['visio-3']).toEqual({ '1k': 7, '2k': 14, '4k': 14 });
+    expect(KIE_PRICES['visio-2-1']).toEqual({ '1k': 4, '2k': 6, '4k': 9, '8k': null });
+    expect(KIE_PRICES['visio-nb3']).toEqual({ '1k': 4, '2k': 6, '4k': 9, '8k': 18 });
+    expect(KIE_PRICES['pixel-2-5']).toEqual({ '1k': 6, '2k': 10, '4k': 16, '8k': null });
+    expect(KIE_PRICES['visio-pro']).toEqual({ '1k': 18, '2k': 18, '4k': 24, '8k': null });
+    expect(KIE_PRICES['visio-3']).toEqual({ '1k': 7, '2k': 14, '4k': 14, '8k': null });
   });
 
   it('every combination the interface offers is priced (no blocked default)', () => {
     for (const engine of Object.keys(
       DEFAULT_ENGINE_VERSION,
     ) as (keyof typeof DEFAULT_ENGINE_VERSION)[]) {
-      for (const r of RESOLUTION_KEYS) {
+      for (const r of RESOLUTION_KEYS.filter((k) => isSizeOffered(engine, k))) {
         expect(KIE_PRICES[DEFAULT_ENGINE_VERSION[engine]][r]).not.toBeNull();
         expect(Number.isFinite(offeredPrice(engine, r))).toBe(true);
       }
     }
-    expect(offeredPrices()).toHaveLength(2 * RESOLUTION_KEYS.length);
+    // 8K is Nano Banana's alone; ChatGPT falls back to 4K.
+    expect(offeredPrices()).toHaveLength(2 * RESOLUTION_KEYS.length - 1);
+    expect(sizeFor('nanobanana', '8k')).toBe('8k');
+    expect(sizeFor('gpt_image', '8k')).toBe('4k');
+    expect(requestPrice('gpt_image', '8k')).toBeNull();
   });
 
   it('each offered engine × size × variant count debits exactly the grid times the count', () => {
     for (const engine of ['nanobanana', 'gpt_image'] as const) {
       const version = DEFAULT_ENGINE_VERSION[engine];
-      for (const r of RESOLUTION_KEYS) {
+      for (const r of RESOLUTION_KEYS.filter((k) => isSizeOffered(engine, k))) {
         for (const n of [1, 2, 3, 4]) {
           expect(requestPrice(engine, r, n)).toBe(KIE_PRICES[version][r]! * n);
           expect(requestPrice(engine, r, n, version)).toBe(KIE_PRICES[version][r]! * n);
@@ -117,10 +123,10 @@ describe('what the plans buy, and what they guarantee', () => {
 
   it('describes the offered prices in both languages', () => {
     expect(describePrices('fr')).toBe(
-      'Nano Banana : 4 crédits en 1K, 6 en 2K, 9 en 4K ; ChatGPT : 6 crédits en 1K, 10 en 2K, 16 en 4K',
+      'Nano Banana : 4 crédits en 1K, 6 en 2K, 9 en 4K, 18 en 8K ; ChatGPT : 6 crédits en 1K, 10 en 2K, 16 en 4K',
     );
     expect(describePrices('en')).toBe(
-      'Nano Banana: 4 credits at 1K, 6 at 2K, 9 at 4K; ChatGPT: 6 credits at 1K, 10 at 2K, 16 at 4K',
+      'Nano Banana: 4 credits at 1K, 6 at 2K, 9 at 4K, 18 at 8K; ChatGPT: 6 credits at 1K, 10 at 2K, 16 at 4K',
     );
   });
 });

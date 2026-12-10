@@ -59,6 +59,32 @@ describe('generateRender', () => {
 describe('generateRender — engine versions (Kie)', () => {
   const KIE_OUT = { imageBuffer: Buffer.from('k'), mimeType: 'image/png' };
 
+  it('8K and a transparent ground never fall back to an engine without them', async () => {
+    vi.stubEnv('KIE_API_KEY', 'kie');
+    vi.stubEnv('GEMINI_API_KEY', 'gem');
+    mockKie.mockRejectedValue(new KieError('no credits', 402, 'create'));
+    for (const extra of [{ resolution: '8k' }, { background: 'transparent' }] as const) {
+      await expect(
+        generateRender('nanobanana', { ...INPUT, ...extra, version: 'visio-nb3' }),
+      ).rejects.toThrow('no credits');
+      await expect(generateRender('nanobanana', { ...INPUT, ...extra })).rejects.toThrow(
+        'not configured',
+      );
+    }
+    expect(mockNanobanana).not.toHaveBeenCalled();
+  });
+
+  it('a transparent image is returned untouched, whatever the size asked', async () => {
+    mockKie.mockResolvedValue(KIE_OUT);
+    const out = await generateRender('nanobanana', {
+      ...INPUT,
+      background: 'transparent',
+      resolution: '4k',
+      version: 'visio-nb3',
+    });
+    expect(out.imageBuffer).toBe(KIE_OUT.imageBuffer);
+  });
+
   it('runs a version through Kie and says which version made the image', async () => {
     mockKie.mockResolvedValue(KIE_OUT);
     const result = await generateRender('nanobanana', { ...INPUT, version: 'visio-2-1' });
