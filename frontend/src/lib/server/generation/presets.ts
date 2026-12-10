@@ -34,6 +34,11 @@ export const PRESET_KEYS = [
   'aquarelle',
   'heure_doree',
   'pluie',
+  'brume',
+  'chantier',
+  'coupe',
+  'facade',
+  'plan_masse',
 ] as const;
 
 export type PresetKey = (typeof PRESET_KEYS)[number];
@@ -43,11 +48,17 @@ export type PresetKey = (typeof PRESET_KEYS)[number];
  * on 2026-10-19 (owner: « ajoute 4 autres ambiances aux autres »): the fan's
  * templates leave the page as soon as an image is pinned, so the menu is
  * where a light is chosen for it. Four more the same evening (owner: « go »):
- * Maquette blanche, Aquarelle, Heure dorée, Temps de pluie — read in rows of
- * three, the modules, then the drawings, then the lights. This order is the
- * owner's and is not to be changed.
+ * Maquette blanche, Aquarelle, Heure dorée, Temps de pluie. Since 2026-12-10
+ * (owner) the four lights come first, on the menu's first row of four: day
+ * exterior, day interior, night exterior, night interior; the others follow
+ * in the order they had, then five new ones added the same day (owner: « on
+ * met tout »). This order is the owner's and is not to be changed.
  */
 export const AMBIANCE_KEYS = [
+  'jour_ext',
+  'jour_int',
+  'nuit_ext',
+  'nuit_int',
   'plan_3d',
   'eclate',
   'analyse',
@@ -56,12 +67,13 @@ export const AMBIANCE_KEYS = [
   'esquisse',
   'croquis',
   'aquarelle',
-  'jour_ext',
-  'jour_int',
-  'nuit_ext',
-  'nuit_int',
   'heure_doree',
   'pluie',
+  'brume',
+  'chantier',
+  'coupe',
+  'facade',
+  'plan_masse',
 ] as const satisfies readonly PresetKey[];
 
 interface PresetDef {
@@ -86,6 +98,11 @@ export const PRESETS: Record<PresetKey, PresetDef> = {
   aquarelle: { label: { fr: 'Aquarelle', en: 'Watercolour' } },
   heure_doree: { label: { fr: 'Heure dorée', en: 'Golden hour' } },
   pluie: { label: { fr: 'Temps de pluie', en: 'Rainy day' } },
+  brume: { label: { fr: 'Brume du matin', en: 'Morning mist' } },
+  chantier: { label: { fr: 'Chantier en cours', en: 'Construction site' } },
+  coupe: { label: { fr: 'Coupe perspective', en: 'Sectional perspective' } },
+  facade: { label: { fr: 'Façade de présentation', en: 'Front elevation' } },
+  plan_masse: { label: { fr: 'Plan masse paysager', en: 'Landscaped site plan' } },
 };
 
 export function isPresetKey(value: string): value is PresetKey {

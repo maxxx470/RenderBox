@@ -489,8 +489,7 @@ const en: Record<keyof typeof fr, string> = {
   'app.genHomeNoTierTitle': 'No active plan',
   'app.genHomeNoTierBody': 'Choose a plan to get your credits (Nano Banana + ChatGPT).',
   'app.genHomeChooseTier': 'View pricing',
-  'app.genHomeCardPlaceholder':
-    'Upload a photo, a sketch or an image export of your project to start',
+  'app.genHomeCardPlaceholder': 'Upload a photo, a sketch or a 3D view to start',
   'app.genHomeAddHint': 'Describe the element to add, and attach a photo of it with the paperclip.',
   'app.genHomeCommentHint': 'Click the image where it should change, then write your comment.',
   'app.genHomeNeedPhoto': 'Pin an image first with the paperclip.',

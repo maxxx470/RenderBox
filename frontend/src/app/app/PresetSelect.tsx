@@ -42,6 +42,11 @@ export const PRESET_THUMB: Record<PresetKey, string> = {
   aquarelle: '/presets/thumb/aquarelle.webp',
   heure_doree: '/presets/thumb/heure-doree.webp',
   pluie: '/presets/thumb/pluie.webp',
+  brume: '/presets/thumb/brume.webp',
+  chantier: '/presets/thumb/chantier.webp',
+  coupe: '/presets/thumb/coupe.webp',
+  facade: '/presets/thumb/facade.webp',
+  plan_masse: '/presets/thumb/plan-masse.webp',
 };
 
 const NO_AMBIANCE_TILE = (
@@ -99,12 +104,12 @@ export function PresetSelect({
 
       {open && (
         <div
-          // Ten entries since 2026-10-19: on a short screen the menu scrolls.
-          className={`${popoverPanelClass({ placement })} max-h-[calc(100dvh-180px)] w-[320px] max-w-[calc(100vw-32px)] overflow-y-auto`}
+          // On a short screen the menu scrolls; on a phone it stays below the header.
+          className={`${popoverPanelClass({ placement })} max-h-[calc(100dvh-250px)] w-[348px] min-[640px]:max-h-[calc(100dvh-180px)] max-w-[calc(100vw-32px)] overflow-y-auto`}
           role="menu"
         >
           <p className={POPOVER_HEADING}>{t('app.presetLabel')}</p>
-          <div className="grid grid-cols-3 gap-1.5 p-1">
+          <div className="grid grid-cols-4 gap-x-1.5 gap-y-1 px-1">
             {AMBIANCE_KEYS.map((key) => {
               const selected = key === preset;
               return (
@@ -119,16 +124,22 @@ export function PresetSelect({
                     onChange(selected ? null : key);
                     closeNow();
                   }}
-                  className={`group relative overflow-hidden rounded-xl border-2 text-left transition-colors duration-150 ease-out ${
-                    selected ? 'border-[#435CFE]' : 'border-transparent hover:border-[#D5DCFF]'
-                  }`}
+                  className="group relative flex flex-col text-left"
                 >
-                  <img
-                    src={PRESET_THUMB[key]}
-                    alt=""
-                    className="aspect-square w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
-                  />
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1.5 pb-1.5 pt-5 text-[11px] font-semibold leading-tight text-white">
+                  <span
+                    className={`block w-full overflow-hidden rounded-xl border-2 transition-colors duration-150 ease-out ${
+                      selected
+                        ? 'border-[#435CFE]'
+                        : 'border-[#ECECF2] group-hover:border-[#D5DCFF]'
+                    }`}
+                  >
+                    <img
+                      src={PRESET_THUMB[key]}
+                      alt=""
+                      className="aspect-square w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                    />
+                  </span>
+                  <span className="min-h-[24px] w-full pt-0.5 text-center text-[10px] font-semibold leading-[11px] text-[#3D3B49]">
                     {PRESETS[key].label[locale]}
                   </span>
                   {selected && (

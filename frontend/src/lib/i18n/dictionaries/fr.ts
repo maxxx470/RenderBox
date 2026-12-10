@@ -502,8 +502,7 @@ const fr = {
   'app.genHomeNoTierBody':
     'Choisissez une formule pour obtenir vos crédits (Nano Banana + ChatGPT).',
   'app.genHomeChooseTier': 'Voir les tarifs',
-  'app.genHomeCardPlaceholder':
-    'Importez une photo, un croquis ou l’export image de votre projet pour commencer',
+  'app.genHomeCardPlaceholder': 'Importez une photo, un croquis ou une vue 3D',
   'app.genHomeAddHint': 'Décrivez l’élément à ajouter, et joignez sa photo avec le trombone.',
   'app.genHomeCommentHint':
     'Cliquez sur l’image à l’endroit à modifier, puis écrivez votre commentaire.',

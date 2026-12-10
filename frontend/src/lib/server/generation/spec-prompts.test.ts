@@ -21,9 +21,9 @@ const MATERIALS = [
   { face: 'menuiseries', valeur: 'Aluminium noir' },
 ];
 
-describe('The fourteen dictated prompts', () => {
-  it('the menu’s fourteen ambiances each have a text in both languages', () => {
-    expect(AMBIANCE_KEYS).toHaveLength(14);
+describe('The nineteen prompts', () => {
+  it('the menu’s nineteen ambiances each have a text in both languages', () => {
+    expect(AMBIANCE_KEYS).toHaveLength(19);
     expect(Object.keys(AMBIANCE_PROMPTS).sort()).toEqual([...PRESET_KEYS].sort());
     for (const key of PRESET_KEYS) {
       for (const locale of LOCALES) {

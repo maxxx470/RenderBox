@@ -342,7 +342,9 @@ export function CommandBar({
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const priceOf = useRenderPrice();
   // Phone only: the settings tray. From 640px the settings are always inline.
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Open from the start since 2026-12-10 (owner): the ambiance was hidden
+  // behind the button. The button still folds it.
+  const [settingsOpen, setSettingsOpen] = useState(true);
 
   // The prompt grows with its text, up to four lines, then scrolls.
   useEffect(() => {
