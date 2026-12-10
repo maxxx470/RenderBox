@@ -14,12 +14,6 @@ import { RATIO_KEYS } from '@/lib/server/generation/ratios';
 import { RESOLUTIONS, RESOLUTION_KEYS } from '@/lib/server/generation/resolutions';
 import { ENHANCE_MODE_LABELS, ENHANCE_MODES } from '@/lib/server/generation/enhance';
 import { UPSCALE_COST } from '@/lib/provider-cost';
-import {
-  ANGLE_KEYS,
-  ANGLE_LABELS,
-  VIEW_KIND_LABELS,
-  VIEW_KINDS,
-} from '@/lib/server/generation/views';
 import { ENGINE_LABELS } from '@/lib/server/generation/engine-labels';
 import { MAX_ANNOTATIONS } from '@/lib/server/generation/annotations';
 
@@ -45,18 +39,13 @@ export function buildRenderBoxDoc(): string {
     (m) => `« ${ENHANCE_MODE_LABELS[m].label.fr} » (${ENHANCE_MODE_LABELS[m].hint.fr})`,
   ).join(' ; ');
 
-  const views = VIEW_KINDS.map(
-    (k) => `« ${VIEW_KIND_LABELS[k].label.fr} » (${VIEW_KIND_LABELS[k].hint.fr})`,
-  ).join(' ; ');
-  const angles = ANGLE_KEYS.map((a) => `« ${ANGLE_LABELS[a].fr} »`).join(', ');
-
   return `RenderPro transforme une photo ou un croquis de bâtiment en rendu architectural photoréaliste, avec l'IA.
 
 NAVIGATION
 - En haut de chaque page, la barre d'en-tête : le titre de la page à gauche (avec le logo sur téléphone) ; à droite la cloche des notifications (un point rouge signale du non-lu, « Tout marquer comme lu » dans le panneau), le sélecteur FR / EN et la pastille bleue des crédits restants (ouvre Abonnement). Sur téléphone, le titre est raccourci et le sélecteur FR / EN se trouve dans le menu « Plus » de la barre du bas.
-- Sur ordinateur, une barre latérale à gauche, en carte blanche : en haut le bouton qui replie la barre (une icône de panneau animée) puis le nom RenderPro ; « Général » (Accueil, Galerie, Générateur d’images, Améliorer — Enhance en anglais —, Vues, Vidéo) ; « Aide » (Info, Assistant) ; en bas « Profil » (Paramètres, Abonnement, Se déconnecter) puis votre compte (ouvre Paramètres). La page ouverte est surlignée en bleu pâle. Repliée, il ne reste que les icônes ; le même bouton la déplie. La barre et l'en-tête restent en place quand on change de page.
+- Sur ordinateur, une barre latérale à gauche, en carte blanche : en haut le bouton qui replie la barre (une icône de panneau animée) puis le nom RenderPro ; « Général » (Accueil, Galerie, Générateur d’images, Améliorer — Enhance en anglais —, Vidéo) ; « Aide » (Info, Assistant) ; en bas « Profil » (Paramètres, Abonnement, Se déconnecter) puis votre compte (ouvre Paramètres). La page ouverte est surlignée en bleu pâle. Repliée, il ne reste que les icônes ; le même bouton la déplie. La barre et l'en-tête restent en place quand on change de page.
 - Application installable (2026-10-20) : RenderPro peut s’installer comme une application, sur Android, iPhone, iPad, Windows, Mac, Linux et ChromeOS. Dans Paramètres, la carte « Installer l’application » propose un bouton quand le navigateur le permet (Chrome, Edge, Samsung Internet, Opera, Firefox sur Android) ; sur iPhone et iPad il faut ouvrir RenderPro dans Safari, toucher Partager puis « Sur l’écran d’accueil » ; sur Mac, dans Safari, Fichier puis « Ajouter au Dock ». L’application s’ouvre dans sa propre fenêtre avec son icône et, sans connexion, affiche une page « Vous êtes hors connexion » : elle ne fonctionne pas hors ligne, car les rendus ont besoin du serveur, et rien de privé (images, crédits) n’est gardé sur l’appareil.
-- Sur téléphone, une barre flottante en bas : Accueil, Générer, Améliorer, Galerie et « Plus » (Vues, Vidéo, Info, Paramètres, Abonnement, Assistant, la langue FR / EN, Se déconnecter). Les exemples d'images des pages Générateur et Améliorer défilent seuls, une image à la fois : on les fait glisser du doigt, et un toucher arrête le défilement. Sur la page Info, « Plein écran » ouvre un film en grand.
+- Sur téléphone, une barre flottante en bas : Accueil, Générer, Améliorer, Galerie et « Plus » (Vidéo, Info, Paramètres, Abonnement, Assistant, la langue FR / EN, Se déconnecter). Les exemples d'images des pages Générateur et Améliorer défilent seuls, une image à la fois : on les fait glisser du doigt, et un toucher arrête le défilement. Sur la page Info, « Plein écran » ouvre un film en grand.
 - Le bouton « Assistant » ouvre une messagerie avec l'équipe RenderPro (depuis le 17 octobre 2026) : vous écrivez votre question, l'équipe la lit et vous répond dans la même fenêtre, et une notification vous prévient de la réponse (le chiffre sur la cloche compte les notifications non lues ; il disparaît quand vous avez lu la réponse). Un échange est effacé 24 h après la réponse de l'équipe ; un message qui attend encore sa réponse reste. Ce ne sont pas des réponses automatiques. Le sélecteur FR / EN change la langue de l'interface. À la première visite, la langue suit le pays : français depuis un pays francophone, anglais ailleurs ; le choix fait avec FR / EN reste ensuite mémorisé.
 - « Se déconnecter » ferme la session et ramène sur la page d'accueil du site.
 
@@ -103,9 +92,6 @@ AJOUTER (ajout d'élément)
 
 ENHANCE (améliorer un rendu existant)
 - Page Améliorer (« Enhance » en anglais), même disposition que l'espace de travail : au centre le rendu (ou les exemples tant qu'il n'y en a pas), dessous une barre de commande simplifiée — le texte libre, le trombone pour joindre le rendu (même fait ailleurs), le ratio et la résolution, puis « Améliorer le rendu ». À droite, la colonne « À améliorer », trois boutons au choix : ${enhance}. « Agrandir en 4K » coûte ${UPSCALE_COST} crédits et ne prend ni texte, ni format, ni moteur ; les deux autres utilisent le moteur choisi, et la barre permet d’ajouter une précision. Aucune image de référence : seule l’image à améliorer est envoyée. Le cadrage et le bâtiment ne changent pas (sauf si l'on choisit un autre ratio que Auto). Le résultat se compare à l'original avec un curseur avant/après, et se télécharge.
-
-VUES (d’autres images du même projet)
-- Page « Vues » (dans la barre latérale sous Améliorer ; sur téléphone, dans le menu « Plus » ; ou le bouton « Autres vues » sous un rendu). On part d’un rendu joint avec le trombone ou d’une image récente, on choisit à droite, puis « Créer » : ${views}. « Changer d’angle » propose ${angles}, avec en option une photo ou un plan de ce côté : ce que l’image ne montre pas est imaginé par l’IA. Le Pack client crée cinq images d’un coup et « Tout télécharger » les donne dans un seul fichier ZIP. Les Calques séparent l’image en 3 à 6 morceaux, fond compris ; chaque morceau est payé comme une image. Tout est fait par ${m1.name.fr} et payé au prix d’une image de la taille choisie, par image créée ; ce qui n’est pas créé est remboursé. Le 8K n’existe ici que pour Gros plan et Changer d’angle.
 
 VIDÉO (animer un rendu)
 - Page « Vidéo » (dans la barre latérale sous Améliorer ; sur téléphone, dans le menu « Plus ») : on part toujours d'une image du compte — jamais d'un texte seul, RenderPro ne fait pas de texte vers vidéo. Au centre l'image à animer et, à droite, la vidéo produite ; dessous une barre de commande : le moteur vidéo, la durée, la taille, le format d'image, le son quand le moteur en produit, le trombone pour joindre l'image et la description de ce qui doit se passer. À droite, les réglages : le mouvement de caméra (travelling, orbite, survol, visite intérieure…), ce qui doit bouger dans la scène (feuillage, ciel, eau, personnes de passage…) et l'intensité, puis « Images récentes » pour prendre un rendu de la galerie en un clic. On peut aussi donner une image de fin : le moteur construit le chemin entre l'image de départ et elle. Le bâtiment, son cadrage et ses proportions ne changent pas : c'est la caméra et la scène qui bougent. Chaque moteur n'affiche que ce qu'il sait vraiment faire — un moteur sans réglage de son n'en montre pas, un moteur sans format d'image non plus.

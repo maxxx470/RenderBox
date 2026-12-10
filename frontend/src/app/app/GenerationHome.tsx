@@ -49,7 +49,6 @@ import {
   type ResolutionKey,
 } from '@/lib/server/generation/resolutions';
 import { AppFrame } from './AppFrame';
-import Link from 'next/link';
 import { useAppChrome } from './AppChrome';
 import { creditsChanged, useSyncedCredits } from './fresh-credits';
 import { useRenderPrice } from './use-render-price';
@@ -716,12 +715,6 @@ export function GenerationHome({
                           ? t('app.genIsReference')
                           : t('app.genUseAsReference')}
                       </button>
-                      <Link
-                        href={`/app/vues?projet=${result.projectId}&image=${result.nodeId}`}
-                        className="rounded-lg bg-[#F2F2F5] px-3 py-1.5 text-[12px] font-semibold text-[#3D3B49] transition-colors hover:bg-[#E9E9EE]"
-                      >
-                        {t('views.open')}
-                      </Link>
                       <a
                         href={fileUrl(result.nodeId)}
                         download={`renderpro-${result.nodeId}.jpg`}

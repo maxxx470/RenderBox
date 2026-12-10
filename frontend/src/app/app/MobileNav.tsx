@@ -35,7 +35,7 @@ export const PHONE_STICKY_BAR = 'max-[899px]:sticky max-[899px]:bottom-0 max-[89
 // a phone — it shipped on 2026-11-07 with a rail entry and nothing at all
 // below 900px, so the page existed and no phone could open it, while the
 // relance e-mails tell the reader to go to the « Vidéo » tab.
-const MORE_PAGES: RailPage[] = ['views', 'video', 'info', 'settings', 'pricing', 'admin'];
+const MORE_PAGES: RailPage[] = ['video', 'info', 'settings', 'pricing', 'admin'];
 
 export function MobileNav({
   current,
@@ -89,7 +89,6 @@ export function MobileNav({
     { page: 'images', href: '/app/images', label: t('app.railImages'), icon: 'projects' },
   ];
   const more: { page: RailPage; href: string; label: string; icon: RailIconName }[] = [
-    { page: 'views', href: '/app/vues', label: t('app.railViews'), icon: 'views' },
     { page: 'video', href: '/app/video', label: t('app.railVideo'), icon: 'video' },
     { page: 'info', href: '/app/info', label: t('app.railInfo'), icon: 'info' },
     { page: 'settings', href: '/parametres', label: t('parametres.title'), icon: 'settings' },

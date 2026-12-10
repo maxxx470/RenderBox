@@ -16,7 +16,6 @@ import { Delete, Download, Image as ImageIcon, ArrowRight, Chat } from 'react-ic
 import { api } from '@/lib/api';
 import { useToast } from '@/contexts/ToastContext';
 import { useLocale, useTranslations } from '@/lib/i18n/LocaleContext';
-import { isViewEditType, VIEW_IMAGE_LABELS } from '@/lib/server/generation/views';
 import { PRESETS, type PresetKey } from '@/lib/server/generation/presets';
 import { DashboardStats, type DashboardData } from './DashboardStats';
 import { DashboardVideoCard } from './DashboardVideoCard';
@@ -82,15 +81,13 @@ function ImageCard({
       ? t('images.typeUploaded')
       : image.type === 'enhance'
         ? t('enhance.tag')
-        : isViewEditType(image.editType)
-          ? VIEW_IMAGE_LABELS[image.editType][locale]
-          : image.editType === 'add_element'
-            ? t('edit.tabAdd')
-            : image.editType === 'annotate' || image.editType === 'targeted_retouch'
-              ? t('edit.tabRetouch')
-              : image.preset && image.preset in PRESETS
-                ? PRESETS[image.preset as PresetKey].label[locale]
-                : t('images.typeGenerated');
+        : image.editType === 'add_element'
+          ? t('edit.tabAdd')
+          : image.editType === 'annotate' || image.editType === 'targeted_retouch'
+            ? t('edit.tabRetouch')
+            : image.preset && image.preset in PRESETS
+              ? PRESETS[image.preset as PresetKey].label[locale]
+              : t('images.typeGenerated');
 
   const body = (
     <>

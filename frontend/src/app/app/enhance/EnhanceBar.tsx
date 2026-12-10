@@ -38,7 +38,7 @@ export function EnhanceBar({
   upscale = false,
 }: {
   engine: EngineName;
-  /** « Vues » uses the same bar with its own words, and no ratio. */
+  /** Optional words of its own, and no ratio, for a page that reuses this bar. */
   copy?: { placeholder: string; attach: string; submit: string };
   max8k?: boolean;
   instruction: string;
