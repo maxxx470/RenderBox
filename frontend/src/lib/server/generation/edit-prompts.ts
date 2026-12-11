@@ -9,7 +9,7 @@
 // protections whatever the source, and the light of a version never drifts
 // from the one before (audit R6, R7).
 //
-// Commenter always runs on ChatGPT (annotations.ts, ANNOTATE_ENGINE).
+// Commenter runs on either engine since 2026-12-11 (annotations.ts).
 import 'server-only';
 import type { EngineName } from './engines/types';
 import { regionOf, type Annotation } from './annotations';
@@ -192,6 +192,8 @@ export function buildAnnotationPrompt(input: {
     '- A new material follows the perspective of its surface, at its real scale, with its joints aligned to the edges.',
     '- Whatever is removed leaves the surface behind it complete, with no trace or shadow of it.',
     '- Whatever changes takes the existing light, with matching shadows, reflections, sharpness and grain.',
+    '- A colour given as a hex code (#RRGGBB) is matched exactly; a text is written with the exact words, spelling and font asked for, following the perspective of its surface.',
+    '- An element that is moved leaves its old place complete, and takes the light of its new place.',
   ];
   return formatPrompt(input.engine, {
     kind: 'edit',

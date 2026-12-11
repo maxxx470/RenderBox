@@ -1203,8 +1203,11 @@ describe('POST /api/projects/[projectId]/generate — the reference images (2026
     expect(engineInput().prompt).toBe(AMBIANCE_PROMPTS.jour_ext.en);
   });
 
-  it('refuses more than three', async () => {
-    const res = await POST(makeReq(validBody({ referenceNodeIds: ['a', 'b', 'c', 'd'] })), ctx());
+  it('refuses more than six', async () => {
+    const res = await POST(
+      makeReq(validBody({ referenceNodeIds: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] })),
+      ctx(),
+    );
     expect(res.status).toBe(400);
     expect(mockGenerate).not.toHaveBeenCalled();
   });

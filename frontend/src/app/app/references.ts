@@ -27,7 +27,9 @@
 import { useCallback, useState } from 'react';
 
 /** Owner's choice: enough for a building, its planting and its sky. */
-export const MAX_REFERENCES = 3;
+// Six since 2026-12-11: Nano Banana 3 reads up to 14 images in one call
+// (owner: « intègre tout ça »).
+export const MAX_REFERENCES = 6;
 
 export interface ReferenceImage {
   projectId: string;

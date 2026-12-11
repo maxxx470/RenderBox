@@ -51,6 +51,8 @@ import {
 import { AppFrame } from './AppFrame';
 import { useAppChrome } from './AppChrome';
 import { creditsChanged, useSyncedCredits } from './fresh-credits';
+import { zipFiles } from './zip';
+import { extractPrice, type ExtractKind } from '@/lib/server/generation/extract';
 import { useRenderPrice } from './use-render-price';
 import { MOBILE_NAV_PAD, PHONE_STICKY_BAR } from './MobileNav';
 import { SideColumn } from './SideColumn';
@@ -60,7 +62,6 @@ import { CommandBar, type AppMode, type PinnedImage } from './CommandBar';
 import { AnnotationLayer } from './AnnotationLayer';
 import { appendPins, writtenPins, type Pin } from './pins';
 import { useObjectUrl } from './use-object-url';
-import { ANNOTATE_ENGINE } from '@/lib/server/generation/annotations';
 import { fitForUpload, UPLOAD_FIT } from './fit-upload';
 import { RecentImages, recentImageLabel, useFreshRecent } from './RecentImages';
 import { SourceResultStage } from './SourceResultStage';
@@ -128,7 +129,7 @@ export function GenerationHome({
   const [ratio, setRatio] = useState<RatioKey>('auto');
   const [chosenSize, setResolution] = useState<ResolutionKey>(DEFAULT_RESOLUTION);
   // 8K is Nano Banana's: the other engine falls back to 4K.
-  const resolution = sizeFor(mode === 'retouch' ? ANNOTATE_ENGINE : engine, chosenSize);
+  const resolution = sizeFor(engine, chosenSize);
   const [prompt, setPrompt] = useState('');
   const [preset, setPreset] = useState<PresetKey | null>(null);
   // A template picked in the fan (owner, 2026-10-10): the server builds its
@@ -338,7 +339,7 @@ export function GenerationHome({
       const form = new FormData();
       // A reference is read for its materials, its planting and its sky, not
       // rendered from: the reference budget (1600 px, 500 kB) is plenty and
-      // keeps the request small, since up to three travel with one render.
+      // keeps the request small, since up to six travel with one render.
       form.append('file', await fitForUpload(file, UPLOAD_FIT.reference));
       const csrf = getCsrfTokenForUpload();
       const res = await fetch(`/api/projects/${projectId}/upload`, {
@@ -377,6 +378,52 @@ export function GenerationHome({
       const code = errorCodeOf(err);
       const message = t(isGenerationTimeout(err) ? 'app.generationTimeout' : fallback);
       toast(code ? `${message} (${code})` : message, 'error');
+    }
+  }
+
+  // « Fond transparent » / « Calques » (2026-12-11, Nano Banana 3): made from
+  // the render on the right, then handed straight to the browser — a PNG for
+  // the cut-out, one ZIP for the layers. They also land in the gallery.
+  const [extracting, setExtracting] = useState<ExtractKind | null>(null);
+  async function extract(kind: ExtractKind, from: { projectId: string; nodeId: string }) {
+    setExtracting(kind);
+    try {
+      const res = await api<{
+        nodes: { id: string; editType: string; mimeType: string }[];
+        creditsBalance: number | null;
+      }>(`/api/projects/${from.projectId}/extract`, {
+        method: 'POST',
+        timeoutMs: GENERATE_TIMEOUT_MS,
+        body: { sourceNodeId: from.nodeId, kind },
+      });
+      setRemaining(res.creditsBalance);
+      creditsChanged();
+      const files = await Promise.all(
+        res.nodes.map(async (n, i) => {
+          const r = await fetch(fileUrl(n.id));
+          if (!r.ok) throw new Error(`download ${r.status}`);
+          const ext = n.mimeType === 'image/png' ? 'png' : 'jpg';
+          const name =
+            kind === 'cutout'
+              ? `renderpro-${from.nodeId}-detoure.${ext}`
+              : i === 0
+                ? `1-fond.${ext}`
+                : `${i + 1}-calque-${i}.${ext}`;
+          return { name, data: new Uint8Array(await r.arrayBuffer()) };
+        }),
+      );
+      const blob =
+        kind === 'cutout' ? new Blob([files[0]!.data], { type: 'image/png' }) : zipFiles(files);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = kind === 'cutout' ? files[0]!.name : `renderpro-${from.nodeId}-calques.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      toast(t(kind === 'cutout' ? 'extract.cutoutDone' : 'extract.layersDone'), 'success');
+    } catch (err) {
+      errorToast(err, 'extract.failed');
+    } finally {
+      setExtracting(null);
     }
   }
 
@@ -442,7 +489,7 @@ export function GenerationHome({
   // first result appears beside its source.
   async function runEdit() {
     const editMode = mode;
-    const editEngine = editMode === 'retouch' ? ANNOTATE_ENGINE : engine;
+    const editEngine = engine;
     setCreating(true);
     try {
       const source = await ensureStored();
@@ -715,6 +762,25 @@ export function GenerationHome({
                           ? t('app.genIsReference')
                           : t('app.genUseAsReference')}
                       </button>
+                      {(['cutout', 'layers'] as const).map((kind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          onClick={() => void extract(kind, result)}
+                          disabled={creating || extracting !== null}
+                          title={t(
+                            kind === 'cutout' ? 'extract.cutoutHint' : 'extract.layersHint',
+                            {
+                              cost: extractPrice(kind),
+                            },
+                          )}
+                          className="rounded-lg bg-[#F2F2F5] px-3 py-1.5 text-[12px] font-semibold text-[#3D3B49] transition-colors hover:bg-[#E9E9EE] disabled:opacity-50"
+                        >
+                          {extracting === kind
+                            ? t('extract.working')
+                            : t(kind === 'cutout' ? 'extract.cutout' : 'extract.layers')}
+                        </button>
+                      ))}
                       <a
                         href={fileUrl(result.nodeId)}
                         download={`renderpro-${result.nodeId}.jpg`}
@@ -757,9 +823,8 @@ export function GenerationHome({
             // All three modes are open here: Commenter and Ajouter work
             // on the image pinned in the bar.
             editEnabled
-            engine={mode === 'retouch' ? ANNOTATE_ENGINE : engine}
+            engine={engine}
             onEngineChange={setEngine}
-            engineLocked={mode === 'retouch'}
             balance={remaining}
             versions={chrome?.versionsEnabled ? chrome.versions : undefined}
             onVersionChange={chrome?.versionsEnabled ? chrome.setVersion : undefined}
@@ -804,11 +869,7 @@ export function GenerationHome({
               if (!sourceSrc || sendDisabled) return;
               // No plan, or not enough credits for this render: the plans
               // open over the page, before anything is uploaded.
-              const cost = priceOf(
-                mode === 'retouch' ? ANNOTATE_ENGINE : engine,
-                resolution,
-                mode === 'generate' ? 1 : variantCount,
-              );
+              const cost = priceOf(engine, resolution, mode === 'generate' ? 1 : variantCount);
               if (!tier && !remaining) return chrome?.openPlans('noTier');
               if (remaining !== null && remaining < cost)
                 return chrome?.openPlans('noCredits', { cost, balance: remaining });

@@ -30,8 +30,8 @@ const TOPICS: { keys: string[]; fr: string; en: string }[] = [
       'edit',
       'pin ',
     ],
-    fr: `Pour modifier une partie d'un rendu : ouvrez le projet, choisissez le mode « Commenter », cliquez sur le rendu à l'endroit à changer et écrivez le changement dans la bulle (Entrée pour valider). Jusqu'à ${MAX_ANNOTATIONS} commentaires, puis « Appliquer ». Ce mode utilise toujours ChatGPT, et le résultat devient une nouvelle branche de l'arbre : l'original reste disponible.`,
-    en: `To change part of a render: open the project, pick the "Comment" mode, click the render where it should change and type the change in the bubble (Enter to save). Up to ${MAX_ANNOTATIONS} comments, then "Apply". This mode always uses ChatGPT, and the result becomes a new branch of the tree: the original stays available.`,
+    fr: `Pour modifier une partie d'un rendu : ouvrez le projet, choisissez le mode « Commenter », cliquez sur le rendu à l'endroit à changer et écrivez le changement dans la bulle (Entrée pour valider). Jusqu'à ${MAX_ANNOTATIONS} commentaires, puis « Appliquer ». Il marche avec Nano Banana comme avec ChatGPT, et le résultat devient une nouvelle branche de l'arbre : l'original reste disponible.`,
+    en: `To change part of a render: open the project, pick the "Comment" mode, click the render where it should change and type the change in the bubble (Enter to save). Up to ${MAX_ANNOTATIONS} comments, then "Apply". It works with Nano Banana as with ChatGPT, and the result becomes a new branch of the tree: the original stays available.`,
   },
   {
     keys: [

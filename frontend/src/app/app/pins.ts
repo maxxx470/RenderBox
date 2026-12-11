@@ -35,6 +35,19 @@ export const QUICK_TEXTS: Record<PinMode, readonly QuickText[]> = {
       label: { fr: 'Couleur', en: 'Colour' },
       text: { fr: 'Changer la couleur en ', en: 'Change the colour to ' },
     },
+    // 2026-12-11 — Nano Banana 3 (owner: « intègre tout ça »): move an object,
+    // write or restyle a text by naming its font.
+    {
+      label: { fr: 'Déplacer', en: 'Move' },
+      text: { fr: 'Déplacer cet élément vers ', en: 'Move this element to ' },
+    },
+    {
+      label: { fr: 'Texte', en: 'Text' },
+      text: {
+        fr: 'Écrire le texte « » en police ',
+        en: 'Write the text "" in the font ',
+      },
+    },
   ],
   add: [
     {

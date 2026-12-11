@@ -8,7 +8,6 @@ import {
 } from './edit-prompts';
 import { GEOMETRY_LOCK, PROJECT_MATERIALS_HEADER } from './render-profiles';
 import { ENGINE_NAMES } from './engines/types';
-import { ANNOTATE_ENGINE } from './annotations';
 
 const MATERIALS = [{ face: 'toiture', valeur: 'Tuile' }];
 
@@ -94,7 +93,7 @@ describe('Commenter', () => {
 
   it('runs on ChatGPT: sections, lock first, final check', () => {
     const p = buildAnnotationPrompt({
-      engine: ANNOTATE_ENGINE,
+      engine: 'gpt_image',
       annotations,
       withMarkedImage: true,
     });
@@ -140,11 +139,20 @@ describe('Commenter', () => {
   it('frozen', async () => {
     await expect(
       buildAnnotationPrompt({
-        engine: ANNOTATE_ENGINE,
+        engine: 'gpt_image',
         annotations,
         instruction: 'plus chaud',
         withMarkedImage: true,
       }),
     ).toMatchFileSnapshot('./__prompts__/commenter-pixel.txt');
+    // Nano Banana 3 runs Commenter too since 2026-12-11.
+    await expect(
+      buildAnnotationPrompt({
+        engine: 'nanobanana',
+        annotations,
+        instruction: 'plus chaud',
+        withMarkedImage: true,
+      }),
+    ).toMatchFileSnapshot('./__prompts__/commenter-visio.txt');
   });
 });

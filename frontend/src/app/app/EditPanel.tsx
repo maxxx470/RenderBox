@@ -102,7 +102,6 @@ export function EditPanel({
         )}
         <p className="mt-3 text-[11px] leading-relaxed text-[#6B6878]">
           {t(mode === 'add' ? 'annotate.maxAdd' : 'annotate.max', { n: MAX_ANNOTATIONS })}
-          {mode === 'retouch' && ` ${t('annotate.engineNote')}`}
         </p>
       </div>
 

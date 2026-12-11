@@ -198,6 +198,25 @@ export function AnnotationLayer({
             {q.label[locale]}
           </button>
         ))}
+        {mode === 'retouch' && (
+          // 2026-12-11 — Nano Banana 3 matches a colour given as a hex code:
+          // the picker writes that exact code into the comment.
+          <label
+            title={t('annotate.exactColor')}
+            className="flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#EEF1FF] px-2 py-1 text-[11.5px] font-semibold text-[#1E36D6] hover:bg-[#DFE5FF]"
+          >
+            <input
+              type="color"
+              defaultValue="#C8A27A"
+              onChange={(e) => {
+                const hex = e.target.value.toUpperCase();
+                write(t('annotate.exactColorText', { hex }));
+              }}
+              className="h-3.5 w-3.5 cursor-pointer rounded border-0 bg-transparent p-0"
+            />
+            {t('annotate.exactColor')}
+          </label>
+        )}
       </div>
       <textarea
         ref={textRef}

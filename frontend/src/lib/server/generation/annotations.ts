@@ -12,9 +12,9 @@
 // « Ajouter » uses the same points since 2026-12-10: each one says what to add
 // there.
 //
-// Annotate always runs on gpt-image (ChatGPT): it is the engine whose
-// image-edit follows localized, multi-instruction requests reliably. The route
-// enforces that server-side whatever engine the client sends.
+// Annotate ran on ChatGPT alone until 2026-12-11; since Nano Banana 3 edits
+// one object and keeps the rest (owner: « intègre tout ça »), it runs on the
+// engine the user picks, like every other action.
 //
 // No `server-only` tag: the client imports the limits and the schema shape.
 import { z } from 'zod';
@@ -23,9 +23,6 @@ export const MAX_ANNOTATIONS = 8;
 export const MAX_COMMENT_LENGTH = 500;
 /** Photos joined to points in one pass (500 kB each, 4.5 MB per request). */
 export const MAX_ANNOTATION_PHOTOS = 4;
-
-/** The engine every annotate edit runs on. */
-export const ANNOTATE_ENGINE = 'gpt_image' as const;
 
 export const AnnotationSchema = z.object({
   x: z.number().min(0).max(100),

@@ -12,5 +12,7 @@ Image 2 is the same picture with numbered markers drawn on it: each number shows
 - A new material follows the perspective of its surface, at its real scale, with its joints aligned to the edges.
 - Whatever is removed leaves the surface behind it complete, with no trace or shadow of it.
 - Whatever changes takes the existing light, with matching shadows, reflections, sharpness and grain.
+- A colour given as a hex code (#RRGGBB) is matched exactly; a text is written with the exact words, spelling and font asked for, following the perspective of its surface.
+- An element that is moved leaves its old place complete, and takes the light of its new place.
 4. FINAL CHECK
 Before answering, verify: every numbered change is applied at its marker; geometry, openings, materials, objects, light and framing are unchanged everywhere else; no marker drawn in the result.

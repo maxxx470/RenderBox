@@ -39,6 +39,19 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'nano-banana-3-tools',
+    date: '2026-12-11',
+    kind: 'shipped',
+    title: {
+      fr: 'Nano Banana 3 : Commenter, fond transparent, calques',
+      en: 'Nano Banana 3: Comment, transparent background, layers',
+    },
+    body: {
+      fr: 'Commenter marche maintenant avec Nano Banana : pointez un endroit, et seul ce qui est pointé change. La bulle propose aussi une couleur exacte (nuancier), Déplacer et Texte (écrire un texte en nommant sa police). Sous un rendu terminé, « Fond transparent » télécharge le bâtiment seul en PNG, et « Calques » l’image séparée en 4 calques dans un ZIP. Et vous pouvez épingler jusqu’à six images de référence.',
+      en: 'Comment now works with Nano Banana: point at a spot, and only what you point at changes. The bubble also offers an exact colour (colour picker), Move and Text (write a text by naming its font). Under a finished render, “Transparent background” downloads the building alone as a PNG, and “Layers” the image split into 4 layers in a ZIP. And you can pin up to six reference images.',
+    },
+  },
+  {
     id: '8k',
     date: '2026-12-10',
     kind: 'shipped',

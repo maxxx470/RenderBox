@@ -38,7 +38,6 @@ import type { ContextMaterial } from './ContextChip';
 import { AnnotationLayer } from './AnnotationLayer';
 import { appendPins, writtenPins, type Pin } from './pins';
 import { useObjectUrl } from './use-object-url';
-import { ANNOTATE_ENGINE } from '@/lib/server/generation/annotations';
 import { CommandBar, type AppMode, type PinnedImage } from './CommandBar';
 import {
   creditErrorKey,
@@ -410,7 +409,7 @@ export function AppShell({
       form.append('editType', EDIT_TYPE[mode]);
       form.append('instruction', prompt.trim());
       form.append('variantCount', String(variantCount));
-      const editEngine = mode === 'retouch' ? ANNOTATE_ENGINE : engine;
+      const editEngine = engine;
       form.append('engine', editEngine);
       if (chrome?.versionsEnabled) form.append('version', chrome.versions[editEngine]);
       form.append('ratio', ratio);
@@ -469,11 +468,7 @@ export function AppShell({
   function handleSubmit() {
     // No plan, or not enough credits for this render: the plans open over
     // the page (owner, 2026-10-15) instead of a refused request.
-    const cost = priceOf(
-      mode === 'retouch' ? ANNOTATE_ENGINE : engine,
-      resolution,
-      mode === 'generate' ? 1 : variantCount,
-    );
+    const cost = priceOf(engine, resolution, mode === 'generate' ? 1 : variantCount);
     if (!tier && !remaining) return chrome?.openPlans('noTier');
     if (remaining !== null && remaining < cost)
       return chrome?.openPlans('noCredits', { cost, balance: remaining });
@@ -887,9 +882,8 @@ export function AppShell({
           }
           generating={generating || submittingEdit}
           // "Commenter" always runs on ChatGPT — the chip says so and is locked.
-          engine={mode === 'retouch' ? ANNOTATE_ENGINE : engine}
+          engine={engine}
           onEngineChange={handleEngineChange}
-          engineLocked={mode === 'retouch'}
           // Generate: a new photo. Ajouter: the element's reference. Commenter
           // comments on the image itself — nothing to attach.
           onAttach={mode === 'generate' ? handleFile : mode === 'add' ? setReferenceFile : null}

@@ -501,16 +501,16 @@ describe('POST /api/projects/[projectId]/edit — annotate (point-and-comment)',
     annotations,
   };
 
-  it('runs on gpt_image even when the client asks for nanobanana, with no instruction needed', async () => {
+  it('runs on the engine the client picks (Nano Banana since 2026-12-11), with no instruction needed', async () => {
     const res = await POST(annotateReq(fields), ctx());
     expect(res.status).toBe(201);
-    expect(mockGenerate.mock.calls[0]?.[0]).toBe('gpt_image');
-    expect(mockIsEngineConfigured).toHaveBeenCalledWith('gpt_image');
+    expect(mockGenerate.mock.calls[0]?.[0]).toBe('nanobanana');
+    expect(mockIsEngineConfigured).toHaveBeenCalledWith('nanobanana');
     const input = mockGenerate.mock.calls[0]?.[1] as { prompt: string };
     expect(input.prompt).toContain('- Marker 1, at 20% from the left, 40% from the top');
     expect(input.prompt).toContain('Sol en pierre claire');
     expect(prismaMock.renderNode.create.mock.calls[0]?.[0]?.data).toMatchObject({
-      engine: 'gpt_image',
+      engine: 'nanobanana',
       editType: 'annotate',
     });
   });
@@ -772,7 +772,7 @@ describe('POST /api/projects/[projectId]/edit — what reaches the engine', () =
       sourceNodeId: SOURCE_NODE_ID,
       editType: 'annotate',
       variantCount: '1',
-      engine: 'nanobanana',
+      engine: 'gpt_image',
       annotations: ANNOTATIONS,
       ...overrides,
     });

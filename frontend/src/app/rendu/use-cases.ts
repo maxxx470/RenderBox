@@ -171,8 +171,8 @@ export const USE_CASES: readonly UseCase[] = [
           en: 'Naming the materials the sketch cannot show',
         },
         body: {
-          fr: 'Un dessin au trait ne dit pas si la façade est en bois, en béton brut ou en enduit. Deux manières de le préciser : écrire votre demande dans la barre de commande, ou ajouter jusqu’à trois images de référence — des photographies dont le moteur reprend les matériaux, la végétation et le ciel, jamais la géométrie. Une référence reste épinglée d’un rendu au suivant, ce qui tient une série de croquis dans la même matière.',
-          en: 'A line drawing does not say whether the façade is timber, fair-faced concrete or render. Two ways to settle it: write your request in the command bar, or add up to three reference images — photographs whose materials, planting and sky the engine takes, never their geometry. A reference stays pinned from one render to the next, which keeps a series of sketches in the same material.',
+          fr: 'Un dessin au trait ne dit pas si la façade est en bois, en béton brut ou en enduit. Deux manières de le préciser : écrire votre demande dans la barre de commande, ou ajouter jusqu’à six images de référence — des photographies dont le moteur reprend les matériaux, la végétation et le ciel, jamais la géométrie. Une référence reste épinglée d’un rendu au suivant, ce qui tient une série de croquis dans la même matière.',
+          en: 'A line drawing does not say whether the façade is timber, fair-faced concrete or render. Two ways to settle it: write your request in the command bar, or add up to six reference images — photographs whose materials, planting and sky the engine takes, never their geometry. A reference stays pinned from one render to the next, which keeps a series of sketches in the same material.',
         },
       },
     ],
@@ -664,8 +664,8 @@ export const USE_CASES: readonly UseCase[] = [
           en: 'A reference for the exact material',
         },
         body: {
-          fr: 'Quand le client a déjà choisi un parquet, un carrelage ou un tissu, décrire ne suffit pas. Ajoutez la photographie du matériau comme image de référence : le moteur en reprend la matière, pas la géométrie. Jusqu’à trois références, qui restent épinglées tant que vous ne les retirez pas.',
-          en: 'When the client has already chosen a floor, a tile or a fabric, describing it is not enough. Add the photograph of the material as a reference image: the engine takes its material, not its geometry. Up to three references, which stay pinned until you remove them.',
+          fr: 'Quand le client a déjà choisi un parquet, un carrelage ou un tissu, décrire ne suffit pas. Ajoutez la photographie du matériau comme image de référence : le moteur en reprend la matière, pas la géométrie. Jusqu’à six références, qui restent épinglées tant que vous ne les retirez pas.',
+          en: 'When the client has already chosen a floor, a tile or a fabric, describing it is not enough. Add the photograph of the material as a reference image: the engine takes its material, not its geometry. Up to six references, which stay pinned until you remove them.',
         },
       },
     ],

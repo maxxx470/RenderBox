@@ -59,11 +59,7 @@ import {
 } from '@/lib/server/generation/edit-prompts';
 import { log } from '@/lib/server/observability/log';
 import { isPresetKey } from '@/lib/server/generation/presets';
-import {
-  ANNOTATE_ENGINE,
-  AnnotationsSchema,
-  MAX_ANNOTATION_PHOTOS,
-} from '@/lib/server/generation/annotations';
+import { AnnotationsSchema, MAX_ANNOTATION_PHOTOS } from '@/lib/server/generation/annotations';
 import { drawMarkedImage } from '@/lib/server/generation/marked-image';
 import { RATIO_KEYS } from '@/lib/server/generation/ratios';
 import { RESOLUTION_KEYS } from '@/lib/server/generation/resolutions';
@@ -194,7 +190,7 @@ export async function POST(
     } = parsed.data;
     // Annotate is a gpt-image feature: the client's engine choice does not
     // apply to it (see generation/annotations.ts).
-    const engine = editType === 'annotate' ? ANNOTATE_ENGINE : parsed.data.engine;
+    const engine = parsed.data.engine;
     const version = resolveEngineVersion(engine, parsed.data.version);
 
     // Ajouter's photo is optional since 2026-12-10 (« ajoute un palmier »

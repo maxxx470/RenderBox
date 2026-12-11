@@ -3,7 +3,7 @@
 // « Images de référence », at the top of the generator's right column, where
 // the materials sheet used to be (2026-10-25, owner).
 //
-// It shows what the engine will be shown besides the sketch: up to three of
+// It shows what the engine will be shown besides the sketch: up to six of
 // the account's own images, each a thumbnail with a cross to take it off.
 // Two ways in — « Utiliser comme référence » under a finished render, and the
 // button here, which takes a picture from the computer.

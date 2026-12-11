@@ -12,7 +12,7 @@
 //   1. the composer, a lighter panel: pinned images as thumbnails (never a
 //      filename), the prompt in large type (Enter sends), then the paperclip,
 //      a hint, and both engines in their colours (Nano Banana red, ChatGPT
-//      yellow — "Commenter" exists on ChatGPT only, so it locks Nano Banana);
+//      yellow — every action runs on either, Commenter included since 2026-12-11);
 //   2. beside it, a big square send button with the action's verb;
 //   3. under it, the actions as chips with a coloured tile (Générer,
 //      Commenter, Ajouter), then the settings (ambiance, ratio, size,
@@ -377,7 +377,7 @@ export function CommandBar({
             aria-checked={selected}
             disabled={inputDisabled || locked}
             onClick={() => onEngineChange(e)}
-            title={locked ? t('annotate.engineLocked') : ENGINE_LABELS[e].description[locale]}
+            title={ENGINE_LABELS[e].description[locale]}
             className={`${ENGINE_TAB} ${
               selected
                 ? `${ENGINE_COLORS[e].chip} shadow-[0_4px_10px_-6px_rgba(23,22,31,0.45)]`
@@ -669,24 +669,7 @@ export function CommandBar({
               className="flex max-w-full items-center gap-1.5 overflow-x-auto [scrollbar-width:none]"
             >
               {MODES.map((m) =>
-                modeTab(
-                  m.key,
-                  m.glyph,
-                  m.key === 'retouch' ? (
-                    <>
-                      {t(m.labelKey)}
-                      {/* Commenter exists on ChatGPT only: its colour, on the chip. */}
-                      <span
-                        aria-hidden
-                        title={t('annotate.engineNote')}
-                        className={`h-1.5 w-1.5 rounded-full ${ENGINE_COLORS.gpt_image.dot}`}
-                      />
-                    </>
-                  ) : (
-                    t(m.labelKey)
-                  ),
-                  m.key === 'generate' || editEnabled,
-                ),
+                modeTab(m.key, m.glyph, t(m.labelKey), m.key === 'generate' || editEnabled),
               )}
             </div>
             <span aria-hidden className="mx-1 hidden h-5 w-px bg-[#ECECF2] min-[640px]:block" />

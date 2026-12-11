@@ -22,7 +22,7 @@ import { createLogger } from '@/lib/server/logger';
 const logger = createLogger();
 
 /** Owner's choice: enough for a building, its planting and its sky. */
-export const MAX_REFERENCE_IMAGES = 3;
+export const MAX_REFERENCE_IMAGES = 6;
 
 /** A reference image's bytes, ready for the engines' `referenceImages`. */
 export interface LoadedReferenceImage {
