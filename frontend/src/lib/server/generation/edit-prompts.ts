@@ -74,7 +74,11 @@ function markerLines(
   const firstPhoto = 2 + (images.marked ? 1 : 0) + (images.reference ? 1 : 0);
   return annotations.map((a, i) => {
     const photo = a.photo === undefined ? '' : ` (${photoUse} image ${firstPhoto + a.photo})`;
-    return `- Marker ${i + 1}, at ${Math.round(a.x)}% from the left, ${Math.round(a.y)}% from the top (${regionOf(a.x, a.y)}): ${toPromptLine(a.comment)}${photo}`;
+    const o = a.object;
+    const target = o
+      ? ` on the ${toPromptLine(o.label)} only (the object inside the box from ${Math.round(o.x)}% to ${Math.round(o.x + o.width)}% from the left and ${Math.round(o.y)}% to ${Math.round(o.y + o.height)}% from the top; leave everything outside it unchanged)`
+      : '';
+    return `- Marker ${i + 1}, at ${Math.round(a.x)}% from the left, ${Math.round(a.y)}% from the top (${regionOf(a.x, a.y)})${target}: ${toPromptLine(a.comment)}${photo}`;
   });
 }
 

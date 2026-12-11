@@ -10,6 +10,17 @@ export interface Pin {
   comment: string;
   /** A photo of the material or the object, for this point only. */
   photo?: File | undefined;
+  /** The object picked by hovering it (Nano Banana 3 selection, 2026-12-11). */
+  object?: PickedObject | undefined;
+}
+
+/** An object found on the image: its name and its box in % of the image. */
+export interface PickedObject {
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export type PinMode = 'retouch' | 'add';
@@ -133,7 +144,12 @@ export async function appendPins(form: FormData, pins: readonly Pin[]): Promise<
   if (written.length === 0) return;
   const photos: File[] = [];
   const annotations = written.map((p) => {
-    const point = { x: p.x, y: p.y, comment: p.comment.trim() };
+    const point = {
+      x: p.x,
+      y: p.y,
+      comment: p.comment.trim(),
+      ...(p.object ? { object: p.object } : {}),
+    };
     if (!p.photo || photos.length >= MAX_ANNOTATION_PHOTOS) return point;
     photos.push(p.photo);
     return { ...point, photo: photos.length - 1 };

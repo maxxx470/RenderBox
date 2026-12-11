@@ -35,6 +35,17 @@ export const AnnotationSchema = z.object({
     .min(0)
     .max(MAX_ANNOTATION_PHOTOS - 1)
     .optional(),
+  /** The object picked by hovering (2026-12-11, Nano Banana 3 selection):
+   *  its name and its box in % of the image. The comment applies to it. */
+  object: z
+    .object({
+      label: z.string().trim().min(1).max(60),
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+      width: z.number().min(0).max(100),
+      height: z.number().min(0).max(100),
+    })
+    .optional(),
 });
 
 export const AnnotationsSchema = z.array(AnnotationSchema).min(1).max(MAX_ANNOTATIONS);

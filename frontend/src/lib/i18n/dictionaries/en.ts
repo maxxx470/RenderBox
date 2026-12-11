@@ -511,6 +511,7 @@ const en: Record<keyof typeof fr, string> = {
   'app.tierPro': 'Pro',
 
   'annotate.placeholder': 'E.g. timber-clad facade',
+  'annotate.objectPicked': 'Object: {label}',
   'annotate.save': 'OK',
   'annotate.remove': 'Delete this point',
   'annotate.listTitle': 'Comments',

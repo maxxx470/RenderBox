@@ -711,6 +711,7 @@ export function GenerationHome({
                       pins={pins}
                       onChange={setPins}
                       disabled={creating}
+                      nodeId={stored?.nodeId}
                     />
                   )}
                   {creating && (

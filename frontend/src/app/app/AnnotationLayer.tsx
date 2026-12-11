@@ -24,7 +24,8 @@ import {
 } from '@/lib/server/generation/annotations';
 import { Glyph } from './RailIcon';
 import { ACCEPTED_UPLOAD_TYPES } from './upload-types';
-import { photoCount, QUICK_TEXTS, type Pin, type PinMode } from './pins';
+import { photoCount, QUICK_TEXTS, type PickedObject, type Pin, type PinMode } from './pins';
+import { api } from '@/lib/api';
 import { useObjectUrl } from './use-object-url';
 
 interface Box {
@@ -70,6 +71,38 @@ const PIN_COLOR: Record<PinMode, { on: string; off: string }> = {
   retouch: { on: 'bg-[#B91C1C]', off: 'bg-[#DC2626]' },
   add: { on: 'bg-[#1E36D6]', off: 'bg-[#2948FC]' },
 };
+/**
+ * The objects of the image, asked once per image (Commenter only): hovering
+ * one frames it with its name, a click picks it (2026-12-11, after Flow's
+ * Nano Banana 3 editor). Nothing is shown while they load or if the
+ * detection fails — the layer then works by plain points, as before.
+ */
+function useObjects(nodeId: string | null | undefined, on: boolean): PickedObject[] {
+  const [objects, setObjects] = useState<PickedObject[]>([]);
+  useEffect(() => {
+    setObjects([]);
+    if (!on || !nodeId) return;
+    let alive = true;
+    api<{ objects: PickedObject[] }>(`/api/render-nodes/${nodeId}/objects`, { timeoutMs: 60_000 })
+      .then((r) => alive && setObjects(r.objects ?? []))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [nodeId, on]);
+  return objects;
+}
+
+/** The smallest object under a point: a window wins over the facade. */
+function objectAt(objects: readonly PickedObject[], x: number, y: number): PickedObject | null {
+  let best: PickedObject | null = null;
+  for (const o of objects) {
+    if (x < o.x || x > o.x + o.width || y < o.y || y > o.y + o.height) continue;
+    if (!best || o.width * o.height < best.width * best.height) best = o;
+  }
+  return best;
+}
+
 const PIN =
   'flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white font-[family-name:var(--font-mono)] text-[12px] font-semibold text-white shadow-[0_6px_16px_-4px_rgba(23,22,31,0.55)]';
 
@@ -79,15 +112,20 @@ export function AnnotationLayer({
   pins,
   onChange,
   disabled,
+  nodeId,
 }: {
   mode: PinMode;
   imgRef: RefObject<HTMLImageElement | null>;
   pins: Pin[];
   onChange: (pins: Pin[]) => void;
   disabled: boolean;
+  /** The stored image under the layer: its objects can be picked. */
+  nodeId?: string | null | undefined;
 }) {
   const { t, locale } = useLocale();
   const box = useImageBox(imgRef);
+  const objects = useObjects(nodeId, mode === 'retouch');
+  const [hover, setHover] = useState<PickedObject | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -132,6 +170,21 @@ export function AnnotationLayer({
     setActiveId(null);
   }
 
+  function pointOf(e: React.MouseEvent<HTMLDivElement>): { x: number; y: number } {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return {
+      x: Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)),
+      y: Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100)),
+    };
+  }
+
+  function handleMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (disabled || active || objects.length === 0) return;
+    const { x, y } = pointOf(e);
+    const o = objectAt(objects, x, y);
+    if (o !== hover) setHover(o);
+  }
+
   function handleClick(e: React.MouseEvent<HTMLDivElement>) {
     if (disabled || !box) return;
     if (active) {
@@ -139,10 +192,19 @@ export function AnnotationLayer({
       return;
     }
     if (pins.length >= MAX_ANNOTATIONS) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
-    const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
-    const pin: Pin = { id: `${Date.now()}-${pins.length}`, x, y, comment: '' };
+    const { x, y } = pointOf(e);
+    const object = objectAt(objects, x, y);
+    // A picked object puts its point on its own centre.
+    const pin: Pin = object
+      ? {
+          id: `${Date.now()}-${pins.length}`,
+          x: object.x + object.width / 2,
+          y: object.y + object.height / 2,
+          comment: '',
+          object,
+        }
+      : { id: `${Date.now()}-${pins.length}`, x, y, comment: '' };
+    setHover(null);
     onChange([...pins, pin]);
     setDraft('');
     before.current = '';
@@ -184,6 +246,11 @@ export function AnnotationLayer({
       }`}
       style={sheet ? undefined : { width: bubbleW, left: bubbleLeft, ...bubbleV }}
     >
+      {active.object && (
+        <p className="mb-1.5 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8A8896]">
+          {t('annotate.objectPicked', { label: active.object.label })}
+        </p>
+      )}
       <div className="mb-2 flex flex-wrap gap-1">
         {QUICK_TEXTS[mode].map((q) => (
           <button
@@ -297,9 +364,42 @@ export function AnnotationLayer({
   return (
     <div
       onClick={handleClick}
-      className={`absolute ${disabled ? '' : 'cursor-crosshair'}`}
+      onMouseMove={handleMove}
+      onMouseLeave={() => setHover(null)}
+      className={`absolute ${disabled ? '' : hover ? 'cursor-pointer' : 'cursor-crosshair'}`}
       style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
     >
+      {/* The object under the pointer, framed and named, as in Flow. */}
+      {hover && !active && (
+        <div
+          className="pointer-events-none absolute rounded-xl border-2 border-white/90 bg-white/15 shadow-[0_0_0_1px_rgba(41,72,252,0.55),0_10px_30px_-10px_rgba(23,22,31,0.5)] backdrop-brightness-110"
+          style={{
+            left: `${hover.x}%`,
+            top: `${hover.y}%`,
+            width: `${hover.width}%`,
+            height: `${hover.height}%`,
+          }}
+        >
+          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#17161F]/80 px-2 py-1 text-[12px] font-semibold text-white">
+            {hover.label}
+          </span>
+        </div>
+      )}
+      {/* Each picked object keeps a thin frame. */}
+      {pins.map((p) =>
+        p.object ? (
+          <div
+            key={`box-${p.id}`}
+            className={`pointer-events-none absolute rounded-lg border-2 border-dashed ${p.id === activeId ? 'border-white' : 'border-white/70'}`}
+            style={{
+              left: `${p.object.x}%`,
+              top: `${p.object.y}%`,
+              width: `${p.object.width}%`,
+              height: `${p.object.height}%`,
+            }}
+          />
+        ) : null,
+      )}
       {pins.map((p, i) => (
         <button
           key={p.id}

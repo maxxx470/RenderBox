@@ -530,6 +530,7 @@ const fr = {
   'app.tierPro': 'Pro',
 
   'annotate.placeholder': 'Ex. : façade en bardage bois',
+  'annotate.objectPicked': 'Objet : {label}',
   'annotate.save': 'OK',
   'annotate.remove': 'Effacer ce point',
   'annotate.listTitle': 'Commentaires',

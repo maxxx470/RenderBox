@@ -714,6 +714,7 @@ export function AppShell({
                         pins={pins}
                         onChange={setPins}
                         disabled={submittingEdit}
+                        nodeId={selectedId}
                       />
                     )}
 
