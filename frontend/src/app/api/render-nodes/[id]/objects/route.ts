@@ -7,7 +7,7 @@
 // 60 detections an hour per account, and one image is detected once per
 // language and kept in memory while the instance lives.
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 import { NextResponse, type NextRequest } from 'next/server';
 import sharp from 'sharp';

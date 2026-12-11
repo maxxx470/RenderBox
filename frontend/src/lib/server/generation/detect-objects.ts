@@ -23,7 +23,9 @@ export const DETECT_MODEL_URLS = [
   'https://api.kie.ai/gemini-3.1-pro/v1/chat/completions',
 ];
 export const MAX_OBJECTS = 24;
-const TIMEOUT_MS = 45_000;
+const TIMEOUT_MS = 80_000;
+/** One model gets this long before the next one is tried. */
+const MODEL_TIMEOUT_MS = 25_000;
 
 export interface DetectedObject {
   label: string;
@@ -116,6 +118,7 @@ export async function detectObjects(
   const url = await uploadToKie(key, image.buffer, image.mimeType, signal);
   const payload = JSON.stringify({
     stream: false,
+    reasoning_effort: 'low',
     messages: [
       {
         role: 'user',
@@ -135,7 +138,7 @@ export async function detectObjects(
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: payload,
-        signal,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(MODEL_TIMEOUT_MS)]),
       });
     } catch (err) {
       last = new DetectError(`detect: ${String(err)}`, null);

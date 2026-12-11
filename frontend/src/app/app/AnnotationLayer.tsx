@@ -83,7 +83,7 @@ function useObjects(nodeId: string | null | undefined, on: boolean): PickedObjec
     setObjects([]);
     if (!on || !nodeId) return;
     let alive = true;
-    api<{ objects: PickedObject[] }>(`/api/render-nodes/${nodeId}/objects`, { timeoutMs: 60_000 })
+    api<{ objects: PickedObject[] }>(`/api/render-nodes/${nodeId}/objects`, { timeoutMs: 95_000 })
       .then((r) => alive && setObjects(r.objects ?? []))
       .catch(() => undefined);
     return () => {
