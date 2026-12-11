@@ -13,8 +13,15 @@ import 'server-only';
 import { z } from 'zod';
 import { uploadToKie } from './engines/kie';
 
-export const DETECT_MODEL_URL =
-  process.env.KIE_VISION_URL ?? 'https://api.kie.ai/gemini-3-8-flash-openai/v1/chat/completions';
+/** Tried in order: Kie pauses a channel now and then (2026-12-11: 3.8
+ *  Flash answered 503 channel_paused), so the next model takes over. */
+export const DETECT_MODEL_URLS = [
+  ...(process.env.KIE_VISION_URL ? [process.env.KIE_VISION_URL] : []),
+  'https://api.kie.ai/gemini-3-8-flash-openai/v1/chat/completions',
+  'https://api.kie.ai/gemini-3-7-flash-openai/v1/chat/completions',
+  'https://api.kie.ai/gemini-3-6-flash-openai/v1/chat/completions',
+  'https://api.kie.ai/gemini-3.1-pro/v1/chat/completions',
+];
 export const MAX_OBJECTS = 24;
 const TIMEOUT_MS = 45_000;
 
@@ -107,28 +114,40 @@ export async function detectObjects(
   if (!key) throw new DetectError('KIE_API_KEY missing', null);
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   const url = await uploadToKie(key, image.buffer, image.mimeType, signal);
-  const res = await fetch(DETECT_MODEL_URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      stream: false,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: detectPrompt(locale) },
-            { type: 'image_url', image_url: { url } },
-          ],
-        },
-      ],
-    }),
-    signal,
+  const payload = JSON.stringify({
+    stream: false,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: detectPrompt(locale) },
+          { type: 'image_url', image_url: { url } },
+        ],
+      },
+    ],
   });
-  const body = (await res.json().catch(() => null)) as ChatBody | null;
-  // Kie answers its errors with HTTP 200 and its own code.
-  if (!res.ok || (typeof body?.code === 'number' && body.code !== 200)) {
-    throw new DetectError(`detect: ${body?.msg ?? res.statusText}`, body?.code ?? res.status);
+  let last = new DetectError('detect: no model answered', null);
+  for (const endpoint of DETECT_MODEL_URLS) {
+    if (signal.aborted) break;
+    let res: Response;
+    try {
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: payload,
+        signal,
+      });
+    } catch (err) {
+      last = new DetectError(`detect: ${String(err)}`, null);
+      continue;
+    }
+    const data = (await res.json().catch(() => null)) as ChatBody | null;
+    // Kie answers its errors with HTTP 200 and its own code.
+    if (!res.ok || (typeof data?.code === 'number' && data.code !== 200)) {
+      last = new DetectError(`detect: ${data?.msg ?? res.statusText}`, data?.code ?? res.status);
+      continue;
+    }
+    return parseObjects(data?.choices?.[0]?.message?.content ?? '');
   }
-  const content = body?.choices?.[0]?.message?.content ?? '';
-  return parseObjects(content);
+  throw last;
 }
