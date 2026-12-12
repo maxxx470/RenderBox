@@ -1,6 +1,6 @@
 // /api/admin/support/[userId] — one user's conversation, seen by an admin
 // (2026-10-17). GET reads it (the user's messages become read); POST { body }
-// answers: the message is stored, the user is notified in the bell and sees it
+// answers (optional { subject } for the e-mail copy): the message is stored, the user is notified in the bell and sees it
 // in the Assistant panel, and the answer is audited (`support.reply`).
 export const runtime = 'nodejs';
 
@@ -13,8 +13,16 @@ import { prisma } from '@/lib/server/prisma';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { SUPPORT_MAX_LENGTH, readThreadAsAdmin, replyAsAdmin } from '@/lib/server/support/messages';
+import { SUPPORT_SUBJECT_MAX, emailSupportReply } from '@/lib/server/support/reply-email';
+import { createMailer } from '@/lib/server/email';
+import { log } from '@/lib/server/observability/log';
 
-const Body = z.object({ body: z.string().trim().min(1).max(SUPPORT_MAX_LENGTH) }).strict();
+const Body = z
+  .object({
+    body: z.string().trim().min(1).max(SUPPORT_MAX_LENGTH),
+    subject: z.string().trim().max(SUPPORT_SUBJECT_MAX).optional(),
+  })
+  .strict();
 
 export async function GET(
   req: NextRequest,
@@ -59,6 +67,26 @@ export async function POST(
       body: parsed.data.body,
     });
     if (!message) return NextResponse.json({ error: 'USER_NOT_FOUND' }, { status: 404, headers });
-    return NextResponse.json({ message }, { status: 201, headers });
+
+    // The same answer by e-mail (2026-12-12). The answer is already stored and
+    // notified: a mail that does not leave never undoes it, the page says so.
+    let emailed = false;
+    const key = process.env.RESEND_API_KEY;
+    const from = process.env.EMAIL_FROM;
+    if (key && from) {
+      try {
+        emailed = await emailSupportReply(
+          prisma,
+          createMailer({ RESEND_API_KEY: key, EMAIL_FROM: from }),
+          { userId, messageId: message.id, subject: parsed.data.subject },
+        );
+      } catch (err) {
+        log.warn('support reply e-mail failed', {
+          userId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+    return NextResponse.json({ message, emailed }, { status: 201, headers });
   });
 }

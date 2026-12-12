@@ -830,6 +830,8 @@ const en: Record<keyof typeof fr, string> = {
   'admin.msg.placeholder': 'Write your answer…',
   'admin.msg.send': 'Answer',
   'admin.msg.sendError': 'The answer did not go out. Try again.',
+  'admin.msg.subject': 'E-mail subject (optional — otherwise a default subject)',
+  'admin.msg.mailNotSent': 'Answer saved on the site, but the e-mail did not go out.',
   'admin.msg.loadError': 'The messages could not load. Reload the page.',
   'admin.ov.signups': 'Sign-ups',
   'admin.ov.signupsHint': '{n} over 30 days',

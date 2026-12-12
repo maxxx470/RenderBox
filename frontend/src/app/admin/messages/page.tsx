@@ -69,6 +69,8 @@ function Messages() {
   const [conv, setConv] = useState<Conversation | null>(null);
   const [convError, setConvError] = useState(false);
   const [reply, setReply] = useState('');
+  const [subject, setSubject] = useState('');
+  const [mailNotSent, setMailNotSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -108,7 +110,9 @@ function Messages() {
   useEffect(() => {
     setConv(null);
     setReply('');
+    setSubject('');
     setSendError(false);
+    setMailNotSent(false);
     if (!selected) return;
     void loadConv(selected);
     const timer = setInterval(() => void loadConv(selected), REFRESH_MS);
@@ -124,16 +128,19 @@ function Messages() {
     if (!body || !selected || sending) return;
     setSending(true);
     setSendError(false);
+    setMailNotSent(false);
     try {
-      const res = await api<{ message: Message }>(
+      const res = await api<{ message: Message; emailed?: boolean }>(
         `/api/admin/support/${encodeURIComponent(selected)}`,
         {
           method: 'POST',
-          body: { body },
+          body: subject.trim() ? { body, subject: subject.trim() } : { body },
         },
       );
       setConv((c) => (c ? { ...c, messages: [...c.messages, res.message] } : c));
       setReply('');
+      setSubject('');
+      setMailNotSent(res.emailed === false);
       void loadThreads();
     } catch {
       setSendError(true);
@@ -322,6 +329,18 @@ function Messages() {
             {sendError && (
               <p className="mb-2 text-[12px] text-[#E5484D]">{t('admin.msg.sendError')}</p>
             )}
+            {mailNotSent && (
+              <p className="mb-2 text-[12px] text-[#B8710B]">{t('admin.msg.mailNotSent')}</p>
+            )}
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              maxLength={150}
+              placeholder={t('admin.msg.subject')}
+              aria-label={t('admin.msg.subject')}
+              className="mb-2 w-full rounded-lg border border-[#DEDEE8] bg-white px-3.5 py-2 text-[13.5px] text-[#17161F] placeholder:text-[#8A8896] focus:border-[#2948FC] focus:outline-none"
+            />
             <div className="flex items-end gap-2 rounded-lg border border-[#DEDEE8] bg-white py-1.5 pl-3.5 pr-1.5 focus-within:border-[#2948FC]">
               <textarea
                 value={reply}

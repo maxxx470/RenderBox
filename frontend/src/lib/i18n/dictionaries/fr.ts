@@ -855,6 +855,9 @@ const fr = {
   'admin.msg.placeholder': 'Écrivez votre réponse…',
   'admin.msg.send': 'Répondre',
   'admin.msg.sendError': 'La réponse n’est pas partie. Réessayez.',
+  'admin.msg.subject':
+    'Objet de l’e-mail (facultatif — sinon « RenderPro a répondu à votre message »)',
+  'admin.msg.mailNotSent': 'Réponse enregistrée sur le site, mais l’e-mail n’est pas parti.',
   'admin.msg.loadError': 'Les messages n’ont pas pu se charger. Rechargez la page.',
   'admin.ov.signups': 'Inscriptions',
   'admin.ov.signupsHint': '{n} sur 30 jours',

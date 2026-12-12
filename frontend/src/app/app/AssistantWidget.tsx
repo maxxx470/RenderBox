@@ -56,6 +56,16 @@ export function AssistantWidget() {
     }
   }, []);
 
+  // « Répondre sur RenderPro » in a team answer's e-mail lands on
+  // /app?messages=1 (2026-12-12): open the panel, then drop the flag.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('messages') !== '1') return;
+    setOpen(true);
+    url.searchParams.delete('messages');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, []);
+
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener(OPEN_EVENT, onOpen);
