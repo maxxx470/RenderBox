@@ -17,7 +17,12 @@
 // world-readable. Without R2 configured the caller falls back to Vercel
 // Blob behind the proxy — correct, just expensive.
 import 'server-only';
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 /** Long enough to watch and to download, short enough that a copied link
@@ -96,4 +101,74 @@ export async function signedVideoUrl(
     new GetObjectCommand({ Bucket: process.env.R2_VIDEO_BUCKET ?? '', Key: key }),
     { expiresIn: ttlSeconds },
   );
+}
+
+// ── Images (2026-12-12) ────────────────────────────────────────────────────
+// Vercel paused the account that day: every render was streamed through
+// /api/render-nodes/[id]/image, 2–5 MB a view, and that is « Fast Origin
+// Transfer » — 10 GB on Hobby. Images now live in the same private bucket as
+// the clips (R2_IMAGE_BUCKET, else R2_VIDEO_BUCKET), under `images/`, and are
+// read through a short presigned URL: private, and free of Vercel bandwidth.
+
+/** Long enough for a page to load and a download to finish. */
+export const IMAGE_URL_TTL_SECONDS = 60 * 60;
+
+function imageBucket(): string {
+  return process.env.R2_IMAGE_BUCKET || process.env.R2_VIDEO_BUCKET || '';
+}
+
+export async function putImage(
+  pathname: string,
+  body: Buffer,
+  contentType: string,
+): Promise<{ marker: string; bytes: number }> {
+  const key = `images/${pathname}`;
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: imageBucket(),
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      CacheControl: 'private, max-age=31536000, immutable',
+    }),
+  );
+  return { marker: r2Marker(key), bytes: body.byteLength };
+}
+
+/** A clip key starts with `clips/`, an image key with `images/`; anything
+ *  else predates the image move and sits in the clips' bucket. */
+function bucketFor(key: string): string {
+  return key.startsWith('images/') ? imageBucket() : (process.env.R2_VIDEO_BUCKET ?? '');
+}
+
+export async function signedObjectUrl(
+  key: string,
+  ttlSeconds: number = IMAGE_URL_TTL_SECONDS,
+  downloadName?: string,
+): Promise<string> {
+  // A `download` attribute is ignored once a link redirects to another
+  // origin, so a download asks R2 itself to serve the file as an attachment.
+  const disposition = downloadName
+    ? { ResponseContentDisposition: `attachment; filename="${downloadName}"` }
+    : {};
+  return getSignedUrl(
+    s3(),
+    new GetObjectCommand({ Bucket: bucketFor(key), Key: key, ...disposition }),
+    { expiresIn: ttlSeconds },
+  );
+}
+
+export async function deleteObjects(keys: string[]): Promise<void> {
+  const byBucket = new Map<string, string[]>();
+  for (const k of keys) byBucket.set(bucketFor(k), [...(byBucket.get(bucketFor(k)) ?? []), k]);
+  for (const [bucket, ks] of byBucket) {
+    for (let i = 0; i < ks.length; i += 1000) {
+      await s3().send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: ks.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
+    }
+  }
 }

@@ -28,7 +28,7 @@ describe('buildCsp', () => {
 
   it('names no Sentry host when no DSN is configured', () => {
     const policy = buildCsp({ ...base }).policy;
-    expect(policy).toMatch(/connect-src 'self'(;|$)/);
+    expect(policy).toMatch(/connect-src 'self' https:\/\/\*\.r2\.cloudflarestorage\.com(;|$)/);
     expect(policy).not.toContain('sentry.io');
   });
 
@@ -46,9 +46,14 @@ describe('buildCsp', () => {
   it('allows the motion films and their posters from the media origin only', () => {
     const policy = buildCsp({ ...base }).policy;
     expect(MEDIA_ORIGIN).toMatch(/^https:\/\/[a-z0-9.-]+$/);
-    expect(policy).toContain(`media-src 'self' ${MEDIA_ORIGIN};`);
+    expect(policy).toContain(
+      `media-src 'self' ${MEDIA_ORIGIN} https://*.r2.cloudflarestorage.com;`,
+    );
     expect(policy).toMatch(new RegExp(`img-src [^;]*${MEDIA_ORIGIN.replace(/\./g, '\\.')}`));
-    expect(policy).not.toMatch(/media-src[^;]*\*/);
+    // The only wildcard: the private R2 storage host, read through presigned URLs.
+    expect(
+      policy.match(/media-src[^;]*/)?.[0].replace('https://*.r2.cloudflarestorage.com', ''),
+    ).not.toContain('*');
   });
 
   it('points violations at the collector route', () => {

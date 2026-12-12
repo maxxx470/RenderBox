@@ -48,7 +48,7 @@ import {
   type GenerateRenderOutput,
 } from '@/lib/server/generation/engines';
 import { ENGINE_VERSION_KEYS } from '@/lib/server/generation/engine-versions';
-import { uploadBuffer } from '@/lib/server/upload/vercel-blob-client';
+import { uploadBuffer, readableUrl } from '@/lib/server/upload/vercel-blob-client';
 import { checkImageFile } from '@/lib/server/upload/check-image-file';
 import { buildRenderTree } from '@/lib/server/render-tree';
 import { ZoneSchema } from '@/lib/server/generation/describe-zone';
@@ -307,7 +307,7 @@ export async function POST(
         select: { face: true, valeur: true, source: true, confidence: true },
       });
 
-      const sourceRes = await fetch(sourceNode.blobUrl);
+      const sourceRes = await fetch(await readableUrl(sourceNode.blobUrl));
       if (!sourceRes.ok) {
         return NextResponse.json(
           { code: 'SOURCE_IMAGE_FETCH_FAILED', message: 'Could not read the source image' },

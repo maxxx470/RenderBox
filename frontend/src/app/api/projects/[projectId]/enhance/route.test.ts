@@ -70,6 +70,7 @@ vi.mock('@/lib/server/generation/engines/kie', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/server/upload/vercel-blob-client', () => ({
+  readableUrl: async (u: string) => u,
   uploadBuffer: vi.fn().mockResolvedValue({ blobUrl: 'https://blob.test/out.png', bytes: 123 }),
   StorageNotConfiguredError: class StorageNotConfiguredError extends Error {},
 }));

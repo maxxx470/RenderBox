@@ -10,6 +10,13 @@
 // BLOB_READ_WRITE_TOKEN comment in .env.example for the full rationale.
 import 'server-only';
 import { put, del } from '@vercel/blob';
+import {
+  deleteObjects,
+  isR2Configured,
+  putImage,
+  r2KeyFrom,
+  signedObjectUrl,
+} from '@/lib/server/video/r2';
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
@@ -34,6 +41,13 @@ export async function uploadBuffer(
   body: Buffer,
   contentType: string,
 ): Promise<UploadResult> {
+  // Since 2026-12-12 new files go to R2 (see video/r2.ts): `blobUrl` then
+  // holds an `r2:` marker, never a URL, and readableUrl() mints the link.
+  if (isR2Configured()) {
+    const { marker, bytes } = await putImage(pathname, body, contentType);
+    return { blobUrl: marker, bytes };
+  }
+
   const token = process.env.BLOB_READ_WRITE_TOKEN ?? '';
   if (!token) {
     throw new StorageNotConfiguredError();
@@ -60,11 +74,24 @@ export async function uploadBuffer(
  * `del` is idempotent (already-deleted URLs are not an error), so a caller
  * that fails partway can safely retry the whole set.
  */
-export async function deleteBlobs(urls: string[]): Promise<void> {
+export async function deleteBlobs(all: string[]): Promise<void> {
+  const keys = all.map(r2KeyFrom).filter((k): k is string => k !== null);
+  if (keys.length > 0) await deleteObjects(keys);
+  const urls = all.filter((u) => r2KeyFrom(u) === null);
   if (urls.length === 0) return;
   const token = process.env.BLOB_READ_WRITE_TOKEN ?? '';
   if (!token) {
     throw new StorageNotConfiguredError();
   }
   await del(urls, { token });
+}
+
+/**
+ * The address the SERVER fetches a stored file from: a short presigned R2 URL
+ * for an `r2:` marker, the Blob URL itself otherwise. Every server-side read
+ * of RenderNode.blobUrl / VideoJob.blobUrl goes through this.
+ */
+export async function readableUrl(stored: string, downloadName?: string): Promise<string> {
+  const key = r2KeyFrom(stored);
+  return key ? signedObjectUrl(key, undefined, downloadName) : stored;
 }

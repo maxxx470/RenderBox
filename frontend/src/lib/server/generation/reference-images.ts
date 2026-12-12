@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/server/prisma';
 import { createLogger } from '@/lib/server/logger';
+import { readableUrl } from '@/lib/server/upload/vercel-blob-client';
 
 // Reading the reference images of a render (2026-10-25, owner: « des images
 // de référence … ces images-là permettront à ChatGPT et Nano Banana de savoir quel
@@ -62,7 +63,7 @@ export async function loadReferenceImages(
       continue;
     }
     try {
-      const res = await fetch(row.blobUrl);
+      const res = await fetch(await readableUrl(row.blobUrl));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       loaded.push({
         nodeId: row.id,

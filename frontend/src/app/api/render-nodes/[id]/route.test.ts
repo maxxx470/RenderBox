@@ -10,6 +10,7 @@ vi.mock('@/lib/server/middleware', () => ({
 }));
 
 vi.mock('@/lib/server/upload/vercel-blob-client', () => ({
+  readableUrl: async (u: string) => u,
   deleteBlobs: vi.fn(),
 }));
 

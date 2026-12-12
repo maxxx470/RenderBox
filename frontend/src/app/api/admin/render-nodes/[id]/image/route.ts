@@ -8,6 +8,8 @@ export const runtime = 'nodejs';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { readableUrl } from '@/lib/server/upload/vercel-blob-client';
+import { IMAGE_URL_TTL_SECONDS, r2KeyFrom } from '@/lib/server/video/r2';
 
 export async function GET(
   _req: NextRequest,
@@ -23,7 +25,15 @@ export async function GET(
   });
   if (!node) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 
-  const upstream = await fetch(node.blobUrl);
+  // On R2: a redirect to a short presigned URL, never the bytes (2026-12-12).
+  if (r2KeyFrom(node.blobUrl) !== null) {
+    return NextResponse.redirect(await readableUrl(node.blobUrl), {
+      status: 302,
+      headers: { 'Cache-Control': `private, max-age=${IMAGE_URL_TTL_SECONDS - 300}` },
+    });
+  }
+
+  const upstream = await fetch(await readableUrl(node.blobUrl));
   if (!upstream.ok || !upstream.body) {
     return NextResponse.json({ error: 'IMAGE_FETCH_FAILED' }, { status: 502 });
   }

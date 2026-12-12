@@ -12,6 +12,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import sharp from 'sharp';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { readableUrl } from '@/lib/server/upload/vercel-blob-client';
+import { IMAGE_URL_TTL_SECONDS, r2KeyFrom } from '@/lib/server/video/r2';
 
 /** `?size=thumb` (2026-10-18, owner: a picture on each row of the project
  *  tree): the image shrunk to this long edge, as WebP — a few kB instead of
@@ -50,12 +52,32 @@ export async function GET(
     return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
   }
 
-  const upstream = await fetch(node.blobUrl);
+  const size = req.nextUrl.searchParams.get('size');
+
+  // On R2 (2026-12-12): anything but a thumbnail or an oversized view is a
+  // redirect to a short presigned URL — the bytes come from R2, whose egress
+  // is free, never through this function (Vercel paused the account for
+  // exactly that traffic). The ownership check above still gates the link.
+  const onR2 = r2KeyFrom(node.blobUrl) !== null;
+  const needsResize =
+    size === 'thumb' || (size === 'view' && (node.sizeBytes ?? 0) > VIEW_MAX_BYTES);
+  if (onR2 && !needsResize) {
+    // `?download=1`: served as an attachment named after the node.
+    const ext =
+      node.mimeType === 'image/png' ? 'png' : node.mimeType === 'image/webp' ? 'webp' : 'jpg';
+    const downloadName =
+      req.nextUrl.searchParams.get('download') === '1' ? `renderpro-${id}.${ext}` : undefined;
+    return NextResponse.redirect(await readableUrl(node.blobUrl, downloadName), {
+      status: 302,
+      headers: { 'Cache-Control': `private, max-age=${IMAGE_URL_TTL_SECONDS - 300}` },
+    });
+  }
+
+  const upstream = await fetch(await readableUrl(node.blobUrl));
   if (!upstream.ok || !upstream.body) {
     return NextResponse.json({ error: 'IMAGE_FETCH_FAILED' }, { status: 502 });
   }
 
-  const size = req.nextUrl.searchParams.get('size');
   if (size === 'view' && (node.sizeBytes ?? 0) > VIEW_MAX_BYTES) {
     const view = await sharp(Buffer.from(await upstream.arrayBuffer()))
       .rotate()

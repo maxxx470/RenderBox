@@ -32,6 +32,7 @@ import {
 } from '@/lib/server/generation/video-prompt';
 import { startVideoJob } from '@/lib/server/video/start';
 import { sweepVideoJobsOpportunistically } from '@/lib/server/video/sweep';
+import { readableUrl } from '@/lib/server/upload/vercel-blob-client';
 
 const log = createLogger();
 
@@ -70,7 +71,7 @@ async function readOwnedImage(
     select: { id: true, blobUrl: true, mimeType: true },
   });
   if (!node) return null;
-  const res = await fetch(node.blobUrl, { signal: AbortSignal.timeout(20_000) });
+  const res = await fetch(await readableUrl(node.blobUrl), { signal: AbortSignal.timeout(20_000) });
   if (!res.ok) return null;
   return {
     nodeId: node.id,

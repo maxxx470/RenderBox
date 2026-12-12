@@ -41,7 +41,7 @@ import {
   LAYER_COUNT,
   type ExtractEditType,
 } from '@/lib/server/generation/extract';
-import { uploadBuffer } from '@/lib/server/upload/vercel-blob-client';
+import { uploadBuffer, readableUrl } from '@/lib/server/upload/vercel-blob-client';
 
 const Body = z.object({
   sourceNodeId: z.string().min(1),
@@ -137,7 +137,7 @@ export async function POST(
       const limited = await enforceGenerationRateLimit(auth.user.sub, count);
       if (limited) return limited;
 
-      const sourceRes = await fetch(source.blobUrl);
+      const sourceRes = await fetch(await readableUrl(source.blobUrl));
       if (!sourceRes.ok) {
         return NextResponse.json(
           { code: 'SOURCE_IMAGE_FETCH_FAILED', message: 'Could not read the source image' },

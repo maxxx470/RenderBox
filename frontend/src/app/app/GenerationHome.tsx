@@ -783,7 +783,7 @@ export function GenerationHome({
                         </button>
                       ))}
                       <a
-                        href={fileUrl(result.nodeId)}
+                        href={`${fileUrl(result.nodeId)}?download=1`}
                         download={`renderpro-${result.nodeId}.jpg`}
                         title={t('images.download')}
                         aria-label={t('images.download')}

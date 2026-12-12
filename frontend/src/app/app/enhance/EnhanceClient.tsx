@@ -381,7 +381,7 @@ export function EnhanceClient({
                         </button>
                       )}
                       <a
-                        href={`/api/render-nodes/${resultId}/image`}
+                        href={`/api/render-nodes/${resultId}/image?download=1`}
                         download="renderpro-enhance.png"
                         title={t('enhance.download')}
                         aria-label={t('enhance.download')}

@@ -166,7 +166,7 @@ function ImageCard({
               where there is no hover to reveal them. */}
           <div className="absolute right-2 top-2 flex gap-1.5 transition-opacity min-[900px]:opacity-0 min-[900px]:group-hover:opacity-100 min-[900px]:group-focus-within:opacity-100">
             <a
-              href={imageSrc(image.id)}
+              href={`/api/render-nodes/${image.id}/image?download=1`}
               download
               aria-label={t('images.download')}
               title={t('images.download')}

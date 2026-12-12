@@ -44,7 +44,10 @@ vi.mock('@/lib/server/generation/engines/layers', async (orig) => ({
   ...(await orig<typeof import('@/lib/server/generation/engines/layers')>()),
   splitIntoLayers: m.split,
 }));
-vi.mock('@/lib/server/upload/vercel-blob-client', () => ({ uploadBuffer: m.upload }));
+vi.mock('@/lib/server/upload/vercel-blob-client', () => ({
+  readableUrl: async (u: string) => u,
+  uploadBuffer: m.upload,
+}));
 
 import { verifyToken } from '@/lib/server/auth';
 import { EngineTimeoutError } from '@/lib/server/generation/engines';

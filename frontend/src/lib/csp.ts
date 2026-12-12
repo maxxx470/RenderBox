@@ -40,9 +40,13 @@ const gaConfigured = (): boolean => Boolean(process.env.NEXT_PUBLIC_GA_ID);
  */
 const MONERIZ_FRAME_HOSTS = ['https://moneriz.com', 'https://*.moneriz.com'];
 
+/** The private R2 bucket the images and clips are read from, through short
+ *  presigned URLs (lib/server/video/r2.ts; images since 2026-12-12). */
+const R2_STORAGE = 'https://*.r2.cloudflarestorage.com';
+
 /** Sentry's ingest hosts, only when a DSN is actually configured. */
 function connectSources(sentryDsn: string | undefined): string[] {
-  const sources = ["'self'"];
+  const sources = ["'self'", R2_STORAGE];
   if (sentryDsn) sources.push('https://*.ingest.sentry.io', 'https://*.ingest.de.sentry.io');
   if (gaConfigured()) sources.push(...GA_HOSTS);
   return sources;
@@ -71,10 +75,10 @@ export function buildCsp(options: {
     // blob: covers the reference-image preview built with createObjectURL.
     // MEDIA_ORIGIN: the motion films' posters, served from Cloudflare R2.
     // Analytics answers some calls with a 1-pixel image.
-    `img-src 'self' data: blob: ${MEDIA_ORIGIN}${gaConfigured() ? ` ${GA_HOSTS.join(' ')}` : ''}`,
+    `img-src 'self' data: blob: ${MEDIA_ORIGIN} ${R2_STORAGE}${gaConfigured() ? ` ${GA_HOSTS.join(' ')}` : ''}`,
     // The motion films themselves (motion-media.ts). Without this, media-src
     // falls back to default-src 'self' and would block them once enforced.
-    `media-src 'self' ${MEDIA_ORIGIN}`,
+    `media-src 'self' ${MEDIA_ORIGIN} ${R2_STORAGE}`,
     // next/font self-hosts its files at build time — no external font origin.
     `font-src 'self'`,
     `connect-src ${connectSources(sentryDsn).join(' ')}`,

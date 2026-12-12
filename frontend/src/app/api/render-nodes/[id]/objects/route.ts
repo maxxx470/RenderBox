@@ -21,6 +21,7 @@ import {
   type DetectedObject,
 } from '@/lib/server/generation/detect-objects';
 import { isKieConfigured } from '@/lib/server/generation/engines/kie';
+import { readableUrl } from '@/lib/server/upload/vercel-blob-client';
 
 const HOURLY_LIMIT = 60;
 const DETECT_EDGE = 1536;
@@ -70,7 +71,7 @@ export async function GET(
   }
 
   try {
-    const upstream = await fetch(node.blobUrl);
+    const upstream = await fetch(await readableUrl(node.blobUrl));
     if (!upstream.ok) {
       return NextResponse.json({ error: 'IMAGE_FETCH_FAILED' }, { status: 502 });
     }

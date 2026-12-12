@@ -33,7 +33,11 @@ import {
   resolveEngineVersion,
 } from '@/lib/server/generation/engines';
 import { ENGINE_VERSION_KEYS, ENGINE_VERSIONS } from '@/lib/server/generation/engine-versions';
-import { StorageNotConfiguredError, uploadBuffer } from '@/lib/server/upload/vercel-blob-client';
+import {
+  StorageNotConfiguredError,
+  uploadBuffer,
+  readableUrl,
+} from '@/lib/server/upload/vercel-blob-client';
 import { buildRenderTree } from '@/lib/server/render-tree';
 import { detectAndMergeMaterials } from '@/lib/server/materials/detect-and-merge';
 import { loadPromptMaterials, toPromptEntries } from '@/lib/server/materials/node-materials';
@@ -203,7 +207,7 @@ export async function POST(
         select: { face: true, valeur: true, source: true, confidence: true },
       });
 
-      const sourceRes = await fetch(sourceNode.blobUrl);
+      const sourceRes = await fetch(await readableUrl(sourceNode.blobUrl));
       if (!sourceRes.ok) {
         return NextResponse.json(
           { code: 'SOURCE_IMAGE_FETCH_FAILED', message: 'Could not read the source image' },

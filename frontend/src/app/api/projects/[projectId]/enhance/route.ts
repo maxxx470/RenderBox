@@ -45,7 +45,11 @@ import {
   resolveEngineVersion,
 } from '@/lib/server/generation/engines';
 import { ENGINE_VERSION_KEYS, ENGINE_VERSIONS } from '@/lib/server/generation/engine-versions';
-import { StorageNotConfiguredError, uploadBuffer } from '@/lib/server/upload/vercel-blob-client';
+import {
+  StorageNotConfiguredError,
+  uploadBuffer,
+  readableUrl,
+} from '@/lib/server/upload/vercel-blob-client';
 import { DEFAULT_ENHANCE_MODE, ENHANCE_MODES } from '@/lib/server/generation/enhance';
 import { isKieConfigured } from '@/lib/server/generation/engines/kie';
 import { UPSCALE_VERSION, upscaleImage } from '@/lib/server/generation/engines/upscale';
@@ -174,7 +178,7 @@ export async function POST(
         );
       }
 
-      const sourceRes = await fetch(sourceNode.blobUrl);
+      const sourceRes = await fetch(await readableUrl(sourceNode.blobUrl));
       if (!sourceRes.ok) {
         return NextResponse.json(
           { code: 'SOURCE_IMAGE_FETCH_FAILED', message: 'Could not read the source image' },
