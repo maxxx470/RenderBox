@@ -734,6 +734,14 @@ export function GenerationHome({
                 actions={
                   result && (
                     <>
+                      <a
+                        href={`${fileUrl(result.nodeId)}?download=1`}
+                        download={`renderpro-${result.nodeId}.jpg`}
+                        className="flex h-[30px] items-center gap-1.5 rounded-lg bg-[#2948FC] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#1E36D6]"
+                      >
+                        <Download set="curved" size={15} primaryColor="#ffffff" />
+                        {t('images.download')}
+                      </a>
                       <button
                         type="button"
                         onClick={() =>
@@ -782,15 +790,6 @@ export function GenerationHome({
                             : t(kind === 'cutout' ? 'extract.cutout' : 'extract.layers')}
                         </button>
                       ))}
-                      <a
-                        href={`${fileUrl(result.nodeId)}?download=1`}
-                        download={`renderpro-${result.nodeId}.jpg`}
-                        title={t('images.download')}
-                        aria-label={t('images.download')}
-                        className="flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-[#F2F2F5] hover:bg-[#E9E9EE]"
-                      >
-                        <Download set="curved" size={15} primaryColor="#3D3B49" />
-                      </a>
                     </>
                   )
                 }

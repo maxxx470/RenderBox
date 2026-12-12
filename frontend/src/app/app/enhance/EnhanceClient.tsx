@@ -347,6 +347,14 @@ export function EnhanceClient({
                 actions={
                   resultId && (
                     <>
+                      <a
+                        href={`/api/render-nodes/${resultId}/image?download=1`}
+                        download="renderpro-enhance.png"
+                        className="flex h-[30px] items-center gap-1.5 rounded-lg bg-[#2948FC] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#1E36D6]"
+                      >
+                        <Download set="curved" size={15} primaryColor="#ffffff" />
+                        {t('enhance.download')}
+                      </a>
                       {session && (
                         <button
                           type="button"
@@ -380,15 +388,6 @@ export function EnhanceClient({
                             : t('app.genUseAsReference')}
                         </button>
                       )}
-                      <a
-                        href={`/api/render-nodes/${resultId}/image?download=1`}
-                        download="renderpro-enhance.png"
-                        title={t('enhance.download')}
-                        aria-label={t('enhance.download')}
-                        className="flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-[#F2F2F5] hover:bg-[#E9E9EE]"
-                      >
-                        <Download set="curved" size={15} primaryColor="#3D3B49" />
-                      </a>
                     </>
                   )
                 }
