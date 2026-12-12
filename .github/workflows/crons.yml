@@ -1,0 +1,31 @@
+# Sub-daily cron routes (2026-12-12): Vercel Hobby runs a declared cron once
+# a day at most, so these five were called by cron-job.org. They now run
+# here. GitHub fires a schedule every 5 minutes at best, sometimes later.
+# CRON_SECRET is a repository secret, equal to the one on Vercel.
+name: crons
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the cron routes
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BASE: https://www.renderpro.app
+        run: |
+          fail=0
+          for route in outbox-drain email-queue-drain order-expiration video-sweep verification-cleanup; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 290 -X POST \
+              -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/$route")
+            echo "$route -> $code"
+            [ "$code" -ge 200 ] && [ "$code" -lt 300 ] || fail=1
+          done
+          exit $fail
