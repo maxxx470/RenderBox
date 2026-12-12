@@ -16,7 +16,6 @@ import { Chat, Logout, MoreCircle } from 'react-iconly';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslations } from '@/lib/i18n/LocaleContext';
 import { LanguageInlineSwitch } from '@/components/LanguageToggle';
-import { WHATSAPP_CHANNEL } from '@/lib/community-links';
 import { RailIcon, type RailIconName } from './RailIcon';
 import { INFO_BADGE, type RailPage } from './HomeSidebar';
 import { AssistantWidget, openAssistant } from './AssistantWidget';
@@ -201,24 +200,6 @@ export function MobileNav({
                     <Chat set="curved" size={18} primaryColor="#2948FC" />
                     {t('app.assistant')}
                   </button>
-                  <a
-                    href={WHATSAPP_CHANNEL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    role="menuitem"
-                    onClick={() => setMoreOpen(false)}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold text-[#128C3E] transition-colors hover:bg-[#EAF8EF]"
-                  >
-                    <img
-                      src="/rail/whatsapp.webp"
-                      alt=""
-                      aria-hidden
-                      width={20}
-                      height={20}
-                      className="h-5 w-5 rounded-[6px]"
-                    />
-                    {t('app.whatsappJoin')}
-                  </a>
                   <div className="my-1 h-px bg-[#ECECF2]" />
                   <div className="flex items-center justify-between px-3 py-2 text-[14px] font-medium text-[#3D3B49]">
                     {t('app.mobileLanguage')}

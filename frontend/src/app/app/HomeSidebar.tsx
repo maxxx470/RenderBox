@@ -27,7 +27,6 @@ import { openAssistant } from './AssistantWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslations } from '@/lib/i18n/LocaleContext';
 import { isPlaceholderAccount } from '@/lib/account-label';
-import { WHATSAPP_CHANNEL } from '@/lib/community-links';
 import { NavPendingIcon } from './NavPending';
 import { RailIcon, type RailIconName } from './RailIcon';
 import type { AppMode } from './CommandBar';
@@ -313,20 +312,6 @@ export function HomeSidebar({
                 <RailTile src="/rail/assistant.webp" />
                 {!folded && <span>{t('app.assistant')}</span>}
               </button>
-              {/* The RenderPro WhatsApp channel (owner, 2026-11-30: « les gens
-                verront plus vite et pourront facilement intégrer la chaîne »). */}
-              <a
-                href={WHATSAPP_CHANNEL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onMobileClose?.()}
-                {...(folded ? { title: t('app.whatsappJoin') } : {})}
-                aria-label={t('app.whatsappJoin')}
-                className={footRow}
-              >
-                <RailTile src="/rail/whatsapp.webp" />
-                {!folded && <span className="leading-snug">{t('app.whatsappJoin')}</span>}
-              </a>
             </nav>
           </div>
 

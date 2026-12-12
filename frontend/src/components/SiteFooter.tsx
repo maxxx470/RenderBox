@@ -18,8 +18,6 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from '@/lib/i18n/LocaleContext';
 import { UC } from '@/app/rendu/copy';
 import { USE_CASES, useCasePath } from '@/app/rendu/use-cases';
-import { TikTokMark } from '@/app/HeroProof';
-import { SOCIAL } from '@/app/social';
 import { BrandMark, Wordmark } from '@/components/BrandMark';
 
 const BAND = 'bg-[linear-gradient(135deg,#2948FC_0%,#1E36D6_55%,#1A2BB0_100%)]';
@@ -109,18 +107,6 @@ export function SiteFooter({ ctaHref = '/app' }: { ctaHref?: string }) {
             <Link href="/legal" className="hover:text-white">
               {t('landing.footerLegalLinks')}
             </Link>
-            {/* Rendered only when the handle is set — see app/social.ts. */}
-            {SOCIAL.tiktok && (
-              <a
-                href={SOCIAL.tiktok}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label="TikTok"
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 transition-colors hover:bg-white/25"
-              >
-                <TikTokMark />
-              </a>
-            )}
           </div>
         </div>
       </div>

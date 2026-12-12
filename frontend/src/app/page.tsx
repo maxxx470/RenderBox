@@ -3,7 +3,6 @@ import { getAuthCta } from '@/lib/server/auth-disabled';
 import { requestLocale } from '@/lib/i18n/request-locale';
 import { dictionaries, type Locale } from '@/lib/i18n/dictionaries';
 import { PRICING_TIERS } from '@/lib/pricing-tiers';
-import { TIKTOK_ACCOUNT, YOUTUBE_CHANNEL } from '@/lib/community-links';
 import { localizedPath, pageMetadata, SEO_COPY, SITE_NAME, SITE_URL } from '@/lib/seo';
 import { LandingClient } from './LandingClient';
 
@@ -45,7 +44,6 @@ function structuredData(locale: Locale) {
         name: SITE_NAME,
         url: SITE_URL,
         logo: `${SITE_URL}/brand/mark-1024.png`,
-        sameAs: [YOUTUBE_CHANNEL, TIKTOK_ACCOUNT],
       },
       {
         '@type': 'WebSite',

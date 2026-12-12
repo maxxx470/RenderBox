@@ -7,7 +7,6 @@ export const dynamic = 'force-static';
 
 import { PRICING_TIERS } from '@/lib/pricing-tiers';
 import { describePrices } from '@/lib/provider-cost';
-import { TIKTOK_ACCOUNT, YOUTUBE_CHANNEL } from '@/lib/community-links';
 import { dictionaries } from '@/lib/i18n/dictionaries';
 import { langPath, localizedPath, SITE_URL } from '@/lib/seo';
 import { USE_CASES, useCasePath } from '@/app/rendu/use-cases';
@@ -80,11 +79,6 @@ ${useCases}
 ## FAQ
 
 ${faq}
-
-## Links
-
-- YouTube: ${YOUTUBE_CHANNEL}
-- TikTok: ${TIKTOK_ACCOUNT}
 `;
 }
 
