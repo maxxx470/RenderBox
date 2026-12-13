@@ -46,6 +46,8 @@ import { ElementsPicker } from './ElementsPicker';
 import { Glyph, type RailIconName } from './RailIcon';
 import { CHIP_ACTIVE, CHIP_BASE, CHIP_STATIC } from './chip';
 import { useRenderPrice } from './use-render-price';
+import { AttachMenu } from './AttachMenu';
+import type { RecentRenderCardData } from './GenerationHome';
 
 export type AppMode = 'generate' | 'retouch' | 'add';
 
@@ -235,6 +237,7 @@ export function CommandBar({
   onEngineChange,
   engineLocked = false,
   onAttach,
+  onGallery = null,
   attachTitle,
   uploading,
   pinned,
@@ -283,6 +286,9 @@ export function CommandBar({
   engineLocked?: boolean;
   /** What the paperclip does in the current mode; null turns it off. */
   onAttach: ((file: File) => void) | null;
+  /** Pins one of the account's own images (« Galerie » in the paperclip's
+   *  menu). Left out, the paperclip opens the file picker directly. */
+  onGallery?: ((image: RecentRenderCardData) => void) | null | undefined;
   /** The paperclip's tooltip in the current mode. */
   attachTitle?: string | undefined;
   uploading: boolean;
@@ -597,24 +603,33 @@ export function CommandBar({
               />
 
               <div className="mt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  // Not tied to inputDisabled: a project with no image yet has its
-                  // whole bar off, and the paperclip is exactly how to fix that.
-                  disabled={uploading || generating || !onAttach}
-                  onClick={() => fileRef.current?.click()}
-                  aria-label={t('app.cmdAttach')}
-                  title={
-                    uploading ? t('app.commandBarUploading') : (attachTitle ?? t('app.cmdAttach'))
-                  }
-                  className={ROUND}
+                <AttachMenu
+                  onBrowse={() => fileRef.current?.click()}
+                  onGallery={onAttach ? onGallery : null}
                 >
-                  {uploading ? (
-                    <span className="rb-spin h-3.5 w-3.5 rounded-full border-2 border-[#D5DCFF] border-t-[#2948FC]" />
-                  ) : (
-                    <Glyph name="clip" size={15} color="#3D3B49" />
+                  {(openAttach) => (
+                    <button
+                      type="button"
+                      // Not tied to inputDisabled: a project with no image yet has its
+                      // whole bar off, and the paperclip is exactly how to fix that.
+                      disabled={uploading || generating || !onAttach}
+                      onClick={openAttach}
+                      aria-label={t('app.cmdAttach')}
+                      title={
+                        uploading
+                          ? t('app.commandBarUploading')
+                          : (attachTitle ?? t('app.cmdAttach'))
+                      }
+                      className={ROUND}
+                    >
+                      {uploading ? (
+                        <span className="rb-spin h-3.5 w-3.5 rounded-full border-2 border-[#D5DCFF] border-t-[#2948FC]" />
+                      ) : (
+                        <Glyph name="clip" size={15} color="#3D3B49" />
+                      )}
+                    </button>
                   )}
-                </button>
+                </AttachMenu>
                 {pinned.map((p) => (
                   <Pinned key={p.key} image={p} removeLabel={t('app.cmdRemoveAttachment')} />
                 ))}

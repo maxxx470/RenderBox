@@ -42,6 +42,14 @@ const LABEL =
  *  one click away in the Galerie. */
 const RECENT_SHOWN = 6;
 
+export interface RecentVideo {
+  id: string;
+  sourceNodeId: string | null;
+  status: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED';
+  title: string;
+  statusLabel: string;
+}
+
 /**
  * One choice: its glyph over a short caption.
  *
@@ -111,6 +119,9 @@ export function VideoSettings({
   recent,
   sourceId,
   onPickRecent,
+  videos,
+  shownVideoId,
+  onPickVideo,
 }: {
   camera: CameraMoveKey;
   environment: EnvironmentKey[];
@@ -124,6 +135,10 @@ export function VideoSettings({
   recent: readonly { id: string; projectName: string }[];
   sourceId: string | null;
   onPickRecent: (id: string) => void;
+  /** The account's latest clips (« Vidéos récentes », 2026-12-13). */
+  videos: readonly RecentVideo[];
+  shownVideoId: string | null;
+  onPickVideo: (id: string) => void;
 }) {
   const { t, locale } = useLocale();
   const lang = locale === 'fr' ? 'fr' : 'en';
@@ -187,6 +202,63 @@ export function VideoSettings({
             </button>
           ))}
         </div>
+      </div>
+
+      {/* « Vidéos récentes », as the generator has « Images récentes »
+          (owner, 2026-12-13). Each clip is shown by the IMAGE it animated,
+          with a play mark: a <video> thumbnail would download part of every
+          clip just to draw the column. A click shows the clip on the stage. */}
+      <div>
+        <span className={LABEL}>{t('video.recentVideos')}</span>
+        {videos.length === 0 ? (
+          <p className="text-[11.5px] leading-snug text-[#8A8896]">
+            {t('video.recentVideosEmpty')}
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-1.5">
+            {videos.slice(0, RECENT_SHOWN).map((v) => {
+              const ready = v.status === 'SUCCEEDED';
+              const failed = v.status === 'FAILED' || v.status === 'EXPIRED';
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  title={`${v.title} — ${v.statusLabel}`}
+                  aria-label={`${v.title} — ${v.statusLabel}`}
+                  aria-pressed={v.id === shownVideoId}
+                  onClick={() => onPickVideo(v.id)}
+                  className={`relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-lg bg-[#F4F4F7] ${
+                    v.id === shownVideoId ? 'ring-2 ring-[#2948FC]' : 'ring-1 ring-[#ECECF2]'
+                  }`}
+                >
+                  {v.sourceNodeId && (
+                    <img
+                      src={`/api/render-nodes/${v.sourceNodeId}/image?size=thumb`}
+                      alt=""
+                      loading="lazy"
+                      className={`h-full w-full object-cover ${ready ? '' : 'opacity-50'}`}
+                    />
+                  )}
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    {ready ? (
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-[10px] text-white">
+                        ▶
+                      </span>
+                    ) : (
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-semibold ${
+                          failed ? 'bg-[#FFE4E7] text-[#C21F33]' : 'bg-[#EEF1FF] text-[#1E36D6]'
+                        }`}
+                      >
+                        {v.statusLabel}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {recent.length > 0 && (

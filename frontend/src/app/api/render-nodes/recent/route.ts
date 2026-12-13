@@ -17,7 +17,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   return withRequestContext(ctx, async () => {
     const auth = await requireAuth();
     if (auth instanceof NextResponse) return auth;
-    const images = await loadRecentRenders(auth.user.sub);
+    // ?limit= serves the « Galerie » picker of the command bars (2026-12-13),
+    // capped so a forged value cannot read the whole account in one go.
+    const asked = Number(req.nextUrl.searchParams.get('limit'));
+    const take = Number.isInteger(asked) && asked > 0 ? Math.min(asked, 60) : 15;
+    const images = await loadRecentRenders(auth.user.sub, take);
     return NextResponse.json({ images }, { headers: { 'Cache-Control': 'no-store' } });
   });
 }

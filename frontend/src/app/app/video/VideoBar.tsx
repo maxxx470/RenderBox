@@ -22,6 +22,8 @@ import { VolumeOff, VolumeUp } from 'react-iconly';
 import { CHIP_ACTIVE, CHIP_BASE, CHIP_SLOT, CHIP_STATIC } from '../chip';
 import { GLOW, SendButton } from '../CommandBar';
 import { ACCEPTED_UPLOAD_TYPES } from '../upload-types';
+import { AttachMenu } from '../AttachMenu';
+import type { RecentRenderCardData } from '../GenerationHome';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import { videoPrice } from '@/lib/provider-cost';
 import {
@@ -113,43 +115,61 @@ function Chevron() {
   );
 }
 
+/** The hidden file input behind a slot, opened by the « Parcourir sur le
+ *  PC » row of the slot's menu. */
+function useFilePicker(onFile: (file: File) => void) {
+  const ref = useRef<HTMLInputElement>(null);
+  const input = (
+    <input
+      ref={ref}
+      type="file"
+      className="hidden"
+      accept={ACCEPTED_UPLOAD_TYPES.join(',')}
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) onFile(file);
+        e.target.value = '';
+      }}
+    />
+  );
+  return { input, browse: () => ref.current?.click() };
+}
+
 /**
  * One pinned image: the picture itself, with a cross to take it off again
  * (owner, 2026-11-07: « quand on les ajoute, on peut avoir la possibilité de
  * les supprimer et ajouter une autre image si on veut »). Clicking the
- * picture opens the file picker, so replacing one is a single click rather
- * than remove-then-add.
+ * picture opens the same menu as the « + » (Galerie / Parcourir sur le PC,
+ * 2026-12-13), so replacing one is a single click rather than remove-then-add.
  */
 function PinnedImage({
   nodeId,
   label,
   onReplace,
+  onGallery,
   onRemove,
 }: {
   nodeId: string;
   label: string;
   onReplace: (file: File) => void;
+  onGallery: (image: RecentRenderCardData) => void;
   onRemove: () => void;
 }) {
+  const { input, browse } = useFilePicker(onReplace);
   return (
     <span className="relative inline-flex flex-shrink-0">
-      <label className="cursor-pointer" title={label}>
-        <img
-          src={`/api/render-nodes/${nodeId}/image?size=thumb`}
-          alt={label}
-          className="h-9 w-12 rounded-md object-cover ring-1 ring-[#D5DCFF]"
-        />
-        <input
-          type="file"
-          className="hidden"
-          accept={ACCEPTED_UPLOAD_TYPES.join(',')}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onReplace(file);
-            e.target.value = '';
-          }}
-        />
-      </label>
+      {input}
+      <AttachMenu onBrowse={browse} onGallery={onGallery}>
+        {(open) => (
+          <button type="button" className="cursor-pointer" title={label} onClick={open}>
+            <img
+              src={`/api/render-nodes/${nodeId}/image?size=thumb`}
+              alt={label}
+              className="h-9 w-12 rounded-md object-cover ring-1 ring-[#D5DCFF]"
+            />
+          </button>
+        )}
+      </AttachMenu>
       <button
         type="button"
         onClick={onRemove}
@@ -162,22 +182,33 @@ function PinnedImage({
   );
 }
 
-/** An empty slot: the « + » that takes an image from the computer. */
-function AddSlot({ label, onPick }: { label: string; onPick: (file: File) => void }) {
+/** An empty slot: the « + » that offers the gallery or the computer. */
+function AddSlot({
+  label,
+  onPick,
+  onGallery,
+}: {
+  label: string;
+  onPick: (file: File) => void;
+  onGallery: (image: RecentRenderCardData) => void;
+}) {
+  const { input, browse } = useFilePicker(onPick);
   return (
-    <label className={`cursor-pointer ${CHIP_SLOT}`} title={label}>
-      + {label}
-      <input
-        type="file"
-        className="hidden"
-        accept={ACCEPTED_UPLOAD_TYPES.join(',')}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onPick(file);
-          e.target.value = '';
-        }}
-      />
-    </label>
+    <>
+      {input}
+      <AttachMenu onBrowse={browse} onGallery={onGallery}>
+        {(open) => (
+          <button
+            type="button"
+            className={`cursor-pointer ${CHIP_SLOT}`}
+            title={label}
+            onClick={open}
+          >
+            + {label}
+          </button>
+        )}
+      </AttachMenu>
+    </>
   );
 }
 
@@ -202,6 +233,7 @@ export function VideoBar({
   sourceThumbId,
   endThumbId,
   onAttach,
+  onGallery,
   onClearSource,
   onClearEnd,
   onSend,
@@ -212,6 +244,8 @@ export function VideoBar({
   sourceThumbId: string | null;
   endThumbId: string | null;
   onAttach: (file: File, slot: 'source' | 'end') => void;
+  /** One of the account's images, picked in the « Galerie ». */
+  onGallery: (nodeId: string, slot: 'source' | 'end') => void;
   onClearSource: () => void;
   onClearEnd: () => void;
   onSend: () => void;
@@ -272,12 +306,14 @@ export function VideoBar({
                     nodeId={sourceThumbId}
                     label={takesEndFrame ? t('video.startFrame') : t('video.source')}
                     onReplace={(file) => onAttach(file, 'source')}
+                    onGallery={(r) => onGallery(r.id, 'source')}
                     onRemove={onClearSource}
                   />
                 ) : (
                   <AddSlot
                     label={takesEndFrame ? t('video.startFrame') : t('video.addImage')}
                     onPick={(file) => onAttach(file, 'source')}
+                    onGallery={(r) => onGallery(r.id, 'source')}
                   />
                 )}
 
@@ -295,12 +331,14 @@ export function VideoBar({
                         nodeId={endThumbId}
                         label={t('video.endFrame')}
                         onReplace={(file) => onAttach(file, 'end')}
+                        onGallery={(r) => onGallery(r.id, 'end')}
                         onRemove={onClearEnd}
                       />
                     ) : (
                       <AddSlot
                         label={t('video.endFrame')}
                         onPick={(file) => onAttach(file, 'end')}
+                        onGallery={(r) => onGallery(r.id, 'end')}
                       />
                     )}
                   </>

@@ -1,6 +1,6 @@
 import type { TranslationKey } from '@/lib/i18n/dictionaries';
 
-/** The landing's feature films, shown on the in-app Info page too so the
+/** Films announcing a new feature, shown on the in-app Info page too so the
  *  features are explained inside the app, not only to visitors (owner's
  *  brief, 2026-10-06). Same files as the landing (see motion-media.ts).
  *
@@ -17,33 +17,9 @@ export const INFO_FILMS: readonly {
    *  opened the page earlier that day would miss it. */
   addedAt: string;
 }[] = [
-  { id: 'etapes', title: 'info.filmEtapesTitle', alt: 'dashboard.filmAlt', addedAt: '2026-10-06' },
-  {
-    id: 'commenter',
-    title: 'info.filmCommenterTitle',
-    alt: 'landing.commentAlt',
-    addedAt: '2026-10-06',
-  },
-  { id: 'arbre', title: 'info.filmArbreTitle', alt: 'landing.treeAlt', addedAt: '2026-10-06' },
-  {
-    id: 'moteurs',
-    title: 'info.filmMoteursTitle',
-    alt: 'landing.enginesAlt',
-    addedAt: '2026-10-06',
-  },
-  { id: 'ajouter', title: 'info.filmAjouterTitle', alt: 'landing.addAlt', addedAt: '2026-10-09' },
-  {
-    id: 'ameliorer',
-    title: 'info.filmAmeliorerTitle',
-    alt: 'landing.enhanceAlt',
-    addedAt: '2026-10-13',
-  },
-  {
-    id: 'animer',
-    title: 'info.filmAnimerTitle',
-    alt: 'landing.animateAlt',
-    addedAt: '2026-11-14T12:00:00Z',
-  },
+  // Empty since 2026-12-13 (owner: « sur la page info, je préfère qu'on
+  // supprime les vidéos … plus aucune vidéo ne doit être là-bas » — nothing is
+  // being announced). A film comes back only when a new feature is announced.
 ];
 
 /** The badge went live then: a film published before it is never « new »,

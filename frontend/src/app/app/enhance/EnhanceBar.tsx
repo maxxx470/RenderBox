@@ -14,6 +14,8 @@ import type { RatioKey } from '@/lib/server/generation/ratios';
 import type { ResolutionKey } from '@/lib/server/generation/resolutions';
 import { GLOW, Pinned, ROUND, SendButton, type PinnedImage } from '../CommandBar';
 import { Glyph } from '../RailIcon';
+import { AttachMenu } from '../AttachMenu';
+import type { RecentRenderCardData } from '../GenerationHome';
 import { RatioSelect } from '../RatioSelect';
 import { ResolutionSelect } from '../ResolutionSelect';
 import { ACCEPTED_UPLOAD_TYPES } from '../upload-types';
@@ -25,6 +27,7 @@ export function EnhanceBar({
   instruction,
   onInstructionChange,
   onAttach,
+  onGallery = null,
   pinned,
   ratio,
   onRatioChange,
@@ -44,6 +47,8 @@ export function EnhanceBar({
   instruction: string;
   onInstructionChange: (v: string) => void;
   onAttach: (file: File) => void;
+  /** Pins one of the account's own images (« Galerie » in the paperclip's menu). */
+  onGallery?: ((image: RecentRenderCardData) => void) | null;
   /** The render being improved, once attached. */
   pinned: PinnedImage | null;
   ratio?: RatioKey;
@@ -126,16 +131,20 @@ export function EnhanceBar({
                 className="block w-full resize-none bg-transparent px-0.5 py-1 text-[15px] leading-[1.5] text-[#17161F] caret-[#2948FC] outline-none placeholder:text-[#8A8896] disabled:cursor-not-allowed min-[640px]:text-[17px]"
               />
               <div className="mt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={working}
-                  onClick={() => fileRef.current?.click()}
-                  aria-label={words.attach}
-                  title={words.attach}
-                  className={ROUND}
-                >
-                  <Glyph name="clip" size={15} color="#3D3B49" />
-                </button>
+                <AttachMenu onBrowse={() => fileRef.current?.click()} onGallery={onGallery}>
+                  {(openAttach) => (
+                    <button
+                      type="button"
+                      disabled={working}
+                      onClick={openAttach}
+                      aria-label={words.attach}
+                      title={words.attach}
+                      className={ROUND}
+                    >
+                      <Glyph name="clip" size={15} color="#3D3B49" />
+                    </button>
+                  )}
+                </AttachMenu>
                 {pinned && <Pinned image={pinned} removeLabel={t('app.cmdRemoveAttachment')} />}
                 <span
                   className={`min-w-0 flex-1 truncate text-[12px] ${

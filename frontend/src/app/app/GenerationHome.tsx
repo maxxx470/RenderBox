@@ -839,6 +839,11 @@ export function GenerationHome({
             // The paperclip pins the image to work on; in Ajouter, once
             // that is there, it takes the element's photo.
             onAttach={mode === 'add' && sourceSrc ? setReferenceFile : pinPhoto}
+            onGallery={
+              mode === 'add' && sourceSrc
+                ? null
+                : (r) => pinStored({ projectId: r.projectId, nodeId: r.id })
+            }
             attachTitle={
               mode === 'add' && sourceSrc
                 ? t('app.cmdAttachReference')

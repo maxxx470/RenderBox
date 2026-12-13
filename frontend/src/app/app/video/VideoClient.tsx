@@ -104,6 +104,11 @@ export function VideoClient({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The clip shown under « Vidéo ». NOTHING on arrival (owner, 2026-12-13:
+   *  « la dernière vidéo générée est persistante … c'est pas normal »): it is
+   *  the clip launched in this visit, or one picked in « Vidéos récentes ».
+   *  Until then the stage showed the account's latest finished clip, forever. */
+  const [shownJobId, setShownJobId] = useState<string | null>(null);
 
   const caps = VIDEO_MODELS[state.model].capabilities;
 
@@ -227,7 +232,7 @@ export function VideoClient({
     setBusy(true);
     setError(null);
     try {
-      await api('/api/video/jobs', {
+      const started = await api<{ jobId: string }>('/api/video/jobs', {
         method: 'POST',
         // api() serialises the body itself: stringifying here sent a JSON
         // STRING, which the route's zod parse refused as INVALID_REQUEST —
@@ -248,6 +253,7 @@ export function VideoClient({
         },
       });
       setState((s) => ({ ...s, note: '' }));
+      setShownJobId(started.jobId);
       await load();
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.code : 'UNKNOWN');
@@ -267,7 +273,10 @@ export function VideoClient({
     [t],
   );
 
-  const latestReady = jobs.find((j) => j.status === 'SUCCEEDED') ?? null;
+  const shown = shownJobId ? (jobs.find((j) => j.id === shownJobId) ?? null) : null;
+  const shownReady = shown?.status === 'SUCCEEDED' ? shown : null;
+  const shownWorking = shown?.status === 'PENDING' || shown?.status === 'RUNNING';
+  const shownFailed = shown?.status === 'FAILED' || shown?.status === 'EXPIRED';
 
   return (
     <AppFrame
@@ -347,9 +356,10 @@ export function VideoClient({
                 </figure>
                 <figure className="m-0">
                   <figcaption className={CAPTION}>{t('video.result')}</figcaption>
-                  {latestReady ? (
+                  {shownReady ? (
                     <video
-                      src={`/api/video/jobs/${latestReady.id}/file`}
+                      key={shownReady.id}
+                      src={`/api/video/jobs/${shownReady.id}/file`}
                       controls
                       playsInline
                       preload="none"
@@ -367,7 +377,11 @@ export function VideoClient({
                         height={36}
                         className="h-9 w-9 rounded-lg bg-white opacity-80"
                       />
-                      {working ? t('video.statusRunning') : t('video.resultEmpty')}
+                      {shownWorking
+                        ? t('video.statusRunning')
+                        : shownFailed
+                          ? t('video.statusFailed')
+                          : t('video.resultEmpty')}
                     </div>
                   )}
                 </figure>
@@ -383,54 +397,6 @@ export function VideoClient({
                     : t('video.errorGeneric')}
               </p>
             )}
-
-            {jobs.length > 0 && (
-              <div className="mt-5">
-                <p className={CAPTION}>{t('video.yourClips')}</p>
-                <ul className="flex flex-col gap-2">
-                  {jobs.map((job) => (
-                    <li
-                      key={job.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2.5"
-                    >
-                      <span className="flex items-center gap-2 text-[13px] text-[#17161F]">
-                        <img
-                          src={
-                            VIDEO_MODELS[job.model as VideoModelKey]?.logo ?? '/engines/video.webp'
-                          }
-                          alt=""
-                          aria-hidden
-                          className="h-4 w-4 rounded bg-white"
-                        />
-                        {VIDEO_MODELS[job.model as VideoModelKey]?.label ?? job.model} ·{' '}
-                        {job.duration}s · {job.resolution}
-                      </span>
-                      <span className="flex items-center gap-3">
-                        {job.status === 'SUCCEEDED' && (
-                          <a
-                            href={`/api/video/jobs/${job.id}/file`}
-                            className="text-[12.5px] font-semibold text-[#2948FC] hover:underline"
-                          >
-                            {t('video.open')}
-                          </a>
-                        )}
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[11.5px] font-semibold ${
-                            job.status === 'SUCCEEDED'
-                              ? 'bg-[#E3F3E9] text-[#1E7A3D]'
-                              : job.status === 'FAILED' || job.status === 'EXPIRED'
-                                ? 'bg-[#FFE4E7] text-[#C21F33]'
-                                : 'bg-[#EEF1FF] text-[#1E36D6]'
-                          }`}
-                        >
-                          {statusLabel[job.status]}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         </section>
 
@@ -442,6 +408,10 @@ export function VideoClient({
             sourceThumbId={sourceId}
             endThumbId={endId}
             onAttach={(file, slot) => void attach(file, slot)}
+            onGallery={(nodeId, slot) => {
+              if (slot === 'end') setEndId(nodeId);
+              else setSourceId(nodeId);
+            }}
             onClearSource={() => {
               setSourceId(null);
               setEndId(null);
@@ -477,6 +447,18 @@ export function VideoClient({
             sourceId={sourceId}
             onPickRecent={(id) => {
               setSourceId(id);
+              setPanelOpen(false);
+            }}
+            videos={jobs.map((j) => ({
+              id: j.id,
+              sourceNodeId: j.sourceNodeId,
+              status: j.status,
+              title: `${VIDEO_MODELS[j.model as VideoModelKey]?.label ?? j.model} · ${j.duration}s · ${j.resolution}`,
+              statusLabel: statusLabel[j.status],
+            }))}
+            shownVideoId={shownJobId}
+            onPickVideo={(id) => {
+              setShownJobId(id);
               setPanelOpen(false);
             }}
           />

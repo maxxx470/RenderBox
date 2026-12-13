@@ -29,6 +29,11 @@ export function InfoClient({
       title={t('app.railInfo')}
       subtitle={t('info.guideTitle')}
     >
+      {INFO_FILMS.length === 0 && (
+        <p className="rounded-2xl bg-white px-6 py-14 text-center text-[13.5px] text-[#6B6878]">
+          {t('info.empty')}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-5">
         {INFO_FILMS.map((f) => (
           <figure key={f.id} className="flex flex-col gap-2.5">

@@ -404,6 +404,11 @@ export function EnhanceClient({
             instruction={instruction}
             onInstructionChange={setInstruction}
             onAttach={pickFile}
+            onGallery={(r) => {
+              setFile(null);
+              setSession({ projectId: r.projectId, sourceNodeId: r.id });
+              setResultId(null);
+            }}
             pinned={
               beforeSrc
                 ? {

@@ -35,7 +35,18 @@ describe('GET /api/render-nodes/recent', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(await res.json()).toEqual({ images });
-    expect(mockLoad).toHaveBeenCalledWith('user_1');
+    expect(mockLoad).toHaveBeenCalledWith('user_1', 15);
+  });
+
+  it('serves the gallery picker a longer list, capped at 60', async () => {
+    mockRequireAuth.mockResolvedValue({ user: { sub: 'user_1' } });
+    mockLoad.mockResolvedValue([]);
+    await GET(new NextRequest('http://localhost/api/render-nodes/recent?limit=60'));
+    expect(mockLoad).toHaveBeenLastCalledWith('user_1', 60);
+    await GET(new NextRequest('http://localhost/api/render-nodes/recent?limit=5000'));
+    expect(mockLoad).toHaveBeenLastCalledWith('user_1', 60);
+    await GET(new NextRequest('http://localhost/api/render-nodes/recent?limit=abc'));
+    expect(mockLoad).toHaveBeenLastCalledWith('user_1', 15);
   });
 
   it('refuses without a session', async () => {

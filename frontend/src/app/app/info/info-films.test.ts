@@ -15,11 +15,11 @@ describe('Info page news — the « Info » badge', () => {
   it('counts nothing for an unknown account, nor the films published before the badge', () => {
     expect(newInfoCount(null)).toBe(0);
     // An account older than every film counts only the films published after
-    // the badge went live (2026-11-14: « animer »), never the older ones.
+    // the badge went live, never the older ones (none listed since 2026-12-13).
     const afterBadge = INFO_FILMS.filter(
       (f) => new Date(f.addedAt).getTime() > new Date(INFO_BADGE_SINCE).getTime(),
     ).length;
-    expect(afterBadge).toBe(1);
+    expect(afterBadge).toBe(0);
     expect(newInfoCount(new Date('2020-01-01T00:00:00Z'))).toBe(afterBadge);
     expect(isNewInfoFilm('2026-10-13', '2020-01-01T00:00:00Z')).toBe(false);
   });
