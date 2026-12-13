@@ -125,7 +125,7 @@ export function cameraShort(key: CameraMoveKey, locale: 'fr' | 'en'): string {
 /** Where a movement's icon lives. Missing files are handled by the tile,
  *  which falls back to the caption alone rather than a broken image. */
 export function cameraIcon(key: CameraMoveKey): string {
-  return `/video/camera/${key.replace(/_/g, '-')}.webp`;
+  return `/video/camera/${key.replace(/_/g, '-')}.svg`;
 }
 
 /** The caption under an element's tile: four to a 300px row leaves about
@@ -136,7 +136,7 @@ export function environmentShort(key: EnvironmentKey, locale: 'fr' | 'en'): stri
 }
 
 export function environmentIcon(key: EnvironmentKey): string {
-  return `/video/env/${key}.webp`;
+  return `/video/env/${key}.svg`;
 }
 export const CAMERA_MOVE_KEYS = Object.keys(CAMERA_MOVES) as CameraMoveKey[];
 
