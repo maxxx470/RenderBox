@@ -34,9 +34,14 @@ describe('pickCheckoutRelance', () => {
     expect(CHECKOUT_RELANCES_ENABLED).toBe(true);
   });
 
-  it('holds the announcement back by default: the backlog gets nothing', () => {
+  it('sends the announcement by default since 2026-12-13, and none when held back', () => {
     const old = att({ createdAt: new Date('2026-11-21T07:25:00Z'), status: 'FAILED' });
-    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')).toBeNull();
+    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')?.kind).toBe(
+      'checkout_announce',
+    );
+    expect(
+      pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u', { announce: false }),
+    ).toBeNull();
   });
 
   it('sends the announcement once to the backlog when switched on', () => {

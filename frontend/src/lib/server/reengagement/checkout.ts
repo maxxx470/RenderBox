@@ -50,10 +50,10 @@ export const CHECKOUT_RELANCES_ENABLED = true;
 
 /**
  * The one-off « every payment works now » e-mail to the attempts made before
- * `CHECKOUT_RELANCE_SINCE`. Held back (2026-12-13) until the owner approves
- * its new text (crypto + mobile money listed, card « en maintenance »).
+ * `CHECKOUT_RELANCE_SINCE`. ON since 2026-12-13 evening, the owner having
+ * approved its text (crypto + mobile money listed, card « en maintenance »).
  */
-export const CHECKOUT_ANNOUNCE_ENABLED = false;
+export const CHECKOUT_ANNOUNCE_ENABLED = true;
 
 /** Attempts before this get the one-off announcement, after it the per-case e-mail. */
 export const CHECKOUT_RELANCE_SINCE = new Date('2026-12-10T00:00:00Z');
