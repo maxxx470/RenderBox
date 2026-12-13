@@ -1475,7 +1475,7 @@ const fr = {
   'admin.relances.whenLapsed7': '7 jours après la fin',
   'admin.relances.whenLapsed30': '30 jours après la fin, puis stop',
   'admin.relances.whenWinback': '90 jours sans formule, une fois par semestre',
-  'admin.relances.groupCheckout': 'A tenté d’acheter sans payer (en attente de SasPay)',
+  'admin.relances.groupCheckout': 'A tenté d’acheter sans payer',
   'admin.relances.name.checkout_announce': 'Tous les paiements fonctionnent',
   'admin.relances.name.checkout_expired': 'Votre formule vous attend',
   'admin.relances.name.checkout_abandoned': 'Qu’est-ce qui vous a retenu ?',

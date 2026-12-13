@@ -22,12 +22,15 @@
  * Every e-mail names the plan they had chosen and offers Découverte to
  * simply try (owner). No price figure: those live in pricing-tiers.ts.
  *
- * The whole thing is OFF until `CHECKOUT_RELANCES_ENABLED` (owner: « on
- * attend SasPay »): the e-mails say that paying by card works, and on
- * 2026-12-09 SasPay's hosted page still showed the card greyed. Flip it in
- * a commit once SasPay activates the card and a real card payment went
- * through. The same `REENGAGEMENT_ENABLED` switch and Resend keys as the
- * other relances also apply (the cron route checks them first).
+ * ON since 2026-12-13 (owner: « active-les »), once the SasPay and Moneriz
+ * code was deleted: they waited for SasPay's card, which will not come. The
+ * same day every mention of the bank card left the texts (Chariow, the only
+ * provider, is sold as mobile money), and the ANNOUNCE e-mail was held back
+ * (`CHECKOUT_ANNOUNCE_ENABLED`): it told the backlog « every payment works
+ * now, card or mobile money », and that backlog came from card-only
+ * countries, which still cannot pay. The same `REENGAGEMENT_ENABLED` switch
+ * and Resend keys as the other relances also apply (the cron route checks
+ * them first).
  */
 import 'server-only';
 import type { PrismaClient } from '@prisma/client';
@@ -42,8 +45,15 @@ import { isDeliverableAddress } from './deliverable';
 
 const log = createLogger();
 
-/** Off until SasPay activates the card (owner, 2026-12-09). */
-export const CHECKOUT_RELANCES_ENABLED = false;
+/** On since 2026-12-13 (owner: « active-les »). */
+export const CHECKOUT_RELANCES_ENABLED = true;
+
+/**
+ * The one-off « every payment works now » e-mail to the attempts made before
+ * `CHECKOUT_RELANCE_SINCE`. Held back (2026-12-13): those attempts came from
+ * card-only countries, and no card is offered, so the e-mail would be false.
+ */
+export const CHECKOUT_ANNOUNCE_ENABLED = false;
 
 /** Attempts before this get the one-off announcement, after it the per-case e-mail. */
 export const CHECKOUT_RELANCE_SINCE = new Date('2026-12-10T00:00:00Z');
@@ -127,6 +137,7 @@ export function pickCheckoutRelance(
   facts: CheckoutFacts,
   now: Date,
   userId: string,
+  { announce = CHECKOUT_ANNOUNCE_ENABLED }: { announce?: boolean } = {},
 ): CheckoutPick | null {
   if (facts.hasPaid || facts.attempts.length === 0) return null;
   const nowMs = now.getTime();
@@ -162,7 +173,7 @@ export function pickCheckoutRelance(
 
   // The backlog: everything before the cut-off gets the announcement, once.
   if (latest.createdAt.getTime() < CHECKOUT_RELANCE_SINCE.getTime()) {
-    if (firsts.length > 0) return null;
+    if (!announce || firsts.length > 0) return null;
     return { kind: 'checkout_announce', dedupeKey: `${userId}:checkout_announce`, attempt: latest };
   }
 
@@ -213,22 +224,22 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
     case 'checkout_announce':
       return fr
         ? {
-            subject: 'Bonne nouvelle : tous les paiements fonctionnent',
-            preheader: 'Par carte bancaire comme par Mobile Money.',
+            subject: 'Bonne nouvelle : le paiement fonctionne',
+            preheader: 'Par Mobile Money, en quelques secondes.',
             paragraphs: [
               `Vous aviez essayé de prendre la formule ${plan} sur RenderPro, mais le paiement n’avait pas abouti.`,
-              'C’est réglé : tous les paiements fonctionnent maintenant, par carte bancaire comme par Mobile Money.',
+              'C’est réglé : le paiement par Mobile Money fonctionne maintenant.',
               tryFr,
             ],
             cta: { label: choose, href },
             signature: SIGN_FR,
           }
         : {
-            subject: 'Good news: every payment method works now',
-            preheader: 'By bank card as well as mobile money.',
+            subject: 'Good news: payment works now',
+            preheader: 'By mobile money, in a few seconds.',
             paragraphs: [
               `You tried to get the ${plan} plan on RenderPro, but the payment did not go through.`,
-              'That is fixed: every payment method works now, by bank card as well as mobile money.',
+              'That is fixed: paying by mobile money works now.',
               tryEn,
             ],
             cta: { label: choose, href },
@@ -242,7 +253,7 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
             preheader: 'Le paiement n’a pas été finalisé à temps. Rien n’a été débité.',
             paragraphs: [
               `Vous aviez commencé à prendre la formule ${plan}, mais le paiement n’a pas été finalisé à temps. Rien n’a été débité.`,
-              'Vous pouvez reprendre en un clic, par carte bancaire ou par Mobile Money.',
+              'Vous pouvez reprendre en un clic, par Mobile Money.',
               tryFr,
             ],
             cta: { label: 'Reprendre mon achat →', href },
@@ -253,7 +264,7 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
             preheader: 'The payment was not completed in time. Nothing was charged.',
             paragraphs: [
               `You started getting the ${plan} plan, but the payment was not completed in time. Nothing was charged.`,
-              'You can pick up where you left off in one click, by bank card or mobile money.',
+              'You can pick up where you left off in one click, by mobile money.',
               tryEn,
             ],
             cta: { label: 'Resume my purchase →', href },
@@ -289,20 +300,20 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
       return fr
         ? {
             subject: 'Le souci de paiement est réglé',
-            preheader: 'Vous pouvez réessayer, par carte bancaire ou par Mobile Money.',
+            preheader: 'Vous pouvez réessayer dès maintenant.',
             paragraphs: [
               `Votre paiement pour la formule ${plan} n’est pas passé à cause d’un problème de notre côté.`,
-              'C’est réglé : vous pouvez réessayer, par carte bancaire ou par Mobile Money.',
+              'C’est réglé : vous pouvez réessayer dès maintenant.',
             ],
             cta: { label: 'Réessayer →', href },
             signature: SIGN_FR,
           }
         : {
             subject: 'The payment problem is fixed',
-            preheader: 'You can try again, by bank card or mobile money.',
+            preheader: 'You can try again now.',
             paragraphs: [
               `Your payment for the ${plan} plan did not go through because of a problem on our side.`,
-              'That is fixed: you can try again, by bank card or mobile money.',
+              'That is fixed: you can try again now.',
             ],
             cta: { label: 'Try again →', href },
             signature: SIGN_EN,
@@ -318,8 +329,8 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
               'Les causes les plus fréquentes :',
               '• un solde insuffisant',
               '• un code de confirmation non validé à temps',
-              '• une carte refusée par la banque',
-              'Vous pouvez réessayer, ou choisir l’autre moyen de paiement : carte bancaire ou Mobile Money.',
+              '• un numéro Mobile Money mal saisi',
+              'Vous pouvez réessayer, avec le même numéro ou un autre.',
             ],
             cta: { label: 'Réessayer →', href },
             signature: SIGN_FR,
@@ -332,8 +343,8 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
               'The most common causes:',
               '• not enough balance',
               '• a confirmation code not entered in time',
-              '• a card declined by the bank',
-              'You can try again, or use the other payment method: bank card or mobile money.',
+              '• a mobile money number typed wrong',
+              'You can try again, with the same number or another one.',
             ],
             cta: { label: 'Try again →', href },
             signature: SIGN_EN,

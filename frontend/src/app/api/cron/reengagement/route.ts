@@ -90,8 +90,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       ...(dryRun ? { dryRun: true } : {}),
     });
 
-    // The purchase relances (checkout.ts), behind their own switch: off
-    // until SasPay activates the card (owner, 2026-12-09).
+    // The purchase relances (checkout.ts), behind their own switch: on
+    // since 2026-12-13 (owner: « active-les »).
     const checkout = CHECKOUT_RELANCES_ENABLED
       ? await runCheckoutRelances({
           prisma,

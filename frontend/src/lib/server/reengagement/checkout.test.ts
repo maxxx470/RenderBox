@@ -4,6 +4,7 @@ import {
   CHECKOUT_KINDS,
   CHECKOUT_RELANCES_ENABLED,
   CHECKOUT_RELANCE_SINCE,
+  checkoutBody,
   checkoutEmail,
   pickCheckoutRelance,
   type CheckoutAttempt,
@@ -29,21 +30,36 @@ const facts = (o: Partial<Parameters<typeof pickCheckoutRelance>[0]> = {}) => ({
 });
 
 describe('pickCheckoutRelance', () => {
-  it('stays off until SasPay activates the card', () => {
-    expect(CHECKOUT_RELANCES_ENABLED).toBe(false);
+  it('is on since 2026-12-13', () => {
+    expect(CHECKOUT_RELANCES_ENABLED).toBe(true);
   });
 
-  it('sends the announcement once to the backlog', () => {
+  it('holds the announcement back by default: the backlog gets nothing', () => {
+    const old = att({ createdAt: new Date('2026-11-21T07:25:00Z'), status: 'FAILED' });
+    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')).toBeNull();
+  });
+
+  it('sends the announcement once to the backlog when switched on', () => {
+    const on = { announce: true };
     const old = att({ createdAt: new Date('2026-11-21T07:25:00Z'), status: 'FAILED' });
     const now = after(2 * D);
-    expect(pickCheckoutRelance(facts({ attempts: [old] }), now, 'u')?.kind).toBe(
+    expect(pickCheckoutRelance(facts({ attempts: [old] }), now, 'u', on)?.kind).toBe(
       'checkout_announce',
     );
     const sent = [{ kind: 'checkout_announce', sentAt: after(0) }];
-    expect(pickCheckoutRelance(facts({ attempts: [old], sent }), after(D), 'u')).toBeNull();
-    expect(pickCheckoutRelance(facts({ attempts: [old], sent }), after(4 * D), 'u')?.kind).toBe(
+    expect(pickCheckoutRelance(facts({ attempts: [old], sent }), after(D), 'u', on)).toBeNull();
+    expect(pickCheckoutRelance(facts({ attempts: [old], sent }), after(4 * D), 'u', on)?.kind).toBe(
       'checkout_reminder',
     );
+  });
+
+  it('never mentions a bank card in any text', () => {
+    for (const kind of CHECKOUT_KINDS) {
+      for (const locale of ['fr', 'en'] as const) {
+        const text = JSON.stringify(checkoutBody(kind, 'standard', locale)).toLowerCase();
+        expect(text).not.toMatch(/carte|card/);
+      }
+    }
   });
 
   it('classifies a fresh attempt', () => {

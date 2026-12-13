@@ -1428,7 +1428,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.relances.whenLapsed7': '7 days after the end',
   'admin.relances.whenLapsed30': '30 days after the end, then stop',
   'admin.relances.whenWinback': '90 days without a plan, once a semester',
-  'admin.relances.groupCheckout': 'Tried to buy without paying (waiting for SasPay)',
+  'admin.relances.groupCheckout': 'Tried to buy without paying',
   'admin.relances.name.checkout_announce': 'Every payment works now',
   'admin.relances.name.checkout_expired': 'Your plan is waiting',
   'admin.relances.name.checkout_abandoned': 'What held you back?',

@@ -27,7 +27,12 @@
  * back to `false` and redeploy if the card ever stops being offered — the
  * copy must never promise a method Moneriz's own page does not show.
  */
-export const CARD_PAYMENTS_ENABLED = true;
+// Off again since 2026-12-13 (owner: « les paiements par carte bancaire ne
+// sont pas encore corrigés sur Chariow »): Chariow's card checkout is still
+// blocked, so the site says mobile money only and « la carte bancaire n'est
+// pas encore disponible ». Back to `true` once a real card payment goes
+// through on Chariow.
+export const CARD_PAYMENTS_ENABLED = false;
 
 /**
  * The six countries Moneriz covered for mobile money, in XOF only (Moneriz's
