@@ -4,7 +4,7 @@
 // the whole interface and the command bar; only when he launches a render
 // without a plan or without enough credits does a small page open with the
 // plans, so he just picks one). The same three PricingCard as the landing and
-// /app/tarifs, the same checkout (POST /api/payments/checkout → Moneriz).
+// /app/tarifs, the same checkout (POST /api/payments/checkout → Chariow).
 //
 // Opened through the app chrome (`useAppChrome().openPlans(reason)`), from
 // the image generator, a project and the Améliorer page.
@@ -14,7 +14,7 @@ import { PRICING_TIERS, type PricingTierId } from '@/lib/pricing-tiers';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import { useToast } from '@/contexts/ToastContext';
 import { PricingCard } from '../PricingCard';
-import { MonerizCheckoutFrame, useMonerizCheckout } from '../MonerizCheckout';
+import { PlanCheckoutFrame, usePlanCheckout } from '../PlanCheckout';
 import { paymentMethodsNoteKey } from '@/lib/payment-methods';
 
 export type PlansReason = 'noTier' | 'noCredits';
@@ -41,7 +41,7 @@ export function PlansDialog({
   const { t } = useLocale();
   const { toast } = useToast();
   const [checkoutTier, setCheckoutTier] = useState<PricingTierId | null>(null);
-  const { session, start: startCheckout, close: closeCheckout } = useMonerizCheckout();
+  const { session, start: startCheckout, close: closeCheckout } = usePlanCheckout();
   const [errors, setErrors] = useState<Record<PricingTierId, string | null>>({
     decouverte: null,
     standard: null,
@@ -64,8 +64,8 @@ export function PlansDialog({
     setCheckoutTier(tier);
     setErrors((prev) => ({ ...prev, [tier]: null }));
     try {
-      // Opens the payment on this very page (the Moneriz iframe); it only
-      // leaves RenderPro if Moneriz refused the embed.
+      // Asks for the customer's details, then sends them to Chariow's
+      // hosted payment page.
       const ok = await startCheckout(tier);
       if (!ok) throw new Error('checkout');
       setCheckoutTier(null);
@@ -135,7 +135,7 @@ export function PlansDialog({
           </div>
         </div>
       </div>
-      {session && <MonerizCheckoutFrame session={session} onClose={closeCheckout} />}
+      {session && <PlanCheckoutFrame session={session} onClose={closeCheckout} />}
     </>
   );
 }

@@ -24,7 +24,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { PRICING_TIERS, type PricingTierId } from '@/lib/pricing-tiers';
 import { imageRange } from '@/lib/provider-cost';
 import { PricingCard, TIER_NAME_KEY } from '../../PricingCard';
-import { MonerizCheckoutFrame, useMonerizCheckout } from '../../MonerizCheckout';
+import { PlanCheckoutFrame, usePlanCheckout } from '../../PlanCheckout';
 import { AppSurface, type AppSurfaceProps } from '../AppSurface';
 import { paymentMethodsNoteKey } from '@/lib/payment-methods';
 
@@ -53,7 +53,7 @@ export function TarifsClient({
   const { toast } = useToast();
   const intl = locale === 'fr' ? 'fr-FR' : 'en-US';
   const [checkoutTier, setCheckoutTier] = useState<PricingTierId | null>(null);
-  const { session, start: startCheckout, close: closeCheckout } = useMonerizCheckout();
+  const { session, start: startCheckout, close: closeCheckout } = usePlanCheckout();
   const [errors, setErrors] = useState<Record<PricingTierId, string | null>>({
     decouverte: null,
     standard: null,
@@ -71,8 +71,8 @@ export function TarifsClient({
     setCheckoutTier(tier);
     setErrors((prev) => ({ ...prev, [tier]: null }));
     try {
-      // Opens the payment on this very page (the Moneriz iframe); it only
-      // leaves RenderPro if Moneriz refused the embed.
+      // Asks for the customer's details, then sends them to Chariow's
+      // hosted payment page.
       const ok = await startCheckout(tier);
       if (!ok) throw new Error('checkout');
       setCheckoutTier(null);
@@ -170,7 +170,7 @@ export function TarifsClient({
           </ul>
         )}
       </section>
-      {session && <MonerizCheckoutFrame session={session} onClose={closeCheckout} />}
+      {session && <PlanCheckoutFrame session={session} onClose={closeCheckout} />}
     </AppSurface>
   );
 }

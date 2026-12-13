@@ -5,32 +5,25 @@
 // the same one the webhook and the cron use, so « credit at most once » has
 // a single implementation per provider.
 //
-// Chariow (since 2026-11-28) and Moneriz (2026-11-02, kept as fallback). Orders carrying any other
-// provider are refused rather than guessed at: Maketou's code was removed on
-// 2026-11-03, none of its orders was left payable (4 failed, 5 expired, none
-// pending), so nothing it opened can settle any more.
+// Chariow only (since 2026-12-13, when the SasPay and Moneriz code was
+// deleted — their keys had left Vercel, so none of their orders could be
+// re-verified any more). Orders carrying any other provider are refused
+// rather than guessed at, as Maketou's were from 2026-11-03.
 export const runtime = 'nodejs';
 
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
-import { reconcileMonerizOrder } from '@/lib/server/payments/moneriz-reconcile';
-import { MonerizNotConfiguredError, MonerizApiError } from '@/lib/server/payments/moneriz';
 import {
   ChariowApiError,
   ChariowNotConfiguredError,
   reconcileChariowOrder,
 } from '@/lib/server/payments/chariow';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
-import {
-  SaspayApiError,
-  SaspayNotConfiguredError,
-  reconcileSaspayOrder,
-} from '@/lib/server/payments/saspay';
 
-/** Providers this route knows how to re-verify. SasPay since 2026-12-09. */
-const SUPPORTED = new Set(['moneriz', 'chariow', 'saspay']);
+/** The one provider this route knows how to re-verify. */
+const SUPPORTED = new Set(['chariow']);
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
@@ -44,13 +37,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // Either way the order is still checked against the signed-in account
     // below, so neither parameter grants access to anything.
     const orderId = req.nextUrl.searchParams.get('orderId');
-    // Moneriz's successUrl adds `checkout_session_id`, `payment_id`,
-    // `status` and `reference` of its own. None of them is proof of
-    // payment — the order is re-verified server-side either way — but the
-    // session id lets us find the order when our own ?orderId= is absent.
     const token =
       req.nextUrl.searchParams.get('token') ??
-      req.nextUrl.searchParams.get('checkout_session_id') ??
       req.nextUrl.searchParams.get('sessionId') ??
       req.nextUrl.searchParams.get('cartId');
     if (!orderId && !token) {
@@ -81,32 +69,19 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
 
     try {
-      const result =
-        order.provider === 'chariow'
-          ? await reconcileChariowOrder(prisma, order)
-          : order.provider === 'saspay'
-            ? await reconcileSaspayOrder(prisma, order)
-            : await reconcileMonerizOrder(prisma, order);
+      const result = await reconcileChariowOrder(prisma, order);
       return NextResponse.json(
         { status: result.status },
         { headers: { 'x-request-id': ctx.requestId } },
       );
     } catch (e) {
-      if (
-        e instanceof MonerizNotConfiguredError ||
-        e instanceof ChariowNotConfiguredError ||
-        e instanceof SaspayNotConfiguredError
-      ) {
+      if (e instanceof ChariowNotConfiguredError) {
         return NextResponse.json(
           { code: 'PAYMENT_PROVIDER_UNCONFIGURED', message: 'Payment provider not configured' },
           { status: 503, headers: { 'x-request-id': ctx.requestId } },
         );
       }
-      if (
-        e instanceof MonerizApiError ||
-        e instanceof ChariowApiError ||
-        e instanceof SaspayApiError
-      ) {
+      if (e instanceof ChariowApiError) {
         // Transient provider-side hiccup — the webhook and the reconcile
         // cron will retry. Report the order's last-known local status rather
         // than 502ing the customer's return page.

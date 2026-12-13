@@ -1086,23 +1086,9 @@ const en: Record<keyof typeof fr, string> = {
   'parametres.paymentsAll': 'See all',
   'parametres.paid': 'Paid',
 
-  // Paying on our own page (the Moneriz iframe, 2026-11-02). No amount, no
-  // credit figure and no payment method named here: prices live in
-  // pricing-tiers.ts, and Moneriz's own page says what it accepts — naming a
-  // method here would promise one that may not be enabled.
-  'paiement.title': 'Your payment',
+  // The details form before Chariow's payment page. No amount and no credit
+  // figure here: prices live in pricing-tiers.ts.
   'paiement.close': 'Close',
-  'paiement.phoneHint':
-    'Mobile money: a confirmation request arrives on your phone. Type your PIN there right away. If it does not respond to taps, close chat bubbles and the blue-light filter, then start the payment again.',
-  'paiement.secureNote': 'Payment secured by Moneriz. You stay on RenderPro.',
-  'paiement.verifying': 'Payment received, confirming with your provider…',
-  'paiement.successTitle': 'Payment confirmed',
-  'paiement.successBody': 'Thank you — your plan is active and your credits are available.',
-  'paiement.successCta': 'Start generating',
-  'paiement.failedBody': 'The payment did not go through. Nothing was charged. You can try again.',
-  'paiement.failedCta': 'Try again',
-  'paiement.resumeBody': 'Your bank requires a check that this window cannot display.',
-  'paiement.resumeLink': 'Finish the payment in a new tab',
   'paiement.detailsTitle': 'Your details',
   'paiement.detailsBody':
     "Payment happens on Chariow's secure page. Enter the number that will pay: your operator will send the confirmation request to it.",
@@ -1112,8 +1098,6 @@ const en: Record<keyof typeof fr, string> = {
   'paiement.country': 'Country',
   'paiement.detailsCta': 'Continue to payment',
   'paiement.detailsBusy': 'Opening the payment…',
-  'paiement.cardOr': 'or',
-  'paiement.cardCta': 'Pay by bank card',
   'paiement.detailsError': 'The payment could not open. Check the number and try again.',
   'paiementRetour.checking': 'Verifying your payment…',
   'paiementRetour.paidTitle': 'Payment confirmed',

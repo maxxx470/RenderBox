@@ -1,6 +1,6 @@
 // Single source of truth for RenderPro's 3 plans and their credits — read by
 // the shared plan card (PricingCard, on the landing AND on /app/tarifs), the
-// server-side Moneriz checkout route and the credit gate
+// server-side checkout route and the credit gate
 // (lib/server/generation/tier-quota.ts). Prices, credits and the list of what
 // a plan includes live HERE; what each action costs lives in
 // lib/provider-cost.ts (the Kie grid, 2026-10-22); the dictionaries only hold

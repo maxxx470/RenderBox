@@ -1,9 +1,8 @@
 /**
  * Chariow provider — RenderPro's payment integration since 2026-11-28
- * (owner: « on va remplacer Moneriz par Chariow »). Moneriz stays wired as
- * the fallback until a real Chariow payment has gone through: the checkout
- * route uses Chariow as soon as CHARIOW_API_KEY and CHARIOW_WEBHOOK_SECRET
- * are set, Moneriz otherwise.
+ * (owner: « on va remplacer Moneriz par Chariow »), and its only one since
+ * the SasPay and Moneriz code was deleted (2026-12-13). The checkout route
+ * answers 503 until CHARIOW_API_KEY and CHARIOW_WEBHOOK_SECRET are set.
  *
  * The contract (chariow.dev, read 2026-11-28):
  *   1. POST /v1/checkout { product_id, email, first_name, last_name,
@@ -33,10 +32,7 @@ import type { Order, PrismaClient } from '@prisma/client';
 import { getOrderMetadataTier, getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
 import { activateTier } from '@/lib/server/generation/tier-quota';
 import { log } from '@/lib/server/observability/log';
-import { alertAdminsIfStockShort } from './moneriz-reconcile';
-import { isMonerizConfigured } from './moneriz';
-import { CHARIOW_MOBILE_MONEY_COUNTRIES } from '@/lib/payment-methods';
-import { isSaspayConfigured, withFailureReason } from './saspay';
+import { alertAdminsIfStockShort, withFailureReason } from './order-helpers';
 
 const BASE_URL = 'https://api.chariow.com/v1';
 const TIMEOUT_MS = 15_000;
@@ -85,42 +81,6 @@ export function isChariowConfigured(): boolean {
 
 export function isChariowWebhookConfigured(): boolean {
   return webhookSecret() !== null;
-}
-
-/**
- * Which provider a NEW checkout goes to. `PAYMENT_PROVIDER=moneriz` forces
- * the old one back without removing the Chariow keys.
- */
-export function activeCheckoutProvider(): 'chariow' | 'moneriz' {
-  if (process.env.PAYMENT_PROVIDER?.trim().toLowerCase() === 'moneriz') return 'moneriz';
-  return isChariowConfigured() ? 'chariow' : 'moneriz';
-}
-
-/**
- * The provider for ONE visitor, by the country Vercel reads off their IP
- * (2026-12-08, owner: Chariow's card payments are blocked — a customer in
- * Myanmar could not pay — so « Moneriz va apparaître seulement pour les pays
- * qui n'ont pas de mobile money et qui veulent payer par carte »):
- *   - the six mobile-money countries keep Chariow;
- *   - any other KNOWN country gets Moneriz's card checkout, once
- *     MONERIZ_SECRET_KEY is set (Chariow otherwise, as before);
- *   - an unknown country (no header, off Vercel) stays on Chariow.
- * `PAYMENT_PROVIDER=moneriz` and a missing Chariow config still send
- * everyone to Moneriz, exactly as `activeCheckoutProvider` does.
- * Never pass `User.country` here: it is free text, not an ISO code.
- */
-export function checkoutProviderFor(
-  countryHeader: string | null | undefined,
-): 'chariow' | 'moneriz' | 'saspay' {
-  const base = activeCheckoutProvider();
-  if (base === 'moneriz') return 'moneriz';
-  const country = countryHeader?.trim().toUpperCase() ?? '';
-  if (!/^[A-Z]{2}$/.test(country) || country === 'XX') return 'chariow';
-  if ((CHARIOW_MOBILE_MONEY_COUNTRIES as readonly string[]).includes(country)) return 'chariow';
-  // 2026-12-09 (owner): SasPay's card checkout first, once its two keys are
-  // on Vercel; Moneriz's card (switched off on its side that day) otherwise.
-  if (isSaspayConfigured()) return 'saspay';
-  return isMonerizConfigured() ? 'moneriz' : 'chariow';
 }
 
 // ───────────────────────────────────────────────────────────────────────

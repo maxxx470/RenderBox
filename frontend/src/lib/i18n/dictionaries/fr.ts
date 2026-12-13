@@ -1118,26 +1118,9 @@ const fr = {
   'parametres.paymentsAll': 'Tout voir',
   'parametres.paid': 'Payé',
 
-  // Le paiement sur notre propre page (iframe Moneriz, 2026-11-02). Aucun
-  // montant, aucun nombre de crédits et aucun moyen de paiement ici : les
-  // prix vivent dans pricing-tiers.ts, et c'est la page de Moneriz qui dit
-  // ce qu'elle accepte — l'annoncer ici serait une promesse qu'on ne tient
-  // pas si la carte bancaire n'est pas activée.
-  'paiement.title': 'Votre paiement',
+  // Le formulaire de coordonnées avant la page de paiement Chariow. Aucun
+  // montant ni nombre de crédits ici : les prix vivent dans pricing-tiers.ts.
   'paiement.close': 'Fermer',
-  'paiement.phoneHint':
-    'Mobile money : une demande de confirmation arrive sur votre téléphone. Saisissez-y votre code secret sans tarder. Si elle ne réagit pas au toucher, fermez les bulles de discussion et le filtre de lumière bleue, puis relancez le paiement.',
-  'paiement.secureNote': 'Paiement sécurisé par Moneriz. Vous restez sur RenderPro.',
-  'paiement.verifying': 'Paiement reçu, nous confirmons auprès de votre opérateur…',
-  'paiement.successTitle': 'Paiement confirmé',
-  'paiement.successBody': 'Merci — votre formule est active et vos crédits sont disponibles.',
-  'paiement.successCta': 'Commencer à générer',
-  'paiement.failedBody':
-    "Le paiement n'a pas abouti. Aucun montant n'a été prélevé. Vous pouvez réessayer.",
-  'paiement.failedCta': 'Réessayer',
-  'paiement.resumeBody':
-    'Votre banque demande une vérification que cette fenêtre ne peut pas afficher.',
-  'paiement.resumeLink': 'Terminer le paiement dans un nouvel onglet',
   'paiement.detailsTitle': 'Vos coordonnées',
   'paiement.detailsBody':
     'Le paiement se fait sur la page sécurisée de Chariow. Indiquez le numéro qui va payer : votre opérateur y enverra la demande de confirmation.',
@@ -1147,8 +1130,6 @@ const fr = {
   'paiement.country': 'Pays',
   'paiement.detailsCta': 'Continuer vers le paiement',
   'paiement.detailsBusy': 'Ouverture du paiement…',
-  'paiement.cardOr': 'ou',
-  'paiement.cardCta': 'Payer par carte bancaire',
   'paiement.detailsError': "Le paiement n'a pas pu s'ouvrir. Vérifiez le numéro et réessayez.",
   'paiementRetour.checking': 'Vérification du paiement…',
   'paiementRetour.paidTitle': 'Paiement confirmé',

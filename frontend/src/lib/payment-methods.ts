@@ -30,10 +30,8 @@
 export const CARD_PAYMENTS_ENABLED = true;
 
 /**
- * The six countries Moneriz covers for mobile money, in XOF only — the same
- * list as MONERIZ_COUNTRIES in lib/server/payments/moneriz.ts, repeated here
- * because this file is client-safe and that one is `server-only`. A test
- * pins the two together so they cannot drift.
+ * The six countries Moneriz covered for mobile money, in XOF only (Moneriz's
+ * code was deleted on 2026-12-13; the list stays as the base of Chariow's).
  *
  * We name the COUNTRIES and never the operators: the operators differ per
  * country, Moneriz syncs its catalogue every 72 h, and its own page lists
@@ -50,9 +48,10 @@ export const MOBILE_MONEY_COUNTRIES = ['BJ', 'BF', 'CI', 'ML', 'SN', 'TG'] as co
  * BF, CD and SN (8 sales or more each), GA, GN and ML (a few), and NE and CG
  * have paid sales too. Until that day only Moneriz's six were kept on
  * Chariow, so a Cameroonian — 102 mobile-money sales on those stores — was
- * sent to a card checkout that did not work. Every other country gets the
- * card checkout (SasPay, else Moneriz). Nigeria, Liberia, Ethiopia and Cape
- * Verde showed one sale each, too little to move them.
+ * sent to a card checkout that did not work. Nigeria, Liberia, Ethiopia and
+ * Cape Verde showed one sale each, too little to move them. Since 2026-12-13
+ * every country pays on Chariow (the SasPay and Moneriz code was deleted);
+ * this list is what the pricing copy names, pinned by payment-methods.test.ts.
  */
 export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
   ...MOBILE_MONEY_COUNTRIES,
@@ -63,14 +62,6 @@ export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
   'GN',
   'NE',
 ] as const;
-
-/**
- * SasPay's bank card (2026-12-09): its hosted page showed the card greyed
- * « Contactez-nous pour activer ce moyen de paiement » on the first real
- * session, crypto only. The « Payer par carte bancaire » button stays hidden
- * until SasPay activates the card — flip to true then, and redeploy.
- */
-export const SASPAY_CARD_ENABLED = true; // owner: keep the button while SasPay activates the card
 
 /** Which sentence the pricing surfaces show, given the card's real state. */
 export function paymentMethodsNoteKey(): 'tarifs.methodsNote' | 'tarifs.methodsNoteWithCard' {

@@ -7,47 +7,15 @@ mockNextCookies();
 
 vi.mock('@/lib/server/auth', () => ({ verifyCsrf: vi.fn() }));
 vi.mock('@/lib/server/middleware', () => ({ requireAuth: vi.fn() }));
-vi.mock('@/lib/server/payments/moneriz', async () => {
-  // isMonerizEmbedSetupError and monerizCountry are pure — keep the real
-  // ones, so the fallback test exercises the real classification rather than
-  // a mock that would pass whatever it is told.
-  const actual = await vi.importActual<typeof import('@/lib/server/payments/moneriz')>(
-    '@/lib/server/payments/moneriz',
-  );
-  return {
-    ...actual,
-    monerizCheckout: vi.fn(),
-    isMonerizConfigured: vi.fn(),
-    getTierAmount: vi.fn(() => 15000),
-  };
-});
 
 import { verifyCsrf } from '@/lib/server/auth';
 import { requireAuth } from '@/lib/server/middleware';
-import {
-  monerizCheckout,
-  isMonerizConfigured,
-  MonerizApiError,
-} from '@/lib/server/payments/moneriz';
 import { POST } from './route';
 
 const mockVerifyCsrf = vi.mocked(verifyCsrf);
 const mockRequireAuth = vi.mocked(requireAuth);
-const mockCheckout = vi.mocked(monerizCheckout);
-const mockConfigured = vi.mocked(isMonerizConfigured);
 
 const authedCtx = { user: { sub: 'user-1', email: 'me@example.com' } };
-
-const SESSION = {
-  sessionId: 'cs_1',
-  checkoutUrl: 'https://moneriz.com/payer/cs_1',
-  embedUrl: 'https://moneriz.com/integrer/tok_1',
-  embedToken: 'tok_1',
-  integrationMode: 'iframe',
-  // Moneriz sessions last 30 minutes by default; the Order's expiry follows
-  // it so the two cannot drift.
-  expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-};
 
 function makeReq(body: unknown = { tier: 'standard' }): NextRequest {
   return new NextRequest('http://test/api/payments/checkout', {
@@ -72,135 +40,20 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyCsrf.mockReturnValue(null);
   mockRequireAuth.mockResolvedValue(authedCtx);
-  mockConfigured.mockReturnValue(true);
+  vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
+  vi.stubEnv('CHARIOW_WEBHOOK_SECRET', 'whsec_x');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
-describe('POST /api/payments/checkout', () => {
-  it('creates a PENDING Order, opens an iframe session, persists the session id, returns 201', async () => {
-    withUserAndOrder();
-    mockCheckout.mockResolvedValueOnce(SESSION);
-
-    const res = await POST(makeReq({ tier: 'standard' }));
-    expect(res.status).toBe(201);
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body).toMatchObject({
-      orderId: 'order-1',
-      sessionId: 'cs_1',
-      embedUrl: SESSION.embedUrl,
-      embedToken: 'tok_1',
-      paymentUrl: SESSION.checkoutUrl,
-      amount: 15000,
-      currency: 'XOF',
-    });
-
-    // The Order is ours, PENDING, in XOF, against this provider.
-    expect(prismaMock.order.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          userId: 'user-1',
-          amount: 15000,
-          currency: 'XOF',
-          status: 'PENDING',
-          provider: 'moneriz',
-          metadata: { tier: 'standard' },
-        }),
-      }),
-    );
-    // The session id is what reconcile looks the order up by, and the
-    // Order's expiry follows the session's rather than our own 24 h.
-    expect(prismaMock.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'order-1' },
-        data: expect.objectContaining({
-          providerChargeId: 'cs_1',
-          expiresAt: new Date(SESSION.expiresAt),
-        }),
-      }),
-    );
-  });
-
-  it('asks for the iframe mode and names our own origin as the embed origin', async () => {
-    withUserAndOrder();
-    mockCheckout.mockResolvedValueOnce(SESSION);
-
-    await POST(makeReq());
-
-    const input = mockCheckout.mock.calls[0]?.[0];
-    expect(input?.integrationMode).toBe('iframe');
-    // An exact origin, no path: Moneriz refuses anything else.
-    expect(input?.embedOrigin).toBe('http://test');
-    // Our Order id is both the reference and the idempotency key.
-    expect(input?.reference).toBe('order-1');
-  });
-
-  it('falls back to the hosted page when Moneriz refuses the embed, instead of losing the sale', async () => {
-    withUserAndOrder();
-    mockCheckout
-      .mockRejectedValueOnce(new MonerizApiError('nope', 400, 'EMBED_ORIGIN_NOT_ALLOWED'))
-      .mockResolvedValueOnce({ ...SESSION, embedUrl: null, integrationMode: 'redirect' });
-
-    const res = await POST(makeReq());
-    expect(res.status).toBe(201);
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body.embedUrl).toBeNull();
-    expect(body.paymentUrl).toBe(SESSION.checkoutUrl);
-    // Second attempt, this time plainly redirected.
-    expect(mockCheckout).toHaveBeenCalledTimes(2);
-    expect(mockCheckout.mock.calls[1]?.[0]?.integrationMode).toBe('redirect');
-    // The order was NOT failed — it is still payable.
-    expect(prismaMock.order.update).not.toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: 'FAILED' } }),
-    );
-  });
-
-  it('does not retry a refusal that is not about the embed', async () => {
-    withUserAndOrder();
-    mockCheckout.mockRejectedValueOnce(new MonerizApiError('nope', 400, 'VALIDATION_ERROR'));
-
-    await POST(makeReq());
-    expect(mockCheckout).toHaveBeenCalledTimes(1);
-  });
-
-  it('fails the Order on a refusal that proves no session was created', async () => {
-    withUserAndOrder();
-    // A 4xx naming its own code: Moneriz created nothing, so the Order is
-    // dead and can say so at once.
-    mockCheckout.mockRejectedValueOnce(new MonerizApiError('nope', 400, 'VALIDATION_ERROR'));
-
-    const res = await POST(makeReq());
-    expect(res.status).toBe(502);
-    expect(prismaMock.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: 'FAILED' } }),
-    );
-  });
-
-  it('leaves the Order payable when the outcome is unknown, instead of declaring it dead', async () => {
-    withUserAndOrder();
-    // A network error or a timeout: a session may exist and may still be
-    // paid. Failing the Order here would lie about an order being paid.
-    mockCheckout.mockRejectedValueOnce(new Error('network'));
-
+describe('POST /api/payments/checkout — guards', () => {
+  it('503 PAYMENT_PROVIDER_UNCONFIGURED without the Chariow keys — no Order is created', async () => {
+    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', '');
     const res = await POST(makeReq());
     expect(res.status).toBe(503);
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body.code).toBe('PAYMENT_RESULT_UNKNOWN');
-    expect(prismaMock.order.update).not.toHaveBeenCalled();
-  });
-
-  it('treats a Moneriz 5xx as unknown too, not as a certain refusal', async () => {
-    withUserAndOrder();
-    mockCheckout.mockRejectedValueOnce(new MonerizApiError('boom', 500, 'SERVER_ERROR'));
-
-    const res = await POST(makeReq());
-    expect(res.status).toBe(503);
-    expect(prismaMock.order.update).not.toHaveBeenCalled();
-  });
-
-  it('503 PAYMENT_PROVIDER_UNCONFIGURED without a secret key — no Order is created', async () => {
-    mockConfigured.mockReturnValue(false);
-
-    const res = await POST(makeReq());
-    expect(res.status).toBe(503);
+    expect(((await res.json()) as { code: string }).code).toBe('PAYMENT_PROVIDER_UNCONFIGURED');
     expect(prismaMock.order.create).not.toHaveBeenCalled();
   });
 
@@ -229,41 +82,35 @@ describe('POST /api/payments/checkout', () => {
 describe('POST /api/payments/checkout — Chariow', () => {
   const CUSTOMER = { firstName: 'Ama', lastName: 'Koffi', phone: '90 12 34 56', country: 'TG' };
 
-  beforeEach(() => {
-    vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
-    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', 'whsec_x');
-    vi.stubEnv('PAYMENT_PROVIDER', '');
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-  });
-
-  it('routes a card-only country (Myanmar) to Moneriz even with Chariow on', async () => {
-    withUserAndOrder();
-    mockCheckout.mockResolvedValueOnce(SESSION);
-    const req = makeReq({ tier: 'standard' });
-    req.headers.set('x-vercel-ip-country', 'MM');
-    const res = await POST(req);
-    expect(res.status).toBe(201);
-    expect(mockCheckout).toHaveBeenCalled();
-    expect(prismaMock.order.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ provider: 'moneriz' }) }),
-    );
+  it('sends every country to Chariow, a card-only one (Myanmar) included', async () => {
+    for (const country of ['TG', 'MM']) {
+      prismaMock.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        email: 'me@example.com',
+        name: 'Ama Koffi',
+        phone: null,
+      } as never);
+      const req = makeReq({ tier: 'standard' });
+      req.headers.set('x-vercel-ip-country', country);
+      const res = await POST(req);
+      expect(res.status).toBe(422);
+      expect(((await res.json()) as { defaults: { country: string } }).defaults.country).toBe(
+        country,
+      );
+    }
+    expect(prismaMock.order.create).not.toHaveBeenCalled();
   });
 
-  it('keeps a mobile-money country (Togo) on Chariow', async () => {
+  it('still accepts the old `mode` / `method` fields and ignores them', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce({
       id: 'user-1',
       email: 'me@example.com',
       name: 'Ama Koffi',
       phone: null,
     } as never);
-    const req = makeReq({ tier: 'standard' });
-    req.headers.set('x-vercel-ip-country', 'TG');
-    const res = await POST(req);
+    const res = await POST(makeReq({ tier: 'standard', mode: 'redirect', method: 'card' }));
     expect(res.status).toBe(422);
-    expect(mockCheckout).not.toHaveBeenCalled();
+    expect(await res.json()).not.toHaveProperty('cardAvailable');
   });
 
   it('asks for the customer details first, prefilled from the account, without an Order', async () => {
@@ -341,6 +188,37 @@ describe('POST /api/payments/checkout — Chariow', () => {
     );
     const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER }));
     expect(res.status).toBe(502);
+    expect(prismaMock.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { status: 'FAILED' } }),
+    );
+  });
+  it('leaves the Order payable when the outcome is unknown, instead of declaring it dead', async () => {
+    withUserAndOrder();
+    prismaMock.user.update.mockResolvedValueOnce({} as never);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('network');
+      }),
+    );
+    const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER }));
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { code: string }).code).toBe('PAYMENT_RESULT_UNKNOWN');
+    expect(prismaMock.order.update).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 and fails the Order on already_purchased', async () => {
+    withUserAndOrder();
+    prismaMock.user.update.mockResolvedValueOnce({} as never);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ data: { step: 'already_purchased' } }), { status: 200 }),
+      ),
+    );
+    const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER }));
+    expect(res.status).toBe(409);
     expect(prismaMock.order.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { status: 'FAILED' } }),
     );

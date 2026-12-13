@@ -47,7 +47,7 @@ import { PricingCard } from './PricingCard';
 import { LanguageInlineSwitch } from '@/components/LanguageToggle';
 import { PublicMobileMenu } from '@/components/PublicMobileMenu';
 import { useAuth } from '@/contexts/AuthContext';
-import { MonerizCheckoutFrame, useMonerizCheckout } from './MonerizCheckout';
+import { PlanCheckoutFrame, usePlanCheckout } from './PlanCheckout';
 import { PRICING_TIERS, type PricingTierId } from '@/lib/pricing-tiers';
 import { Reveal } from './Reveal';
 import { PresentationVideo } from './PresentationVideo';
@@ -316,7 +316,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [checkoutTier, setCheckoutTier] = useState<PricingTierId | null>(null);
-  const { session, start: startCheckout, close: closeCheckout } = useMonerizCheckout();
+  const { session, start: startCheckout, close: closeCheckout } = usePlanCheckout();
   const [checkoutErrors, setCheckoutErrors] = useState<Record<PricingTierId, string | null>>({
     decouverte: null,
     standard: null,
@@ -366,8 +366,8 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
     setCheckoutTier(tier);
     setCheckoutErrors((prev) => ({ ...prev, [tier]: null }));
     try {
-      // Opens the payment on this very page (the Moneriz iframe); it only
-      // leaves RenderPro if Moneriz refused the embed.
+      // Asks for the customer's details, then sends them to Chariow's
+      // hosted payment page.
       const ok = await startCheckout(tier);
       if (!ok) throw new Error('checkout');
       setCheckoutTier(null);
@@ -1171,7 +1171,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
           the page exists for rather than a secondary link. */}
       <StickyBar visible={pastHero} href={startHref} label={t('landing.heroCtaPrimary')} />
 
-      {session && <MonerizCheckoutFrame session={session} onClose={closeCheckout} />}
+      {session && <PlanCheckoutFrame session={session} onClose={closeCheckout} />}
     </main>
   );
 }

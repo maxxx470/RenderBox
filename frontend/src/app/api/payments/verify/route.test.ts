@@ -7,23 +7,31 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
 vi.mock('@/lib/server/middleware', () => ({ requireAuth: vi.fn() }));
-vi.mock('@/lib/server/payments/moneriz-reconcile', () => ({ reconcileMonerizOrder: vi.fn() }));
+vi.mock('@/lib/server/payments/chariow', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/server/payments/chariow')>(
+    '@/lib/server/payments/chariow',
+  )),
+  reconcileChariowOrder: vi.fn(),
+}));
 
 import { requireAuth } from '@/lib/server/middleware';
-import { reconcileMonerizOrder } from '@/lib/server/payments/moneriz-reconcile';
-import { MonerizApiError, MonerizNotConfiguredError } from '@/lib/server/payments/moneriz';
+import {
+  ChariowApiError,
+  ChariowNotConfiguredError,
+  reconcileChariowOrder,
+} from '@/lib/server/payments/chariow';
 import { GET } from './route';
 
 const mockRequireAuth = vi.mocked(requireAuth);
-const mockReconcile = vi.mocked(reconcileMonerizOrder);
+const mockReconcile = vi.mocked(reconcileChariowOrder);
 const authedCtx = { user: { sub: 'user-1', email: 'me@example.com' } };
 
 const ORDER = {
   id: 'o1',
   userId: 'user-1',
   status: 'PENDING',
-  providerChargeId: 'cs_1',
-  provider: 'moneriz',
+  providerChargeId: 'sal_1',
+  provider: 'chariow',
   metadata: { tier: 'standard' },
   amount: 15000,
   currency: 'XOF',
@@ -82,11 +90,11 @@ describe('finding the order by payment token', () => {
     prismaMock.order.findFirst.mockResolvedValueOnce(ORDER as never);
     mockReconcile.mockResolvedValueOnce({ changed: true, status: 'PAID' });
 
-    const res = await GET(makeReq('token=cs_1'));
+    const res = await GET(makeReq('token=sal_1'));
 
     expect(res.status).toBe(200);
     const where = prismaMock.order.findFirst.mock.calls[0]?.[0]?.where as Record<string, unknown>;
-    expect(where).toEqual({ providerChargeId: 'cs_1' });
+    expect(where).toEqual({ providerChargeId: 'sal_1' });
   });
 
   it('still refuses another account’s order found by token', async () => {
@@ -95,7 +103,7 @@ describe('finding the order by payment token', () => {
       userId: 'someone-else',
     } as never);
 
-    const res = await GET(makeReq('token=cs_1'));
+    const res = await GET(makeReq('token=sal_1'));
 
     // The token is not a credential: the order is still checked against the
     // signed-in account, so knowing a token grants nothing.
@@ -107,17 +115,17 @@ describe('finding the order by payment token', () => {
     prismaMock.order.findFirst.mockResolvedValueOnce(ORDER as never);
     mockReconcile.mockResolvedValueOnce({ changed: false, status: 'PENDING' });
 
-    await GET(makeReq('orderId=o1&token=cs_1'));
+    await GET(makeReq('orderId=o1&token=sal_1'));
 
     const where = prismaMock.order.findFirst.mock.calls[0]?.[0]?.where as Record<string, unknown>;
     expect(where).toEqual({ id: 'o1' });
   });
 });
 
-describe('when Moneriz itself is unreachable', () => {
-  it('falls back to the last-known local status on a transient MonerizApiError', async () => {
+describe('when Chariow itself is unreachable', () => {
+  it('falls back to the last-known local status on a transient ChariowApiError', async () => {
     prismaMock.order.findFirst.mockResolvedValueOnce(ORDER as never);
-    mockReconcile.mockRejectedValueOnce(new MonerizApiError('boom', 502));
+    mockReconcile.mockRejectedValueOnce(new ChariowApiError('boom', 502));
 
     const res = await GET(makeReq('orderId=o1'));
 
@@ -127,21 +135,21 @@ describe('when Moneriz itself is unreachable', () => {
     expect(await res.json()).toEqual({ status: 'PENDING' });
   });
 
-  it('503 when Moneriz is not configured', async () => {
+  it('503 when Chariow is not configured', async () => {
     prismaMock.order.findFirst.mockResolvedValueOnce(ORDER as never);
-    mockReconcile.mockRejectedValueOnce(new MonerizNotConfiguredError());
+    mockReconcile.mockRejectedValueOnce(new ChariowNotConfiguredError());
 
     const res = await GET(makeReq('orderId=o1'));
 
     expect(res.status).toBe(503);
   });
 
-  it('404 for an order from the removed provider — nothing of its can settle any more', async () => {
-    prismaMock.order.findFirst.mockResolvedValueOnce({
-      ...ORDER,
-      provider: 'maketou',
-    } as never);
-    const res = await GET(makeReq('orderId=o1'));
-    expect(res.status).toBe(404);
+  it('404 for an order from a removed provider — nothing of its can settle any more', async () => {
+    for (const provider of ['maketou', 'moneriz', 'saspay']) {
+      prismaMock.order.findFirst.mockResolvedValueOnce({ ...ORDER, provider } as never);
+      const res = await GET(makeReq('orderId=o1'));
+      expect(res.status).toBe(404);
+    }
+    expect(mockReconcile).not.toHaveBeenCalled();
   });
 });

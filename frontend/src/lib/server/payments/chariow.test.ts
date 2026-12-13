@@ -3,13 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/generation/tier-quota', () => ({ activateTier: vi.fn() }));
-vi.mock('./moneriz-reconcile', () => ({ alertAdminsIfStockShort: vi.fn(async () => {}) }));
+vi.mock('./order-helpers', async () => ({
+  ...(await vi.importActual<typeof import('./order-helpers')>('./order-helpers')),
+  alertAdminsIfStockShort: vi.fn(async () => {}),
+}));
 
 import {
   CHARIOW_PRODUCTS,
-  activeCheckoutProvider,
-  checkoutProviderFor,
   decideChariowStatus,
+  isChariowConfigured,
   isCompleteCustomer,
   parseChariowSale,
   reconcileChariowOrder,
@@ -136,71 +138,15 @@ describe('customer details', () => {
   });
 });
 
-describe('activeCheckoutProvider', () => {
-  it('uses Chariow only once both keys are set, unless forced back', () => {
+describe('isChariowConfigured', () => {
+  it('needs both the API key and the Pulse secret', () => {
     vi.stubEnv('CHARIOW_API_KEY', '');
     vi.stubEnv('CHARIOW_WEBHOOK_SECRET', '');
-    vi.stubEnv('PAYMENT_PROVIDER', '');
-    expect(activeCheckoutProvider()).toBe('moneriz');
+    expect(isChariowConfigured()).toBe(false);
     vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
-    expect(activeCheckoutProvider()).toBe('moneriz');
+    expect(isChariowConfigured()).toBe(false);
     vi.stubEnv('CHARIOW_WEBHOOK_SECRET', SECRET);
-    expect(activeCheckoutProvider()).toBe('chariow');
-    vi.stubEnv('PAYMENT_PROVIDER', 'moneriz');
-    expect(activeCheckoutProvider()).toBe('moneriz');
-  });
-});
-
-describe('checkoutProviderFor', () => {
-  function chariowOn() {
-    vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
-    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', SECRET);
-    vi.stubEnv('PAYMENT_PROVIDER', '');
-    vi.stubEnv('MONERIZ_SECRET_KEY', 'izp_live_sk_x');
-  }
-  afterEach(() => vi.unstubAllEnvs());
-
-  it('keeps Chariow for the six mobile-money countries', () => {
-    chariowOn();
-    for (const c of ['BJ', 'BF', 'CI', 'ML', 'SN', 'tg'])
-      expect(checkoutProviderFor(c)).toBe('chariow');
-  });
-  it('keeps Chariow for the mobile-money countries read on real sales (Cameroon…)', () => {
-    chariowOn();
-    for (const c of ['CM', 'CD', 'CG', 'GA', 'GN', 'NE'])
-      expect(checkoutProviderFor(c)).toBe('chariow');
-  });
-  it('sends every other known country to Moneriz (card) while SasPay has no keys', () => {
-    chariowOn();
-    vi.stubEnv('SASPAY_SECRET_KEY', '');
-    for (const c of ['MM', 'FR', 'US', 'NG', 'NA']) expect(checkoutProviderFor(c)).toBe('moneriz');
-  });
-  it('sends them to SasPay once both its keys are set — never a mobile-money country', () => {
-    chariowOn();
-    vi.stubEnv('SASPAY_SECRET_KEY', 'sk_live_x');
-    vi.stubEnv('SASPAY_WEBHOOK_SECRET', 'whsec_x');
-    for (const c of ['MM', 'FR', 'US', 'NA']) expect(checkoutProviderFor(c)).toBe('saspay');
-    for (const c of ['TG', 'CI', 'CM']) expect(checkoutProviderFor(c)).toBe('chariow');
-    vi.stubEnv('SASPAY_WEBHOOK_SECRET', '');
-    expect(checkoutProviderFor('MM')).toBe('moneriz');
-  });
-  it('stays on Chariow when the country is unknown', () => {
-    chariowOn();
-    for (const c of [null, undefined, '', 'XX', 'zzz'])
-      expect(checkoutProviderFor(c)).toBe('chariow');
-  });
-  it('stays on Chariow abroad while Moneriz has no key', () => {
-    chariowOn();
-    vi.stubEnv('MONERIZ_SECRET_KEY', '');
-    expect(checkoutProviderFor('MM')).toBe('chariow');
-  });
-  it('sends everyone to Moneriz when forced or when Chariow is off', () => {
-    chariowOn();
-    vi.stubEnv('PAYMENT_PROVIDER', 'moneriz');
-    expect(checkoutProviderFor('TG')).toBe('moneriz');
-    vi.stubEnv('PAYMENT_PROVIDER', '');
-    vi.stubEnv('CHARIOW_API_KEY', '');
-    expect(checkoutProviderFor('TG')).toBe('moneriz');
+    expect(isChariowConfigured()).toBe(true);
   });
 });
 

@@ -30,16 +30,6 @@ const GA_HOSTS = [
 ];
 const gaConfigured = (): boolean => Boolean(process.env.NEXT_PUBLIC_GA_ID);
 
-/**
- * Moneriz's checkout, mounted in an iframe on our own pages since
- * 2026-11-02 so the customer pays without leaving RenderPro. Both the apex
- * and a subdomain are named because the `embedUrl` Moneriz returns may sit
- * on either. Without this, `frame-src` falls back to default-src 'self' and
- * the payment frame would be blocked the day CSP_ENFORCE is turned on —
- * silently, in the browser, which is the one place no test would catch it.
- */
-const MONERIZ_FRAME_HOSTS = ['https://moneriz.com', 'https://*.moneriz.com'];
-
 /** The private R2 bucket the images and clips are read from, through short
  *  presigned URLs (lib/server/video/r2.ts; images since 2026-12-12). */
 const R2_STORAGE = 'https://*.r2.cloudflarestorage.com';
@@ -82,8 +72,10 @@ export function buildCsp(options: {
     // next/font self-hosts its files at build time — no external font origin.
     `font-src 'self'`,
     `connect-src ${connectSources(sentryDsn).join(' ')}`,
-    // The payment checkout, framed on our page (see MONERIZ_FRAME_HOSTS).
-    `frame-src 'self' ${MONERIZ_FRAME_HOSTS.join(' ')}`,
+    // Only our own pages are framed (the admin's e-mail preview). Moneriz's
+    // payment frame was allowed here until its code was deleted (2026-12-13);
+    // Chariow is a hosted page, never framed.
+    `frame-src 'self'`,
     // The service worker (public/sw.js) and the web app manifest.
     `worker-src 'self'`,
     `manifest-src 'self'`,

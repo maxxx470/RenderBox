@@ -215,7 +215,7 @@ export function priceNotVerifiedResponse(requestId: string): NextResponse {
 
 /**
  * Records a paid plan — called once an Order actually transitions to PAID
- * (moneriz-reconcile.ts, chariow-reconcile). Since 2026-12-05 the plan's
+ * (reconcileChariowOrder in payments/chariow.ts). Since 2026-12-05 the plan's
  * credits are ADDED to whatever is left (credits never expire, a purchase is
  * a top-up, as on Kie); `currentTier` becomes the plan just bought and
  * `tierPeriodStart` the purchase date. One atomic increment, so two
