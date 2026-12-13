@@ -34,9 +34,14 @@ describe('pickCheckoutRelance', () => {
     expect(CHECKOUT_RELANCES_ENABLED).toBe(true);
   });
 
-  it('holds the announcement back by default: the backlog gets nothing', () => {
+  it('sends the announcement by default since 2026-12-13, and none when held back', () => {
     const old = att({ createdAt: new Date('2026-11-21T07:25:00Z'), status: 'FAILED' });
-    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')).toBeNull();
+    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')?.kind).toBe(
+      'checkout_announce',
+    );
+    expect(
+      pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u', { announce: false }),
+    ).toBeNull();
   });
 
   it('sends the announcement once to the backlog when switched on', () => {
@@ -53,8 +58,27 @@ describe('pickCheckoutRelance', () => {
     );
   });
 
-  it('never mentions a bank card in any text', () => {
-    for (const kind of CHECKOUT_KINDS) {
+  it('the announcement lists the operators, no crypto, and says the card is in maintenance', () => {
+    const fr = JSON.stringify(checkoutBody('checkout_announce', 'standard', 'fr'));
+    const en = JSON.stringify(checkoutBody('checkout_announce', 'standard', 'en'));
+    for (const op of [
+      'Orange Money',
+      'MTN Mobile Money',
+      'Moov Money',
+      'Wave',
+      'Airtel Money',
+      'M-Pesa',
+    ]) {
+      expect(fr).toContain(op);
+      expect(en).toContain(op);
+    }
+    expect(fr).toMatch(/carte bancaire est actuellement en maintenance/);
+    expect(en).toMatch(/Card payment is currently under maintenance/);
+    expect(fr + en).not.toMatch(/crypto/i);
+  });
+
+  it('never mentions a bank card in the other texts', () => {
+    for (const kind of CHECKOUT_KINDS.filter((k) => k !== 'checkout_announce')) {
       for (const locale of ['fr', 'en'] as const) {
         const text = JSON.stringify(checkoutBody(kind, 'standard', locale)).toLowerCase();
         expect(text).not.toMatch(/carte|card/);

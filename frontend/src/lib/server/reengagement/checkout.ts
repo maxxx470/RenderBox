@@ -50,10 +50,11 @@ export const CHECKOUT_RELANCES_ENABLED = true;
 
 /**
  * The one-off « every payment works now » e-mail to the attempts made before
- * `CHECKOUT_RELANCE_SINCE`. Held back (2026-12-13): those attempts came from
- * card-only countries, and no card is offered, so the e-mail would be false.
+ * `CHECKOUT_RELANCE_SINCE`. Held back, then ON the same day (2026-12-13,
+ * owner) once its text listed the mobile money operators and said plainly
+ * that the card is under maintenance — no longer a false « everything works ».
  */
-export const CHECKOUT_ANNOUNCE_ENABLED = false;
+export const CHECKOUT_ANNOUNCE_ENABLED = true;
 
 /** Attempts before this get the one-off announcement, after it the per-case e-mail. */
 export const CHECKOUT_RELANCE_SINCE = new Date('2026-12-10T00:00:00Z');
@@ -222,24 +223,44 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
 
   switch (kind) {
     case 'checkout_announce':
+      // Rewritten 2026-12-13 (owner: list every method Chariow offers today,
+      // say the card is under maintenance and back shortly, so they wait for
+      // it). Chariow offers mobile money and the card, no crypto — its own
+      // FAQ and every sale seen on the owner's stores.
       return fr
         ? {
-            subject: 'Bonne nouvelle : le paiement fonctionne',
-            preheader: 'Par Mobile Money, en quelques secondes.',
+            subject: 'Votre formule RenderPro : les moyens de paiement disponibles',
+            preheader: 'Mobile Money dès maintenant, carte bancaire très bientôt.',
             paragraphs: [
               `Vous aviez essayé de prendre la formule ${plan} sur RenderPro, mais le paiement n’avait pas abouti.`,
-              'C’est réglé : le paiement par Mobile Money fonctionne maintenant.',
+              'Voici les moyens de paiement disponibles dès maintenant :',
+              '• Orange Money',
+              '• MTN Mobile Money',
+              '• Moov Money',
+              '• Wave',
+              '• Airtel Money',
+              '• M-Pesa',
+              'Le Mobile Money est accepté au Bénin, au Burkina Faso, au Cameroun, au Congo, en Côte d’Ivoire, au Gabon, en Guinée, au Mali, au Niger, en RD Congo, au Sénégal et au Togo.',
+              'Le paiement par carte bancaire est actuellement en maintenance. Tout sera rétabli dans un bref délai, et nous vous préviendrons dès qu’il sera de nouveau disponible.',
               tryFr,
             ],
             cta: { label: choose, href },
             signature: SIGN_FR,
           }
         : {
-            subject: 'Good news: payment works now',
-            preheader: 'By mobile money, in a few seconds.',
+            subject: 'Your RenderPro plan: the payment methods available',
+            preheader: 'Mobile money right now, bank card very soon.',
             paragraphs: [
               `You tried to get the ${plan} plan on RenderPro, but the payment did not go through.`,
-              'That is fixed: paying by mobile money works now.',
+              'Here are the payment methods available right now:',
+              '• Orange Money',
+              '• MTN Mobile Money',
+              '• Moov Money',
+              '• Wave',
+              '• Airtel Money',
+              '• M-Pesa',
+              'Mobile money is accepted in Benin, Burkina Faso, Cameroon, Congo, Côte d’Ivoire, Gabon, Guinea, Mali, Niger, DR Congo, Senegal and Togo.',
+              'Card payment is currently under maintenance. Everything will be back shortly, and we will let you know as soon as it is available again.',
               tryEn,
             ],
             cta: { label: choose, href },
