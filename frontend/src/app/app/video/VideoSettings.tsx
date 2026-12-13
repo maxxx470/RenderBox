@@ -37,11 +37,6 @@ import {
 const LABEL =
   'mb-1.5 block font-[family-name:var(--font-mono)] text-[10.5px] font-medium uppercase tracking-[0.14em] text-[#8A8896]';
 
-/** The screen gives the column about 740px; six renders keep « Images
- *  récentes » from pushing the settings out of sight. The whole set stays
- *  one click away in the Galerie. */
-const RECENT_SHOWN = 6;
-
 export interface RecentVideo {
   id: string;
   sourceNodeId: string | null;
@@ -116,9 +111,6 @@ export function VideoSettings({
   environment,
   intensity,
   onChange,
-  recent,
-  sourceId,
-  onPickRecent,
   videos,
   shownVideoId,
   onPickVideo,
@@ -131,10 +123,6 @@ export function VideoSettings({
     environment?: EnvironmentKey[];
     intensity?: IntensityKey;
   }) => void;
-  /** The account's own renders, in the column as on the generator. */
-  recent: readonly { id: string; projectName: string }[];
-  sourceId: string | null;
-  onPickRecent: (id: string) => void;
   /** The account's latest clips (« Vidéos récentes », 2026-12-13). */
   videos: readonly RecentVideo[];
   shownVideoId: string | null;
@@ -144,63 +132,71 @@ export function VideoSettings({
   const lang = locale === 'fr' ? 'fr' : 'en';
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <span className={LABEL}>{t('video.camera')}</span>
-        <div className="grid grid-cols-3 gap-1.5">
-          {CAMERA_MOVE_KEYS.map((key) => (
-            <Tile
-              key={key}
-              icon={cameraIcon(key)}
-              caption={cameraShort(key, lang)}
-              title={CAMERA_MOVES[key][lang]}
-              on={key === camera}
-              onClick={() => onChange({ camera: key })}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <span className={LABEL}>{t('video.environment')}</span>
-        <div className="grid grid-cols-4 gap-1.5">
-          {ENVIRONMENT_KEYS.map((key) => {
-            const on = environment.includes(key);
-            return (
+    // The shot settings stay put at the top; only « Vidéos récentes »
+    // scrolls, down to the last clip (owner, 2026-12-13: « le mouvement de
+    // caméra … et ce qui peut bouger soient fixes … s'il y a plusieurs
+    // vidéos … on doit pouvoir scroller »).
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      <div className="flex flex-shrink-0 flex-col gap-4">
+        <div>
+          <span className={LABEL}>{t('video.camera')}</span>
+          <div className="grid grid-cols-3 gap-1.5">
+            {CAMERA_MOVE_KEYS.map((key) => (
               <Tile
                 key={key}
-                icon={environmentIcon(key)}
-                caption={environmentShort(key, lang)}
-                title={ENVIRONMENT_ELEMENTS[key][lang]}
-                on={on}
-                onClick={() =>
-                  onChange({
-                    environment: on ? environment.filter((k) => k !== key) : [...environment, key],
-                  })
-                }
+                icon={cameraIcon(key)}
+                caption={cameraShort(key, lang)}
+                title={CAMERA_MOVES[key][lang]}
+                on={key === camera}
+                onClick={() => onChange({ camera: key })}
               />
-            );
-          })}
+            ))}
+          </div>
         </div>
-        <p className="mt-1.5 text-[11px] leading-snug text-[#8A8896]">
-          {t('video.environmentNote')}
-        </p>
-      </div>
 
-      <div>
-        <span className={LABEL}>{t('video.intensity')}</span>
-        <div className="flex flex-wrap gap-1.5">
-          {INTENSITY_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={key === intensity}
-              onClick={() => onChange({ intensity: key })}
-              className={`cursor-pointer ${key === intensity ? CHIP_ACTIVE : CHIP_BASE}`}
-            >
-              {ANIMATION_INTENSITY[key][lang]}
-            </button>
-          ))}
+        <div>
+          <span className={LABEL}>{t('video.environment')}</span>
+          <div className="grid grid-cols-4 gap-1.5">
+            {ENVIRONMENT_KEYS.map((key) => {
+              const on = environment.includes(key);
+              return (
+                <Tile
+                  key={key}
+                  icon={environmentIcon(key)}
+                  caption={environmentShort(key, lang)}
+                  title={ENVIRONMENT_ELEMENTS[key][lang]}
+                  on={on}
+                  onClick={() =>
+                    onChange({
+                      environment: on
+                        ? environment.filter((k) => k !== key)
+                        : [...environment, key],
+                    })
+                  }
+                />
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-[11px] leading-snug text-[#8A8896]">
+            {t('video.environmentNote')}
+          </p>
+        </div>
+
+        <div>
+          <span className={LABEL}>{t('video.intensity')}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {INTENSITY_KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={key === intensity}
+                onClick={() => onChange({ intensity: key })}
+                className={`cursor-pointer ${key === intensity ? CHIP_ACTIVE : CHIP_BASE}`}
+              >
+                {ANIMATION_INTENSITY[key][lang]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -208,15 +204,15 @@ export function VideoSettings({
           (owner, 2026-12-13). Each clip is shown by the IMAGE it animated,
           with a play mark: a <video> thumbnail would download part of every
           clip just to draw the column. A click shows the clip on the stage. */}
-      <div>
+      <div className="-mx-4 flex min-h-0 flex-1 flex-col border-t border-[#ECECF2] px-4 pt-3">
         <span className={LABEL}>{t('video.recentVideos')}</span>
         {videos.length === 0 ? (
           <p className="text-[11.5px] leading-snug text-[#8A8896]">
             {t('video.recentVideosEmpty')}
           </p>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5">
-            {videos.slice(0, RECENT_SHOWN).map((v) => {
+          <div className="-mx-1 grid min-h-0 flex-1 auto-rows-min grid-cols-3 gap-1.5 overflow-y-auto px-1 pb-1">
+            {videos.map((v) => {
               const ready = v.status === 'SUCCEEDED';
               const failed = v.status === 'FAILED' || v.status === 'EXPIRED';
               return (
@@ -260,31 +256,6 @@ export function VideoSettings({
           </div>
         )}
       </div>
-
-      {recent.length > 0 && (
-        <div>
-          <span className={LABEL}>{t('video.recent')}</span>
-          <div className="grid grid-cols-3 gap-1.5">
-            {recent.slice(0, RECENT_SHOWN).map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                title={r.projectName}
-                onClick={() => onPickRecent(r.id)}
-                className={`aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-lg ${
-                  r.id === sourceId ? 'ring-2 ring-[#2948FC]' : 'ring-1 ring-[#ECECF2]'
-                }`}
-              >
-                <img
-                  src={`/api/render-nodes/${r.id}/image?size=thumb`}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

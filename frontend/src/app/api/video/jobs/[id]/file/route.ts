@@ -20,7 +20,12 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
-import { r2KeyFrom, signedVideoUrl, VIDEO_URL_TTL_SECONDS } from '@/lib/server/video/r2';
+import {
+  r2KeyFrom,
+  signedObjectUrl,
+  signedVideoUrl,
+  VIDEO_URL_TTL_SECONDS,
+} from '@/lib/server/video/r2';
 
 export async function GET(
   req: NextRequest,
@@ -43,7 +48,13 @@ export async function GET(
 
   const key = r2KeyFrom(job.blobUrl);
   if (key) {
-    const url = await signedVideoUrl(key);
+    // `?download=1` (2026-12-13, the « Télécharger » button under the clip):
+    // a `download` attribute is ignored once the link redirects to R2, so R2
+    // itself is asked to serve the file as an attachment.
+    const download = req.nextUrl.searchParams.get('download') === '1';
+    const url = download
+      ? await signedObjectUrl(key, VIDEO_URL_TTL_SECONDS, `renderpro-${id}.mp4`)
+      : await signedVideoUrl(key);
     return NextResponse.redirect(url, {
       status: 302,
       // The redirect itself may be cached only as long as the link lives,

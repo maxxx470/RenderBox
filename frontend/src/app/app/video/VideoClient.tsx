@@ -19,6 +19,7 @@
 // Image to video only. The source is one of the account's own renders, or an
 // image attached with the « + », which is uploaded first and becomes one.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Download } from 'react-iconly';
 import { AppFrame } from '../AppFrame';
 import type { AppSurfaceProps } from '../AppSurface';
 import { MOBILE_NAV_PAD, PHONE_STICKY_BAR } from '../MobileNav';
@@ -365,6 +366,21 @@ export function VideoClient({
                       preload="none"
                       className="w-full rounded-xl bg-black"
                     />
+                  ) : null}
+                  {shownReady ? (
+                    // The same blue button as under an image render (owner,
+                    // 2026-12-13: « un peu comme sur la page de génération
+                    // d'images »).
+                    <div className="mt-2 flex">
+                      <a
+                        href={`/api/video/jobs/${shownReady.id}/file?download=1`}
+                        download={`renderpro-${shownReady.id}.mp4`}
+                        className="flex h-[30px] items-center gap-1.5 rounded-lg bg-[#2948FC] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#1E36D6]"
+                      >
+                        <Download set="curved" size={15} primaryColor="#ffffff" />
+                        {t('images.download')}
+                      </a>
+                    </div>
                   ) : (
                     <div className="flex h-44 flex-col items-center justify-center gap-2 rounded-xl bg-white px-4 text-center text-[13px] text-[#8A8896]">
                       {/* The module's own mark — the engine cards wear their
@@ -436,19 +452,13 @@ export function VideoClient({
         <aside
           className={`${
             panelOpen ? 'flex' : 'hidden'
-          } fixed bottom-0 right-0 top-16 z-[35] w-[300px] flex-col overflow-y-auto bg-white px-4 py-4.5 ${MOBILE_NAV_PAD} min-[900px]:static min-[900px]:z-auto min-[900px]:flex min-[900px]:flex-shrink-0 min-[900px]:border-l min-[900px]:border-[#ECECF2]`}
+          } fixed bottom-0 right-0 top-16 z-[35] w-[300px] flex-col overflow-hidden bg-white px-4 py-4.5 ${MOBILE_NAV_PAD} min-[900px]:static min-[900px]:z-auto min-[900px]:flex min-[900px]:flex-shrink-0 min-[900px]:border-l min-[900px]:border-[#ECECF2]`}
         >
           <VideoSettings
             camera={state.camera}
             environment={state.environment}
             intensity={state.intensity}
             onChange={(next) => setState((s) => ({ ...s, ...next }))}
-            recent={recent}
-            sourceId={sourceId}
-            onPickRecent={(id) => {
-              setSourceId(id);
-              setPanelOpen(false);
-            }}
             videos={jobs.map((j) => ({
               id: j.id,
               sourceNodeId: j.sourceNodeId,
