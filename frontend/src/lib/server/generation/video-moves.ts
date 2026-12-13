@@ -26,14 +26,16 @@ export const CAMERA_MOVES = {
     en: 'Static camera',
     shortFr: 'Fixe',
     shortEn: 'Static',
-    prompt: 'The camera remains completely static, locked on a tripod. No camera movement at all.',
+    prompt:
+      'The camera remains completely static, locked on a tripod. No pan, tilt, zoom, travel or shake at all; only the elements of the scene may move.',
   },
   push_in: {
     fr: 'Avancée lente',
     en: 'Slow push in',
     shortFr: 'Avancée',
     shortEn: 'Push in',
-    prompt: 'The camera slowly pushes in towards the building on a straight dolly track.',
+    prompt:
+      'The camera slowly moves straight forward towards the building on a dolly track, keeping its viewing direction fixed. Natural parallax between foreground and background. No rotation, no zoom, constant height.',
   },
   pull_out: {
     fr: 'Recul lent',
@@ -41,21 +43,23 @@ export const CAMERA_MOVES = {
     shortFr: 'Recul',
     shortEn: 'Pull out',
     prompt:
-      'The camera slowly pulls back from the building on a straight dolly track, revealing more of the scene.',
+      'The camera slowly moves straight backward away from the building on a dolly track, keeping its viewing direction fixed and gradually revealing the full scene. Natural parallax. No rotation, no zoom, constant height.',
   },
   pan_left: {
     fr: 'Panoramique gauche',
     en: 'Pan left',
     shortFr: 'Pano. gauche',
     shortEn: 'Pan left',
-    prompt: 'The camera pans slowly to the left from a fixed position.',
+    prompt:
+      'The camera pans slowly to the left from a locked position, rotating only on its vertical axis to reveal more of the scene. No travel, tilt or zoom.',
   },
   pan_right: {
     fr: 'Panoramique droite',
     en: 'Pan right',
     shortFr: 'Pano. droite',
     shortEn: 'Pan right',
-    prompt: 'The camera pans slowly to the right from a fixed position.',
+    prompt:
+      'The camera pans slowly to the right from a locked position, rotating only on its vertical axis to reveal more of the scene. No travel, tilt or zoom.',
   },
   tilt_up: {
     fr: 'Inclinaison vers le haut',
@@ -63,14 +67,15 @@ export const CAMERA_MOVES = {
     shortFr: 'Vers le haut',
     shortEn: 'Tilt up',
     prompt:
-      'The camera tilts slowly upward from a fixed position, following the height of the building.',
+      'The camera slowly angles upward from a locked position, following the height of the building and revealing more of the scene above. No travel or zoom.',
   },
   tilt_down: {
     fr: 'Inclinaison vers le bas',
     en: 'Tilt down',
     shortFr: 'Vers le bas',
     shortEn: 'Tilt down',
-    prompt: 'The camera tilts slowly downward from a fixed position, towards the ground level.',
+    prompt:
+      'The camera slowly angles downward from a locked position, revealing more of the scene below towards ground level. No travel or zoom.',
   },
   orbit_left: {
     fr: 'Orbite vers la gauche',
@@ -78,7 +83,7 @@ export const CAMERA_MOVES = {
     shortFr: 'Orbite gauche',
     shortEn: 'Orbit left',
     prompt:
-      'The camera orbits slowly around the building towards the left, keeping the building centred in frame.',
+      'The camera slowly arcs to the left around the building, keeping it centred in frame. Maintain a constant height and distance, with smooth, steady motion.',
   },
   orbit_right: {
     fr: 'Orbite vers la droite',
@@ -86,14 +91,15 @@ export const CAMERA_MOVES = {
     shortFr: 'Orbite droite',
     shortEn: 'Orbit right',
     prompt:
-      'The camera orbits slowly around the building towards the right, keeping the building centred in frame.',
+      'The camera slowly arcs to the right around the building, keeping it centred in frame. Maintain a constant height and distance, with smooth, steady motion.',
   },
   drone: {
     fr: 'Survol en drone',
     en: 'Drone flyover',
     shortFr: 'Drone',
     shortEn: 'Drone',
-    prompt: 'An aerial drone shot flying smoothly over the building, gaining altitude.',
+    prompt:
+      'A smooth aerial drone shot rising steadily while staying centred on the building, revealing the site and its wider surroundings. Cinematic aerial motion, no sudden turns.',
   },
   dolly: {
     fr: 'Travelling cinématique',
@@ -101,7 +107,7 @@ export const CAMERA_MOVES = {
     shortFr: 'Travelling',
     shortEn: 'Dolly',
     prompt:
-      'A smooth cinematic dolly movement with a slight lateral drift, in the style of an architectural film.',
+      'A slow cinematic dolly slide sideways along the building, keeping the viewing direction fixed. Natural parallax between foreground and background, constant height, no rotation, in the style of an architectural film.',
   },
   walkthrough: {
     fr: 'Visite architecturale',
@@ -109,7 +115,7 @@ export const CAMERA_MOVES = {
     shortFr: 'Visite',
     shortEn: 'Walkthrough',
     prompt:
-      'A steady walkthrough moving forward through the architectural space at human eye level.',
+      'A first-person camera moving forward through the architectural space at eye level, with a gentle natural walking rhythm and an occasional slow look left and right. Smooth, natural movement. No visible body, hands or arms.',
   },
 } as const;
 
