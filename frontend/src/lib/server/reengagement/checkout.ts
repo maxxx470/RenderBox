@@ -50,11 +50,10 @@ export const CHECKOUT_RELANCES_ENABLED = true;
 
 /**
  * The one-off « every payment works now » e-mail to the attempts made before
- * `CHECKOUT_RELANCE_SINCE`. Held back, then ON the same day (2026-12-13,
- * owner) once its text listed the mobile money operators and said plainly
- * that the card is under maintenance — no longer a false « everything works ».
+ * `CHECKOUT_RELANCE_SINCE`. Held back (2026-12-13) until the owner approves
+ * its new text (crypto + mobile money listed, card « en maintenance »).
  */
-export const CHECKOUT_ANNOUNCE_ENABLED = true;
+export const CHECKOUT_ANNOUNCE_ENABLED = false;
 
 /** Attempts before this get the one-off announcement, after it the per-case e-mail. */
 export const CHECKOUT_RELANCE_SINCE = new Date('2026-12-10T00:00:00Z');
@@ -225,18 +224,22 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
     case 'checkout_announce':
       // Rewritten 2026-12-13 (owner: list every method Chariow offers today,
       // say the card is under maintenance and back shortly, so they wait for
-      // it). Chariow offers mobile money and the card, no crypto — its own
-      // FAQ and every sale seen on the owner's stores.
+      // it). Read on RenderPro's own Chariow checkout that day: mobile money in
+      // the African countries, crypto (USDT, Bitcoin, Ethereum) in every
+      // country — the only method shown in Myanmar —, no card.
       return fr
         ? {
             subject: 'Votre formule RenderPro : les moyens de paiement disponibles',
-            preheader: 'Mobile Money dès maintenant, carte bancaire très bientôt.',
+            preheader: 'Crypto et Mobile Money dès maintenant, carte bancaire très bientôt.',
             paragraphs: [
               `Vous aviez essayé de prendre la formule ${plan} sur RenderPro, mais le paiement n’avait pas abouti.`,
               'Voici les moyens de paiement disponibles dès maintenant :',
+              '• Cryptomonnaies : Tether (USDT), Bitcoin ou Ethereum, depuis n’importe quel pays',
+              'Et le Mobile Money, selon votre pays :',
               '• Orange Money',
               '• MTN Mobile Money',
               '• Moov Money',
+              '• Mixx by Yas',
               '• Wave',
               '• Airtel Money',
               '• M-Pesa',
@@ -249,13 +252,16 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
           }
         : {
             subject: 'Your RenderPro plan: the payment methods available',
-            preheader: 'Mobile money right now, bank card very soon.',
+            preheader: 'Crypto and mobile money right now, bank card very soon.',
             paragraphs: [
               `You tried to get the ${plan} plan on RenderPro, but the payment did not go through.`,
               'Here are the payment methods available right now:',
+              '• Cryptocurrency: Tether (USDT), Bitcoin or Ethereum, from any country',
+              'And mobile money, depending on your country:',
               '• Orange Money',
               '• MTN Mobile Money',
               '• Moov Money',
+              '• Mixx by Yas',
               '• Wave',
               '• Airtel Money',
               '• M-Pesa',

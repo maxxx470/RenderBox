@@ -34,14 +34,9 @@ describe('pickCheckoutRelance', () => {
     expect(CHECKOUT_RELANCES_ENABLED).toBe(true);
   });
 
-  it('sends the announcement by default since 2026-12-13, and none when held back', () => {
+  it('holds the announcement back by default: the backlog gets nothing', () => {
     const old = att({ createdAt: new Date('2026-11-21T07:25:00Z'), status: 'FAILED' });
-    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')?.kind).toBe(
-      'checkout_announce',
-    );
-    expect(
-      pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u', { announce: false }),
-    ).toBeNull();
+    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')).toBeNull();
   });
 
   it('sends the announcement once to the backlog when switched on', () => {
@@ -58,7 +53,7 @@ describe('pickCheckoutRelance', () => {
     );
   });
 
-  it('the announcement lists the operators, no crypto, and says the card is in maintenance', () => {
+  it('the announcement lists crypto and the operators, and says the card is in maintenance', () => {
     const fr = JSON.stringify(checkoutBody('checkout_announce', 'standard', 'fr'));
     const en = JSON.stringify(checkoutBody('checkout_announce', 'standard', 'en'));
     for (const op of [
@@ -74,7 +69,8 @@ describe('pickCheckoutRelance', () => {
     }
     expect(fr).toMatch(/carte bancaire est actuellement en maintenance/);
     expect(en).toMatch(/Card payment is currently under maintenance/);
-    expect(fr + en).not.toMatch(/crypto/i);
+    expect(fr).toMatch(/Tether \(USDT\), Bitcoin ou Ethereum/);
+    expect(en).toMatch(/Tether \(USDT\), Bitcoin or Ethereum/);
   });
 
   it('never mentions a bank card in the other texts', () => {
