@@ -1,0 +1,30 @@
+# Purchase relances sent by hand (2026-12-13, owner: « envoie-les tout de
+# suite, manuellement »). Calls the reengagement cron with only=checkout, so
+# the regular relances keep their 09:10 pass. Start with dry_run (decides,
+# sends nothing), read the counts, then run it again without.
+name: relances-paiement
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Décider sans rien envoyer'
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the purchase relances
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DRY: ${{ inputs.dry_run && '1' || '0' }}
+        run: |
+          curl -sS --fail-with-body --max-time 290 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://www.renderpro.app/api/cron/reengagement?only=checkout&dryRun=$DRY"
+          echo

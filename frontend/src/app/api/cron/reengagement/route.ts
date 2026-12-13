@@ -81,14 +81,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const sendLimit =
       Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, SEND_LIMIT) : SEND_LIMIT;
 
-    const result = await runReengagement({
-      prisma,
-      mailer: createMailer({ RESEND_API_KEY: key, EMAIL_FROM: from }),
-      secret,
-      requestId: ctx.requestId,
-      sendLimit,
-      ...(dryRun ? { dryRun: true } : {}),
-    });
+    // `only=checkout` (2026-12-13, owner: « envoie-les tout de suite,
+    // manuellement ») runs the purchase relances alone, leaving the regular
+    // ones to their 09:10 pass. Triggered by hand from the
+    // relances-paiement GitHub workflow, behind the same secret.
+    const checkoutOnly = params.get('only') === 'checkout';
+    const result = checkoutOnly
+      ? { skipped: 'checkout-only' as const }
+      : await runReengagement({
+          prisma,
+          mailer: createMailer({ RESEND_API_KEY: key, EMAIL_FROM: from }),
+          secret,
+          requestId: ctx.requestId,
+          sendLimit,
+          ...(dryRun ? { dryRun: true } : {}),
+        });
 
     // The purchase relances (checkout.ts), behind their own switch: on
     // since 2026-12-13 (owner: « active-les »).
