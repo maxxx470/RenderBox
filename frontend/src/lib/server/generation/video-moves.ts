@@ -77,6 +77,14 @@ export const CAMERA_MOVES = {
     prompt:
       'The camera slowly angles downward from a locked position, revealing more of the scene below towards ground level. No travel or zoom.',
   },
+  rise: {
+    fr: 'Élévation verticale',
+    en: 'Vertical rise',
+    shortFr: 'Élévation',
+    shortEn: 'Rise',
+    prompt:
+      'The camera slowly moves straight upward, like a crane or pedestal, keeping its viewing direction fixed and level. Natural parallax as the viewpoint rises. No rotation, tilt or zoom.',
+  },
   orbit_left: {
     fr: 'Orbite vers la gauche',
     en: 'Orbit left',
@@ -116,6 +124,14 @@ export const CAMERA_MOVES = {
     shortEn: 'Walkthrough',
     prompt:
       'A first-person camera moving forward through the architectural space at eye level, with a gentle natural walking rhythm and an occasional slow look left and right. Smooth, natural movement. No visible body, hands or arms.',
+  },
+  focus: {
+    fr: 'Mise au point',
+    en: 'Focus pull',
+    shortFr: 'Mise au point',
+    shortEn: 'Focus',
+    prompt:
+      'A slow cinematic camera move with a very shallow depth of field and a smooth focus pull, gradually shifting focus between a foreground detail and the building behind it, with soft, realistic lens bokeh. The building stays sharp once in focus.',
   },
 } as const;
 

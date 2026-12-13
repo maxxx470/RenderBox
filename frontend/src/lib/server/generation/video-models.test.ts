@@ -207,7 +207,7 @@ describe('the architectural preservation engine', () => {
   });
 
   it('keeps the twelve movements and the eleven elements of the brief', () => {
-    expect(CAMERA_MOVE_KEYS).toHaveLength(12);
+    expect(CAMERA_MOVE_KEYS).toHaveLength(14);
     expect(ENVIRONMENT_KEYS).toHaveLength(11);
     expect(Object.keys(ANIMATION_INTENSITY)).toEqual(['subtle', 'natural', 'dynamic']);
   });
