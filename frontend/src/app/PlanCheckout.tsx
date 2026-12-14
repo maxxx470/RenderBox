@@ -222,7 +222,7 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
           <span className="flex gap-2">
             <select
               aria-label={t('paiement.country')}
-              className={`${field} w-[46%] flex-shrink-0`}
+              className={`${field.replace('w-full', 'w-[46%]')} flex-shrink-0`}
               value={form.country}
               onChange={(e) => setForm({ ...form, country: e.target.value })}
             >
@@ -233,7 +233,7 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
               ))}
             </select>
             <input
-              className={field}
+              className={field.replace('w-full', 'min-w-0 flex-1')}
               value={form.phone}
               inputMode="tel"
               autoComplete="tel-national"
