@@ -1,12 +1,15 @@
 // POST /api/payments/checkout — body { tier: "decouverte"|"standard"|"pro" }.
 // Creates a PENDING Order for that tier's fixed XOF amount and opens a
-// Chariow checkout for it — RenderPro's only payment provider since the
-// SasPay and Moneriz code was deleted (2026-12-13).
+// MAKETOU cart for it — every new checkout since 2026-12-13 (owner: the
+// whole checkout moves from Chariow to Maketou, whose hosted page offers
+// bank cards, mobile money and crypto). Chariow orders opened before still
+// settle through their own webhook and /api/payments/verify; no new Chariow
+// checkout is created here.
 //
-// Chariow needs a first name, a last name and a phone, so the first call
-// answers 422 CUSTOMER_DETAILS_REQUIRED with what the account knows; the
-// dialog collects them and calls again, then redirects to Chariow's hosted
-// page (`paymentUrl`, no `embedUrl`).
+// Maketou needs a first and a last name (the phone is optional), so the
+// first call answers 422 CUSTOMER_DETAILS_REQUIRED with what the account
+// knows; the dialog collects them and calls again, then redirects to
+// Maketou's hosted page (`paymentUrl`, no `embedUrl`).
 //
 // No Idempotency-Key header is required of our client — this is a "buy now"
 // click from /app/tarifs or the plans dialog, not a retryable API.
@@ -18,41 +21,46 @@ import { z } from 'zod';
 import { verifyCsrf } from '@/lib/server/auth';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
-import { getTierAmount } from '@/lib/server/payments/order-helpers';
+import { getTierAmount, withFailureReason } from '@/lib/server/payments/order-helpers';
 import { getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
 import { createLogger } from '@/lib/server/logger';
 import {
-  chariowCheckout,
-  digitsOnly,
-  isChariowCertainRefusal,
-  isChariowConfigured,
-  isCompleteCustomer,
-  splitName,
-  type ChariowCustomer,
-} from '@/lib/server/payments/chariow';
+  isMaketouCertainRefusal,
+  isMaketouConfigured,
+  maketouCheckout,
+  splitAccountName,
+  type MaketouApiError,
+} from '@/lib/server/payments/maketou';
+import { internationalPhone, localPhone } from '@/lib/phone-countries';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 const log = createLogger();
 
 const ORDER_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24h — matches the order-expiration cron's PENDING sweep
 
+/** Where Maketou is told to notify each cart (per-cart webhookUrl). */
+const DEFAULT_APP_URL = 'https://www.renderpro.app';
+
 const Body = z.object({
   tier: z.enum(['decouverte', 'standard', 'pro']),
-  // Chariow (2026-11-28) requires a first name, a last name and a phone.
-  // The dialog sends them once the server has answered
+  // Sent by the dialog once the server has answered
   // CUSTOMER_DETAILS_REQUIRED with what the account already knows.
   customer: z
     .object({
       firstName: z.string().trim().min(1).max(50),
       lastName: z.string().trim().min(1).max(50),
-      phone: z.string().trim().min(6).max(30),
+      // Optional since Maketou (2026-12-13); an empty string means none.
+      phone: z.string().trim().max(30).optional(),
       country: z
         .string()
         .trim()
-        .regex(/^[A-Za-z]{2}$/),
+        .regex(/^[A-Za-z]{2}$/)
+        .optional(),
     })
     .optional(),
 });
+
+type GivenCustomer = NonNullable<z.infer<typeof Body>['customer']>;
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
@@ -73,7 +81,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
     const { tier } = parsed.data;
 
-    if (!isChariowConfigured()) {
+    // Both the API key and the one « Prix libre » product are needed.
+    if (!isMaketouConfigured()) {
       return NextResponse.json(
         { code: 'PAYMENT_PROVIDER_UNCONFIGURED', message: 'Payment provider not configured' },
         { status: 503, headers: { 'x-request-id': ctx.requestId } },
@@ -91,45 +100,49 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       );
     }
 
-    return chariowCheckoutResponse(req, ctx.requestId, user, tier, parsed.data.customer);
+    return maketouCheckoutResponse(req, ctx.requestId, user, tier, parsed.data.customer);
   });
 }
 
 /**
- * The Chariow path (2026-11-28). Chariow's checkout is a hosted page: the
- * answer carries `paymentUrl` and no `embedUrl`, which the dialog already
- * reads as « go there ». The customer comes back to /paiement/retour.
+ * The Maketou path (2026-12-13). A hosted page: the answer carries
+ * `paymentUrl` and no `embedUrl`, which the dialog reads as « go there ».
+ * The customer comes back to /paiement/retour?orderId=…&cartId=….
  */
-async function chariowCheckoutResponse(
+async function maketouCheckoutResponse(
   req: NextRequest,
   requestId: string,
   user: { id: string; email: string; name: string | null; phone: string | null },
   tier: PricingTierId,
-  given: ChariowCustomer | undefined,
+  given: GivenCustomer | undefined,
 ): Promise<NextResponse> {
   const headers = { 'x-request-id': requestId };
   const country = (given?.country ?? req.headers.get('x-vercel-ip-country') ?? 'TG').toUpperCase();
-  const known = splitName(user.name);
-  const customer: Partial<ChariowCustomer> = given
-    ? { ...given, country, phone: digitsOnly(given.phone) }
-    : { ...known, phone: digitsOnly(user.phone), country };
+  const known = splitAccountName(user.name);
 
-  // Asked every time unless the dialog sent them: a phone saved months ago
-  // may not be the one that will pay, and the operator prompt goes to it.
-  if (!given || !isCompleteCustomer(customer)) {
+  // Asked every time unless the dialog sent them, prefilled from the account.
+  if (!given) {
     return NextResponse.json(
       {
         code: 'CUSTOMER_DETAILS_REQUIRED',
         defaults: {
-          firstName: customer.firstName ?? known.firstName,
-          lastName: customer.lastName ?? known.lastName,
-          phone: customer.phone ?? '',
+          firstName: known.firstName,
+          lastName: known.lastName,
+          phone: localPhone(user.phone ?? '', country),
           country,
         },
       },
       { status: 422, headers },
     );
   }
+
+  const local = localPhone(given.phone ?? '', country);
+  const phone = local ? internationalPhone(local, country) : null;
+  const customer = {
+    firstName: given.firstName,
+    lastName: given.lastName,
+    ...(phone ? { phone } : {}),
+  };
 
   const amount = getTierAmount(tier);
   const order = await prisma.order.create({
@@ -140,57 +153,43 @@ async function chariowCheckoutResponse(
       status: 'PENDING',
       customerEmail: user.email,
       customerName: `${customer.firstName} ${customer.lastName}`.trim(),
-      customerPhone: customer.phone,
-      provider: 'chariow',
+      ...(phone ? { customerPhone: phone } : {}),
+      provider: 'maketou',
       metadata: { tier },
       expiresAt: new Date(Date.now() + ORDER_EXPIRY_MS),
     },
     select: { id: true },
   });
   // Remember the phone for next time, never overwriting one already set.
-  if (!user.phone) {
-    await prisma.user
-      .update({ where: { id: user.id }, data: { phone: customer.phone } })
-      .catch(() => undefined);
+  if (!user.phone && phone) {
+    await prisma.user.update({ where: { id: user.id }, data: { phone } }).catch(() => undefined);
   }
 
   const appUrl = (process.env.APP_URL ?? req.nextUrl.origin).replace(/\/+$/, '');
+  const webhookBase = (process.env.APP_URL ?? DEFAULT_APP_URL).replace(/\/+$/, '');
   try {
-    const result = await chariowCheckout({
+    const result = await maketouCheckout({
       tier,
       email: user.email,
       customer,
       orderId: order.id,
+      userId: user.id,
+      // Maketou appends `cartId` to it.
       redirectUrl: `${appUrl}/paiement/retour?orderId=${order.id}`,
+      webhookUrl: `${webhookBase}/api/webhooks/maketou`,
     });
-    if (result.step === 'already_purchased') {
-      log.warn('chariow checkout: already_purchased', { orderId: order.id, tier, requestId });
-      await prisma.order.update({ where: { id: order.id }, data: { status: 'FAILED' } });
-      return NextResponse.json(
-        { code: 'ALREADY_PURCHASED', message: 'Chariow refused a repeat purchase' },
-        { status: 409, headers },
-      );
-    }
     await prisma.order.update({
       where: { id: order.id },
-      data: {
-        ...(result.saleId ? { providerChargeId: result.saleId } : {}),
-        ...(result.step === 'payment' ? { paymentUrl: result.checkoutUrl } : {}),
-      },
+      data: { providerChargeId: result.cartId, paymentUrl: result.redirectUrl },
     });
     const pricing = getPricingTier(tier);
     return NextResponse.json(
       {
         orderId: order.id,
-        sessionId: result.saleId,
+        sessionId: result.cartId,
         embedUrl: null,
         embedToken: null,
-        // `completed` never happens for a paid product; the return page
-        // verifies the order either way.
-        paymentUrl:
-          result.step === 'payment'
-            ? result.checkoutUrl
-            : `${appUrl}/paiement/retour?orderId=${order.id}`,
+        paymentUrl: result.redirectUrl,
         integrationMode: 'redirect',
         amount,
         currency: 'XOF',
@@ -199,14 +198,32 @@ async function chariowCheckoutResponse(
       { status: 201, headers },
     );
   } catch (e) {
-    log.warn('chariow checkout failed', { orderId: order.id, err: String(e), requestId });
-    if (isChariowCertainRefusal(e)) {
-      await prisma.order.update({ where: { id: order.id }, data: { status: 'FAILED' } });
+    log.warn('maketou checkout failed', {
+      orderId: order.id,
+      err: String(e),
+      code: (e as Partial<MaketouApiError>)?.code ?? null,
+      requestId,
+    });
+    // A 4xx (INVALID_PRODUCT, INVALID_API_KEY, VALIDATION_ERROR,
+    // CUSTOMER_PRICE_BELOW_MINIMUM) created no cart: fail the order now.
+    if (isMaketouCertainRefusal(e)) {
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          status: 'FAILED',
+          metadata: withFailureReason(
+            { tier },
+            `maketou:checkout_${(e as MaketouApiError).code ?? (e as MaketouApiError).status}`,
+          ),
+        },
+      });
       return NextResponse.json(
         { code: 'PAYMENT_PROVIDER_ERROR', message: 'Could not start checkout' },
         { status: 502, headers },
       );
     }
+    // A timeout, a network error, a 5xx: a cart may exist. Leave the order
+    // PENDING (a late webhook can still settle it) and let it expire.
     return NextResponse.json(
       { code: 'PAYMENT_RESULT_UNKNOWN', message: 'Could not confirm the checkout — please retry' },
       { status: 503, headers },

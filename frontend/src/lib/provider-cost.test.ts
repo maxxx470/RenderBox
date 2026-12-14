@@ -4,7 +4,9 @@ import {
   ASSISTANT_COST,
   KIE_PRICES,
   KIE_USD_PER_CREDIT,
+  MAKETOU_FEE_RATE,
   MONERIZ_FEE_RATE,
+  PROVIDER_FEE_RATE,
   SHEET_COST,
   XOF_PER_CREDIT,
   XOF_PER_USD,
@@ -105,7 +107,7 @@ describe('what the plans buy, and what they guarantee', () => {
   });
 
   // Prices end in 900 since 2026-10-28, which costs four tenths of a point.
-  it('guaranteed margins: gross 75 / 70 / 66.7 %, net of Chariow 60 / 55 / 51.7 %', () => {
+  it('guaranteed margins: gross 75 / 70 / 66.7 %, net of Maketou 67 / 62 / 58.7 %', () => {
     const m = PRICING_TIERS.map((t) => planMargin(t));
     expect(m.map((x) => x.kieCostXof)).toEqual([1500, 4500, 12000]);
     const pct = (x: number) => Math.round(x * 1000) / 10;
@@ -116,7 +118,12 @@ describe('what the plans buy, and what they guarantee', () => {
     // 2026-12-09: Chariow keeps 15 % of every sale on its Starter plan (8 %
     // payment fee + 7 % service fee), so the net margins are 60 / 55 / 51.7 %
     // (70 / 65 / 61.7 under Moneriz's 5 %).
-    expect(m.map((x) => pct(x.net))).toEqual([60, 55, 51.7]);
+    // 2026-12-13: the checkout moved to Maketou, which keeps 8 % of every
+    // cart created through its API (its page's ~2 % is added to the
+    // customer, not taken from us): net 67 / 62 / 58.7 %.
+    expect(MAKETOU_FEE_RATE).toBe(0.08);
+    expect(PROVIDER_FEE_RATE).toBe(MAKETOU_FEE_RATE);
+    expect(m.map((x) => pct(x.net))).toEqual([67, 62, 58.7]);
     // Every plan still earns more than two thirds of its price before fees.
     for (const x of m) expect(x.gross).toBeGreaterThan(0.66);
   });

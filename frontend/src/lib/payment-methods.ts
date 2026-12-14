@@ -27,12 +27,14 @@
  * back to `false` and redeploy if the card ever stops being offered — the
  * copy must never promise a method Moneriz's own page does not show.
  */
-// Off again since 2026-12-13 (owner: « les paiements par carte bancaire ne
-// sont pas encore corrigés sur Chariow »): Chariow's card checkout is still
-// blocked, so the site says mobile money only and « la carte bancaire n'est
-// pas encore disponible ». Back to `true` once a real card payment goes
-// through on Chariow.
-export const CARD_PAYMENTS_ENABLED = false;
+// Off from 2026-12-13 morning while Chariow's card checkout was blocked; ON
+// again the same day when the checkout moved to Maketou (owner), whose hosted
+// page offers Visa / Mastercard (XOF, USD, EUR), mobile money and crypto
+// (USDT / USDC) — checked by hand on the real page. The sentence it picks
+// also says that the payment page may add 2 % of provider fees (owner asked
+// for it to be stated). Set it back to `false` if Maketou's page ever stops
+// offering the card.
+export const CARD_PAYMENTS_ENABLED = true;
 
 /**
  * The six countries Moneriz covered for mobile money, in XOF only (Moneriz's
@@ -55,8 +57,9 @@ export const MOBILE_MONEY_COUNTRIES = ['BJ', 'BF', 'CI', 'ML', 'SN', 'TG'] as co
  * Chariow, so a Cameroonian — 102 mobile-money sales on those stores — was
  * sent to a card checkout that did not work. Nigeria, Liberia, Ethiopia and
  * Cape Verde showed one sale each, too little to move them. Since 2026-12-13
- * every country pays on Chariow (the SasPay and Moneriz code was deleted);
- * this list is what the pricing copy names, pinned by payment-methods.test.ts.
+ * every new checkout goes to Maketou and the pricing copy no longer names
+ * countries (Maketou's own page lists what it offers); the list is kept as
+ * the record of where mobile money was proven on Chariow.
  */
 export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
   ...MOBILE_MONEY_COUNTRIES,

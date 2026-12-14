@@ -74,7 +74,8 @@ export function buildCsp(options: {
     `connect-src ${connectSources(sentryDsn).join(' ')}`,
     // Only our own pages are framed (the admin's e-mail preview). Moneriz's
     // payment frame was allowed here until its code was deleted (2026-12-13);
-    // Chariow is a hosted page, never framed.
+    // Maketou (every new checkout since 2026-12-13) and Chariow are hosted
+    // pages reached by a top-level redirect, never framed.
     `frame-src 'self'`,
     // The service worker (public/sw.js) and the web app manifest.
     `worker-src 'self'`,

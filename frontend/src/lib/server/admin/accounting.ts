@@ -4,6 +4,7 @@ import {
   CHARIOW_FEE_RATE,
   KIE_PACK_CREDITS,
   KIE_PACK_USD,
+  MAKETOU_FEE_RATE,
   MONERIZ_FEE_RATE,
   XOF_PER_CREDIT,
   XOF_PER_USD,
@@ -18,8 +19,9 @@ import {
 // What goes out, since 2026-12-09 (owner: « quand tu achètes sur API, c'est à
 // 5 $ … tu ne calcules pas ce que je dépense », « Chariot prend 15 % … fais
 // bien les calculs »):
-//  - the payment provider's cut on each sale: Chariow 10 % (8 % payment fee +
-//    2 % service fee, read on the owner's real sales), Moneriz 5 %;
+//  - the payment provider's cut on each sale: Maketou 8 % (since 2026-12-13),
+//    Chariow 15 % (8 % payment fee + 7 % service fee on a Starter store),
+//    Moneriz 5 %;
 //  - the MONEY PAID to Kie for credits — each purchase is 5 $ for 1 000
 //    credits — not the value of the credits the images used. Until that day
 //    the page booked the credits used (credits × 3 FCFA), which hid what the
@@ -32,7 +34,7 @@ import {
 
 // The dollar in FCFA (600, fixed by the owner on 2026-10-22), a credit in
 // FCFA (3) and the providers' fees live in provider-cost.ts.
-export { CHARIOW_FEE_RATE, MONERIZ_FEE_RATE, XOF_PER_USD };
+export { CHARIOW_FEE_RATE, MAKETOU_FEE_RATE, MONERIZ_FEE_RATE, XOF_PER_USD };
 
 /**
  * Each payment provider's whole cut on a sale. An order whose provider is not
@@ -46,6 +48,9 @@ export { CHARIOW_FEE_RATE, MONERIZ_FEE_RATE, XOF_PER_USD };
  * (requested − net, recorded by its reconcile) and nothing guessed.
  */
 export const FEE_RATES: Readonly<Record<string, number>> = {
+  // Every new checkout since 2026-12-13 (8 % of API carts; Maketou reports
+  // no fee on the cart, so this rate is what the accounts book).
+  maketou: MAKETOU_FEE_RATE,
   chariow: CHARIOW_FEE_RATE,
   moneriz: MONERIZ_FEE_RATE,
 };
@@ -255,7 +260,9 @@ export async function computeAccounting(
     },
     months: chartKeys.map((key) => ({ key, ...settle({ ...at(key) }) })),
     xofPerUsd: Math.round(XOF_PER_USD * 100) / 100,
-    feeRate: CHARIOW_FEE_RATE,
+    // The provider of new sales (Maketou since 2026-12-13), shown on the
+    // fee line; each order is still priced at its own provider's rate.
+    feeRate: MAKETOU_FEE_RATE,
     kiePack: {
       usd: KIE_PACK_USD,
       credits: KIE_PACK_CREDITS,

@@ -76,9 +76,10 @@ describe('computeKieStock', () => {
       // margins land on their intended figures again. 2026-11-02: Moneriz's
       // 5 % replaced the previous provider's 8 %, so each net margin rose three points.
       // 2026-12-09: Chariow keeps 15 % (Starter plan: 8 % + 7 %).
-      ['decouverte', 75, 60],
-      ['standard', 70, 55],
-      ['pro', 66.7, 51.7],
+      // 2026-12-13: the checkout moved to Maketou, 8 % of every API cart.
+      ['decouverte', 75, 67],
+      ['standard', 70, 62],
+      ['pro', 66.7, 58.7],
     ]);
   });
 

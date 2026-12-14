@@ -1,8 +1,10 @@
 /**
- * Chariow provider — RenderPro's payment integration since 2026-11-28
- * (owner: « on va remplacer Moneriz par Chariow »), and its only one since
- * the SasPay and Moneriz code was deleted (2026-12-13). The checkout route
- * answers 503 until CHARIOW_API_KEY and CHARIOW_WEBHOOK_SECRET are set.
+ * Chariow provider — RenderPro's payment integration from 2026-11-28
+ * (owner: « on va remplacer Moneriz par Chariow ») to 2026-12-13, when every
+ * NEW checkout moved to Maketou (maketou.ts). Kept so the orders already
+ * opened on Chariow still settle: the Pulse (/api/webhooks/chariow) and
+ * /api/payments/verify still call reconcileChariowOrder below;
+ * `chariowCheckout` is no longer called by the checkout route.
  *
  * The contract (chariow.dev, read 2026-11-28):
  *   1. POST /v1/checkout { product_id, email, first_name, last_name,

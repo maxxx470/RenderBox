@@ -13,6 +13,12 @@ vi.mock('@/lib/server/payments/chariow', async () => ({
   )),
   reconcileChariowOrder: vi.fn(),
 }));
+vi.mock('@/lib/server/payments/maketou', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/server/payments/maketou')>(
+    '@/lib/server/payments/maketou',
+  )),
+  reconcileMaketouOrder: vi.fn(),
+}));
 
 import { requireAuth } from '@/lib/server/middleware';
 import {
@@ -20,10 +26,12 @@ import {
   ChariowNotConfiguredError,
   reconcileChariowOrder,
 } from '@/lib/server/payments/chariow';
+import { MaketouApiError, reconcileMaketouOrder } from '@/lib/server/payments/maketou';
 import { GET } from './route';
 
 const mockRequireAuth = vi.mocked(requireAuth);
 const mockReconcile = vi.mocked(reconcileChariowOrder);
+const mockReconcileMaketou = vi.mocked(reconcileMaketouOrder);
 const authedCtx = { user: { sub: 'user-1', email: 'me@example.com' } };
 
 const ORDER = {
@@ -145,11 +153,50 @@ describe('when Chariow itself is unreachable', () => {
   });
 
   it('404 for an order from a removed provider — nothing of its can settle any more', async () => {
-    for (const provider of ['maketou', 'moneriz', 'saspay']) {
+    for (const provider of ['moneriz', 'saspay']) {
       prismaMock.order.findFirst.mockResolvedValueOnce({ ...ORDER, provider } as never);
       const res = await GET(makeReq('orderId=o1'));
       expect(res.status).toBe(404);
     }
     expect(mockReconcile).not.toHaveBeenCalled();
+  });
+});
+
+// Maketou is the checkout of every new order since 2026-12-13. It appends
+// `cartId` to the return URL; the return page passes it on as `token`.
+describe('Maketou orders', () => {
+  const MK = { ...ORDER, provider: 'maketou', providerChargeId: 'cart-1' };
+
+  it('re-verifies a Maketou order through the Maketou reconcile, not Chariow’s', async () => {
+    prismaMock.order.findFirst.mockResolvedValueOnce(MK as never);
+    mockReconcileMaketou.mockResolvedValueOnce({ changed: true, status: 'PAID' });
+
+    const res = await GET(makeReq('orderId=o1'));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'PAID' });
+    expect(mockReconcileMaketou).toHaveBeenCalledTimes(1);
+    expect(mockReconcile).not.toHaveBeenCalled();
+  });
+
+  it('finds the order by the cartId Maketou appends, still checked against the account', async () => {
+    prismaMock.order.findFirst.mockResolvedValueOnce(MK as never);
+    mockReconcileMaketou.mockResolvedValueOnce({ changed: false, status: 'PENDING' });
+    await GET(makeReq('cartId=cart-1'));
+    const where = prismaMock.order.findFirst.mock.calls[0]?.[0]?.where as Record<string, unknown>;
+    expect(where).toEqual({ providerChargeId: 'cart-1' });
+
+    prismaMock.order.findFirst.mockResolvedValueOnce({ ...MK, userId: 'someone-else' } as never);
+    const res = await GET(makeReq('cartId=cart-1'));
+    expect(res.status).toBe(404);
+    expect(mockReconcileMaketou).toHaveBeenCalledTimes(1);
+  });
+
+  it('a Maketou 429 answers the last-known status instead of failing the page', async () => {
+    prismaMock.order.findFirst.mockResolvedValueOnce(MK as never);
+    mockReconcileMaketou.mockRejectedValueOnce(new MaketouApiError('rate', 429, 'RATE_LIMITED'));
+    const res = await GET(makeReq('orderId=o1'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'PENDING' });
   });
 });

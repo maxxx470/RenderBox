@@ -4,31 +4,34 @@
 // landing, /app/tarifs and the plans dialog — so there is one payment surface,
 // not three.
 //
-// Chariow (the only provider since the SasPay and Moneriz code was deleted,
-// 2026-12-13) needs a first name, a last name and a phone before it opens a
-// checkout. `POST /api/payments/checkout` first answers 422
-// `CUSTOMER_DETAILS_REQUIRED` with what the account already knows; the dialog
-// below asks for the rest, calls again, and sends the customer to Chariow's
-// hosted page (`paymentUrl`). The customer comes back to /paiement/retour,
-// which asks our server — never the browser — whether the order is paid.
+// Maketou (every new checkout since 2026-12-13; Chariow before) needs a first
+// name and a last name before it opens a cart; the phone is optional.
+// `POST /api/payments/checkout` first answers 422 `CUSTOMER_DETAILS_REQUIRED`
+// with what the account already knows; the dialog below asks for the rest,
+// calls again, and sends the customer to Maketou's hosted page
+// (`paymentUrl`), where they pay by card, mobile money or crypto. The
+// customer comes back to /paiement/retour, which asks our server — never the
+// browser — whether the order is paid.
 import { useCallback, useEffect, useState } from 'react';
 import { CloseSquare } from 'react-iconly';
 import { BrandMark } from '@/components/BrandMark';
 import { api, ApiError } from '@/lib/api';
 import type { PricingTierId } from '@/lib/pricing-tiers';
 import { useLocale } from '@/lib/i18n/LocaleContext';
+import { localPhone, PHONE_COUNTRIES } from '@/lib/phone-countries';
 
 /** What the checkout route answers. */
 interface CheckoutSession {
   orderId: string;
   sessionId: string | null;
-  /** Chariow's hosted page. */
+  /** The provider's hosted page. */
   paymentUrl: string | null;
 }
 
-/** Chariow (2026-11-28) needs a first name, a last name and a phone before
- *  it opens a checkout. The server answers CUSTOMER_DETAILS_REQUIRED with
- *  what the account already knows, and the dialog asks for the rest. */
+/** The payment provider needs a first and a last name before it opens a
+ *  checkout (the phone is optional since Maketou, 2026-12-13). The server
+ *  answers CUSTOMER_DETAILS_REQUIRED with what the account already knows,
+ *  and the dialog asks for the rest. */
 export interface CustomerDetails {
   firstName: string;
   lastName: string;
@@ -57,7 +60,7 @@ export function usePlanCheckout() {
           method: 'POST',
           body,
         });
-        // Chariow's hosted page: take the customer there.
+        // The provider's hosted page: take the customer there.
         if (!res.paymentUrl) return false;
         window.location.href = res.paymentUrl;
         return true;
@@ -105,40 +108,8 @@ export function PlanCheckoutFrame({
   return <CustomerDetailsDialog step={session} onClose={onClose} />;
 }
 
-/** Countries offered for the phone, mobile-money West/Central Africa first. */
-const PHONE_COUNTRIES: readonly { code: string; dial: string }[] = [
-  { code: 'TG', dial: '228' },
-  { code: 'BJ', dial: '229' },
-  { code: 'CI', dial: '225' },
-  { code: 'SN', dial: '221' },
-  { code: 'BF', dial: '226' },
-  { code: 'ML', dial: '223' },
-  { code: 'NE', dial: '227' },
-  { code: 'CM', dial: '237' },
-  { code: 'GA', dial: '241' },
-  { code: 'CG', dial: '242' },
-  { code: 'CD', dial: '243' },
-  { code: 'GN', dial: '224' },
-  { code: 'TD', dial: '235' },
-  { code: 'MG', dial: '261' },
-  { code: 'FR', dial: '33' },
-  { code: 'BE', dial: '32' },
-  { code: 'CH', dial: '41' },
-  { code: 'CA', dial: '1' },
-  { code: 'US', dial: '1' },
-];
-
-/** Digits only, with the country's dial code removed when it was typed
- *  in international form (+228… or 00228…). */
-export function localPhone(raw: string, country: string): string {
-  const trimmed = raw.trim();
-  let digits = trimmed.replace(/\D+/g, '');
-  const international = trimmed.startsWith('+') || trimmed.startsWith('00');
-  if (trimmed.startsWith('00')) digits = digits.slice(2);
-  const dial = PHONE_COUNTRIES.find((c) => c.code === country)?.dial;
-  if (international && dial && digits.startsWith(dial)) digits = digits.slice(dial.length);
-  return digits;
-}
+// The phone countries and `localPhone` live in lib/phone-countries.ts,
+// shared with the checkout route.
 
 function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: () => void }) {
   const { t, locale } = useLocale();
@@ -166,7 +137,10 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
   }, [onClose, busy]);
 
   const phone = localPhone(form.phone, form.country);
-  const valid = !!form.firstName.trim() && !!form.lastName.trim() && phone.length >= 6;
+  // The phone is optional (Maketou asks only for the names), but one that
+  // was typed must at least look like a number.
+  const valid =
+    !!form.firstName.trim() && !!form.lastName.trim() && (phone.length === 0 || phone.length >= 6);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,7 +218,7 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
           </label>
         </div>
         <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-[#3D3B49]">
-          {t('paiement.phone')}
+          {t('paiement.phoneOptional')}
           <span className="flex gap-2">
             <select
               aria-label={t('paiement.country')}
@@ -264,7 +238,6 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
               inputMode="tel"
               autoComplete="tel-national"
               maxLength={30}
-              required
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </span>

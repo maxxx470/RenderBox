@@ -71,7 +71,7 @@ export function TarifsClient({
     setCheckoutTier(tier);
     setErrors((prev) => ({ ...prev, [tier]: null }));
     try {
-      // Asks for the customer's details, then sends them to Chariow's
+      // Asks for the customer's details, then sends them to the provider's
       // hosted payment page.
       const ok = await startCheckout(tier);
       if (!ok) throw new Error('checkout');

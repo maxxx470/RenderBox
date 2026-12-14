@@ -49,10 +49,19 @@ export const MONERIZ_FEE_RATE = 0.05;
  * records its real cut (chariow.ts), so the rate is only the fallback.
  */
 export const CHARIOW_FEE_RATE = 0.15;
+/**
+ * Maketou's cut, the provider of every new checkout since 2026-12-13: 8 % of
+ * the transaction on carts created through its API (docs-api.maketou.com,
+ * « Tarification », read that day). Its payment page (Paystral) also adds
+ * about 2 % ON TOP, paid by the customer (6 000 shown → 6 120 asked), which
+ * is not ours to book. Kept beside CHARIOW_FEE_RATE, which still prices the
+ * Chariow orders.
+ */
+export const MAKETOU_FEE_RATE = 0.08;
 /** The commission of the provider now in use — what `planMargin` charges a
- *  plan against. Chariow since 2026-11-28 (Moneriz only takes the card-only
- *  countries). One line to change if the provider ever changes again. */
-export const PROVIDER_FEE_RATE = CHARIOW_FEE_RATE;
+ *  plan against. Maketou since 2026-12-13 (Chariow from 2026-11-28). One
+ *  line to change if the provider ever changes again. */
+export const PROVIDER_FEE_RATE = MAKETOU_FEE_RATE;
 /** One Kie purchase: the owner always buys 5 $, which is 1 000 credits
  *  (owner, 2026-12-09: « c'est toujours à 5 $ que j'ai acheté »). */
 export const KIE_PACK_USD = 5;
@@ -182,7 +191,9 @@ export function creditsValue(credits: number): { usd: number; xof: number } {
 /**
  * The margin a plan guarantees even if every credit is spent: what its
  * credits cost on Kie against its price, then less the payment provider's
- * commission (Moneriz's 5 % since 2026-11-02).
+ * commission (`PROVIDER_FEE_RATE`, Maketou's 8 % since 2026-12-13): the
+ * owner's fixed gross margins (75 / 70 / 66.7 %) are what the plans are
+ * designed around, and the provider's cut comes out of them.
  */
 export function planMargin(tier: Pick<PricingTier, 'priceXof' | 'creditsPerMonth'>): {
   kieCostXof: number;

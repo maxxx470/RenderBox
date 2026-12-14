@@ -138,9 +138,9 @@ const fr = {
   'tarifs.usdNote':
     'Le montant du haut est indicatif, converti dans votre devise au taux du jour. Le paiement se fait en FCFA, au montant indiqué en rouge.',
   'tarifs.methodsNote':
-    'Paiement par Mobile Money au Bénin, au Burkina Faso, au Cameroun, au Congo, en Côte d’Ivoire, au Gabon, en Guinée, au Mali, au Niger, en RD Congo, au Sénégal et au Togo. Les opérateurs disponibles s’affichent au moment du paiement. La carte bancaire n’est pas encore disponible.',
+    'Paiement par Mobile Money ou crypto (USDT, USDC). Les moyens disponibles s’affichent au moment du paiement. La carte bancaire n’est pas encore disponible. Des frais du prestataire de paiement de 2 % peuvent s’ajouter au moment du paiement.',
   'tarifs.methodsNoteWithCard':
-    'Paiement par Mobile Money au Bénin, au Burkina Faso, au Cameroun, au Congo, en Côte d’Ivoire, au Gabon, en Guinée, au Mali, au Niger, en RD Congo, au Sénégal et au Togo, ou par carte bancaire. Les moyens disponibles s’affichent au moment du paiement.',
+    'Paiement par carte bancaire (Visa, Mastercard), Mobile Money ou crypto (USDT, USDC). Les moyens disponibles s’affichent au moment du paiement. Des frais du prestataire de paiement de 2 % peuvent s’ajouter au moment du paiement.',
   'tarifs.historyTitle': 'Historique',
   'tarifs.historyEmpty': 'Aucun paiement pour le moment.',
   'tarifs.historyItem': 'Formule {tier}',
@@ -741,7 +741,7 @@ const fr = {
   'admin.stock.financesTitle': 'Finances depuis le début',
   'admin.stock.revenue': 'Revenus (paiements reçus)',
   'admin.stock.kieCost': 'Achats de crédits Kie (5 $ = 1 000 crédits)',
-  'admin.stock.providerFee': 'Commission Chariow (15 %)',
+  'admin.stock.providerFee': 'Commissions de paiement (Maketou 8 %, Chariow 15 %)',
   'admin.stock.profit': 'Bénéfice',
   'admin.stock.margin': 'Marge',
   'admin.stock.marginsTitle': 'Marge minimale garantie par formule',
@@ -828,7 +828,7 @@ const fr = {
   'admin.acc.chart': 'Entrées et sorties, 12 derniers mois',
   'admin.acc.tip': '{month} — entrées {in} · dépenses {out} · résultat {res}',
   'admin.acc.breakdown': 'Détail des dépenses',
-  'admin.acc.feeLine': 'Commission Chariow ({pct})',
+  'admin.acc.feeLine': 'Commissions de paiement (Maketou {pct})',
   'admin.acc.feeNote':
     'sur chaque vente : 8 % de frais de paiement + 7 % de frais de service (15 % jusqu’à 5 000 $ vendus, puis 10 %)',
   'admin.acc.kieLine': 'Achats de crédits Kie ({usd} $ = {credits} crédits)',
@@ -1118,19 +1118,22 @@ const fr = {
   'parametres.paymentsAll': 'Tout voir',
   'parametres.paid': 'Payé',
 
-  // Le formulaire de coordonnées avant la page de paiement Chariow. Aucun
+  // Le formulaire de coordonnées avant la page de paiement (Maketou depuis le
+  // 2026-12-13, aucun prestataire ni opérateur nommé ici). Aucun
   // montant ni nombre de crédits ici : les prix vivent dans pricing-tiers.ts.
   'paiement.close': 'Fermer',
   'paiement.detailsTitle': 'Vos coordonnées',
   'paiement.detailsBody':
-    'Le paiement se fait sur la page sécurisée de Chariow. Indiquez le numéro qui va payer : votre opérateur y enverra la demande de confirmation.',
+    'Le paiement se fait ensuite sur une page sécurisée : carte bancaire, Mobile Money ou crypto. Le téléphone est facultatif.',
   'paiement.firstName': 'Prénom',
   'paiement.lastName': 'Nom',
   'paiement.phone': 'Téléphone',
+  'paiement.phoneOptional': 'Téléphone (facultatif)',
   'paiement.country': 'Pays',
   'paiement.detailsCta': 'Continuer vers le paiement',
   'paiement.detailsBusy': 'Ouverture du paiement…',
-  'paiement.detailsError': "Le paiement n'a pas pu s'ouvrir. Vérifiez le numéro et réessayez.",
+  'paiement.detailsError':
+    "Le paiement n'a pas pu s'ouvrir. Vérifiez vos coordonnées et réessayez.",
   'paiementRetour.checking': 'Vérification du paiement…',
   'paiementRetour.paidTitle': 'Paiement confirmé',
   'paiementRetour.paidBody': 'Merci — votre paiement a bien été reçu.',
@@ -1332,7 +1335,7 @@ const fr = {
   'landing.menuClose': 'Fermer le menu',
   'landing.heroBadgePayment': 'Paiement',
   'landing.heroNoCard': 'Pas de carte bancaire ? Le mobile money suffit.',
-  'landing.heroWithCard': 'Payez par mobile money ou par carte bancaire.',
+  'landing.heroWithCard': 'Payez par carte bancaire, mobile money ou crypto.',
   'landing.heroSubtitle':
     "Importez une photo, un croquis ou l'export image de vos plans : RenderPro génère des rendus cohérents d'une vue à l'autre, matériaux compris.",
   'landing.eyebrowResult': 'Le résultat',

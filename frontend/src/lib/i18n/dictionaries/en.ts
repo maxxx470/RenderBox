@@ -137,9 +137,9 @@ const en: Record<keyof typeof fr, string> = {
   'tarifs.usdNote':
     'The figure above is indicative, converted into your currency at the day’s rate. Payment is made in FCFA, at the amount shown in red.',
   'tarifs.methodsNote':
-    'Pay with Mobile Money in Benin, Burkina Faso, Cameroon, Congo, Côte d’Ivoire, DR Congo, Gabon, Guinea, Mali, Niger, Senegal and Togo. The available operators are shown at payment time. Bank cards are not available yet.',
+    'Pay with Mobile Money or crypto (USDT, USDC). The available methods are shown at payment time. Bank cards are not available yet. Payment-provider fees of 2% may be added at payment.',
   'tarifs.methodsNoteWithCard':
-    'Pay with Mobile Money in Benin, Burkina Faso, Cameroon, Congo, Côte d’Ivoire, DR Congo, Gabon, Guinea, Mali, Niger, Senegal and Togo, or by bank card. The available methods are shown at payment time.',
+    'Pay by bank card (Visa, Mastercard), Mobile Money or crypto (USDT, USDC). The available methods are shown at payment time. Payment-provider fees of 2% may be added at payment.',
   'tarifs.historyTitle': 'History',
   'tarifs.historyEmpty': 'No payments yet.',
   'tarifs.historyItem': '{tier} plan',
@@ -718,7 +718,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.stock.financesTitle': 'Finances since the start',
   'admin.stock.revenue': 'Revenue (payments received)',
   'admin.stock.kieCost': 'Kie credit purchases ($5 = 1,000 credits)',
-  'admin.stock.providerFee': 'Chariow fee (15%)',
+  'admin.stock.providerFee': 'Payment fees (Maketou 8%, Chariow 15%)',
   'admin.stock.profit': 'Profit',
   'admin.stock.margin': 'Margin',
   'admin.stock.marginsTitle': 'Minimum guaranteed margin per plan',
@@ -804,7 +804,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.acc.chart': 'Money in and out, last 12 months',
   'admin.acc.tip': '{month} — in {in} · expenses {out} · result {res}',
   'admin.acc.breakdown': 'Where the money goes',
-  'admin.acc.feeLine': 'Chariow fee ({pct})',
+  'admin.acc.feeLine': 'Payment fees (Maketou {pct})',
   'admin.acc.feeNote':
     'on each sale: 8% payment fee + 7% service fee (15% until $5,000 sold, then 10%)',
   'admin.acc.kieLine': 'Kie credit purchases (${usd} = {credits} credits)',
@@ -1086,19 +1086,21 @@ const en: Record<keyof typeof fr, string> = {
   'parametres.paymentsAll': 'See all',
   'parametres.paid': 'Paid',
 
-  // The details form before Chariow's payment page. No amount and no credit
+  // The details form before the payment page (Maketou since 2026-12-13; no
+  // provider or operator named here). No amount and no credit
   // figure here: prices live in pricing-tiers.ts.
   'paiement.close': 'Close',
   'paiement.detailsTitle': 'Your details',
   'paiement.detailsBody':
-    "Payment happens on Chariow's secure page. Enter the number that will pay: your operator will send the confirmation request to it.",
+    'Payment then happens on a secure page: bank card, Mobile Money or crypto. The phone is optional.',
   'paiement.firstName': 'First name',
   'paiement.lastName': 'Last name',
   'paiement.phone': 'Phone',
+  'paiement.phoneOptional': 'Phone (optional)',
   'paiement.country': 'Country',
   'paiement.detailsCta': 'Continue to payment',
   'paiement.detailsBusy': 'Opening the payment…',
-  'paiement.detailsError': 'The payment could not open. Check the number and try again.',
+  'paiement.detailsError': 'The payment could not open. Check your details and try again.',
   'paiementRetour.checking': 'Verifying your payment…',
   'paiementRetour.paidTitle': 'Payment confirmed',
   'paiementRetour.paidBody': 'Thank you — your payment was received.',
@@ -1285,7 +1287,7 @@ const en: Record<keyof typeof fr, string> = {
   'landing.menuClose': 'Close the menu',
   'landing.heroBadgePayment': 'Payment',
   'landing.heroNoCard': 'No bank card? Mobile money is enough.',
-  'landing.heroWithCard': 'Pay with mobile money or a bank card.',
+  'landing.heroWithCard': 'Pay by bank card, mobile money or crypto.',
   'landing.heroSubtitle':
     'Upload a photo, a sketch or an image export of your plans: RenderPro generates renders that stay consistent from one view to the next, materials included.',
   'landing.eyebrowResult': 'The result',

@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   CHARIOW_FEE_RATE,
   KIE_PURCHASES_BEFORE_TRACKING,
+  MAKETOU_FEE_RATE,
   MONERIZ_FEE_RATE,
   XOF_PER_USD,
   computeAccounting,
@@ -39,6 +40,12 @@ describe('orderFeeXof — what the payment provider really keeps', () => {
     expect(orderFeeXof({ amount: 3000, provider: 'chariow', commissionAmount: null })).toBe(450);
     // The order recorded only the 8 % payment fee: the 7 % is still due.
     expect(orderFeeXof({ amount: 6000, provider: 'chariow', commissionAmount: 480 })).toBe(900);
+  });
+
+  it('Maketou keeps 8 % of every API cart (since 2026-12-13)', () => {
+    expect(MAKETOU_FEE_RATE).toBe(0.08);
+    expect(orderFeeXof({ amount: 6000, provider: 'maketou', commissionAmount: null })).toBe(480);
+    expect(orderFeeXof({ amount: 36000, provider: 'maketou', commissionAmount: null })).toBe(2880);
   });
 
   it('Moneriz keeps 5 %; an unknown provider only what it recorded', () => {
@@ -100,7 +107,7 @@ describe('computeAccounting — the accounts in /admin', () => {
     expect(a.periods.all.resultXof).toBe(57_000 - fee - 1_800 - kie - BEFORE_XOF);
     expect(a.kieBeforeTracking).toEqual({ count: 3, usd: 15, xof: BEFORE_XOF });
     expect(a.kiePack).toEqual({ usd: 5, credits: 1000, xof: 3000 });
-    expect(a.feeRate).toBe(CHARIOW_FEE_RATE);
+    expect(a.feeRate).toBe(MAKETOU_FEE_RATE);
     expect(a.months).toHaveLength(12);
     expect(a.months[0]?.key).toBe('2026-01');
     expect(a.months.at(-1)).toMatchObject({ key: '2026-12', revenueXof: 21_000, kieXof: kie });

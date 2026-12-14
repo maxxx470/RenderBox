@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 import {
+  CHECKOUT_ANNOUNCE_ENABLED,
   CHECKOUT_KINDS,
   CHECKOUT_RELANCES_ENABLED,
   CHECKOUT_RELANCE_SINCE,
@@ -34,11 +35,13 @@ describe('pickCheckoutRelance', () => {
     expect(CHECKOUT_RELANCES_ENABLED).toBe(true);
   });
 
-  it('sends the announcement by default since 2026-12-13, and none when held back', () => {
+  it('holds the announcement back by default since it went out (Maketou, 2026-12-13)', () => {
+    expect(CHECKOUT_ANNOUNCE_ENABLED).toBe(false);
     const old = att({ createdAt: new Date('2026-11-21T07:25:00Z'), status: 'FAILED' });
-    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')?.kind).toBe(
-      'checkout_announce',
-    );
+    expect(pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u')).toBeNull();
+    expect(
+      pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u', { announce: true })?.kind,
+    ).toBe('checkout_announce');
     expect(
       pickCheckoutRelance(facts({ attempts: [old] }), after(2 * D), 'u', { announce: false }),
     ).toBeNull();

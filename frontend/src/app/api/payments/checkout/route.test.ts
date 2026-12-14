@@ -40,8 +40,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyCsrf.mockReturnValue(null);
   mockRequireAuth.mockResolvedValue(authedCtx);
-  vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
-  vi.stubEnv('CHARIOW_WEBHOOK_SECRET', 'whsec_x');
+  vi.stubEnv('MAKETOU_API_KEY', 'mk_live_x');
+  vi.stubEnv('MAKETOU_PRODUCT_ID', 'prod-doc-1');
+  vi.stubEnv('APP_URL', 'https://www.renderpro.app');
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -49,11 +50,27 @@ afterEach(() => {
 });
 
 describe('POST /api/payments/checkout — guards', () => {
-  it('503 PAYMENT_PROVIDER_UNCONFIGURED without the Chariow keys — no Order is created', async () => {
-    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', '');
+  it('503 PAYMENT_PROVIDER_UNCONFIGURED without MAKETOU_API_KEY — no Order is created', async () => {
+    vi.stubEnv('MAKETOU_API_KEY', '');
     const res = await POST(makeReq());
     expect(res.status).toBe(503);
     expect(((await res.json()) as { code: string }).code).toBe('PAYMENT_PROVIDER_UNCONFIGURED');
+    expect(prismaMock.order.create).not.toHaveBeenCalled();
+  });
+
+  it('503 too without the Maketou product id', async () => {
+    vi.stubEnv('MAKETOU_PRODUCT_ID', '');
+    const res = await POST(makeReq());
+    expect(res.status).toBe(503);
+    expect(prismaMock.order.create).not.toHaveBeenCalled();
+  });
+
+  it('never opens a Chariow checkout any more, even with its keys set', async () => {
+    vi.stubEnv('MAKETOU_API_KEY', '');
+    vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
+    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', 'whsec_x');
+    const res = await POST(makeReq());
+    expect(res.status).toBe(503);
     expect(prismaMock.order.create).not.toHaveBeenCalled();
   });
 
@@ -79,25 +96,38 @@ describe('POST /api/payments/checkout — guards', () => {
   });
 });
 
-describe('POST /api/payments/checkout — Chariow', () => {
+describe('POST /api/payments/checkout — Maketou', () => {
   const CUSTOMER = { firstName: 'Ama', lastName: 'Koffi', phone: '90 12 34 56', country: 'TG' };
 
-  it('sends every country to Chariow, a card-only one (Myanmar) included', async () => {
-    for (const country of ['TG', 'MM']) {
-      prismaMock.user.findUnique.mockResolvedValueOnce({
-        id: 'user-1',
-        email: 'me@example.com',
-        name: 'Ama Koffi',
-        phone: null,
-      } as never);
-      const req = makeReq({ tier: 'standard' });
-      req.headers.set('x-vercel-ip-country', country);
-      const res = await POST(req);
-      expect(res.status).toBe(422);
-      expect(((await res.json()) as { defaults: { country: string } }).defaults.country).toBe(
-        country,
-      );
-    }
+  function cartReply() {
+    return new Response(
+      JSON.stringify({
+        cart: { id: 'cart-1', status: 'waiting_payment', customerInfo: {} },
+        redirectUrl: 'https://checkout.example/py_1',
+      }),
+      { status: 201 },
+    );
+  }
+  function sentBody(fetchMock: ReturnType<typeof vi.fn>, call = 0): Record<string, unknown> {
+    const init = (fetchMock.mock.calls[call] as unknown[])[1] as RequestInit;
+    return JSON.parse(String(init.body)) as Record<string, unknown>;
+  }
+
+  it('asks for the customer details first, prefilled from the account, without an Order', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      id: 'user-1',
+      email: 'me@example.com',
+      name: 'Ama Koffi',
+      phone: '+22890123456',
+    } as never);
+    const req = makeReq({ tier: 'standard' });
+    req.headers.set('x-vercel-ip-country', 'TG');
+    const res = await POST(req);
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({
+      code: 'CUSTOMER_DETAILS_REQUIRED',
+      defaults: { firstName: 'Ama', lastName: 'Koffi', phone: '90123456', country: 'TG' },
+    });
     expect(prismaMock.order.create).not.toHaveBeenCalled();
   });
 
@@ -110,88 +140,136 @@ describe('POST /api/payments/checkout — Chariow', () => {
     } as never);
     const res = await POST(makeReq({ tier: 'standard', mode: 'redirect', method: 'card' }));
     expect(res.status).toBe(422);
-    expect(await res.json()).not.toHaveProperty('cardAvailable');
   });
 
-  it('asks for the customer details first, prefilled from the account, without an Order', async () => {
-    prismaMock.user.findUnique.mockResolvedValueOnce({
-      id: 'user-1',
-      email: 'me@example.com',
-      name: 'Ama Koffi',
-      phone: '+22890123456',
-    } as never);
-    const res = await POST(makeReq({ tier: 'standard' }));
-    expect(res.status).toBe(422);
-    expect(await res.json()).toMatchObject({
-      code: 'CUSTOMER_DETAILS_REQUIRED',
-      defaults: { firstName: 'Ama', lastName: 'Koffi', phone: '22890123456' },
-    });
-    expect(prismaMock.order.create).not.toHaveBeenCalled();
-  });
-
-  it('opens Chariow for the plan product and returns its hosted page', async () => {
+  it('opens a Maketou cart at the plan price and returns its hosted page', async () => {
     withUserAndOrder();
     prismaMock.user.update.mockResolvedValueOnce({} as never);
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            data: {
-              step: 'payment',
-              purchase: { id: 'sal_1', status: 'awaiting_payment' },
-              payment: { checkout_url: 'https://pay.chariow.com/c/1' },
-            },
-          }),
-          { status: 200 },
-        ),
-    );
+    const fetchMock = vi.fn(async () => cartReply());
     vi.stubGlobal('fetch', fetchMock);
 
     const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER }));
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({
       orderId: 'order-1',
+      sessionId: 'cart-1',
       embedUrl: null,
-      paymentUrl: 'https://pay.chariow.com/c/1',
+      paymentUrl: 'https://checkout.example/py_1',
+      amount: 15000,
+      credits: 1500,
     });
-    const sent = JSON.parse(
-      String(
-        (fetchMock.mock.calls[0] as unknown[])[1] &&
-          ((fetchMock.mock.calls[0] as unknown[])[1] as RequestInit).body,
-      ),
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
+      'https://api.maketou.net/api/v1/stores/cart/checkout',
     );
-    expect(sent).toMatchObject({
-      product_id: 'prd_qlo7a0kw',
-      first_name: 'Ama',
-      last_name: 'Koffi',
-      phone: { number: '90123456', country_code: 'TG' },
-      custom_metadata: { order_id: 'order-1', tier: 'standard' },
+    const init = (fetchMock.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer mk_live_x');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(sentBody(fetchMock)).toEqual({
+      productDocumentId: 'prod-doc-1',
+      email: 'me@example.com',
+      firstName: 'Ama',
+      lastName: 'Koffi',
+      phone: '+22890123456',
+      redirectURL: 'https://www.renderpro.app/paiement/retour?orderId=order-1',
+      webhookUrl: 'https://www.renderpro.app/api/webhooks/maketou',
+      meta: { orderId: 'order-1', tier: 'standard', userId: 'user-1' },
+      // One « Prix libre » product: the price is ours, from pricing-tiers.
+      customerPrice: 15000,
     });
-    expect(sent.redirect_url).toContain('/paiement/retour?orderId=order-1');
     expect(prismaMock.order.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ provider: 'chariow' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ provider: 'maketou', amount: 15000, currency: 'XOF' }),
+      }),
     );
     expect(prismaMock.order.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ providerChargeId: 'sal_1' }),
+        data: { providerChargeId: 'cart-1', paymentUrl: 'https://checkout.example/py_1' },
       }),
     );
   });
 
-  it('fails the Order at once when Chariow refuses (4xx)', async () => {
+  it('sends each plan at its own price: 6 000 / 15 000 / 36 000', async () => {
+    for (const [tier, price] of [
+      ['decouverte', 6000],
+      ['standard', 15000],
+      ['pro', 36000],
+    ] as const) {
+      withUserAndOrder();
+      prismaMock.user.update.mockResolvedValueOnce({} as never);
+      const fetchMock = vi.fn(async () => cartReply());
+      vi.stubGlobal('fetch', fetchMock);
+      const res = await POST(makeReq({ tier, customer: CUSTOMER }));
+      expect(res.status).toBe(201);
+      expect(sentBody(fetchMock).customerPrice).toBe(price);
+    }
+  });
+
+  it('the phone is optional: none typed, none sent', async () => {
+    withUserAndOrder();
+    const fetchMock = vi.fn(async () => cartReply());
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await POST(
+      makeReq({ tier: 'standard', customer: { firstName: 'Ama', lastName: 'Koffi', phone: '' } }),
+    );
+    expect(res.status).toBe(201);
+    expect(sentBody(fetchMock)).not.toHaveProperty('phone');
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+
+  it('retries once without the phone when Maketou refuses the payload', async () => {
+    withUserAndOrder();
+    prismaMock.user.update.mockResolvedValueOnce({} as never);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'VALIDATION_ERROR' }), { status: 422 }),
+      )
+      .mockResolvedValueOnce(cartReply());
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER }));
+    expect(res.status).toBe(201);
+    expect(sentBody(fetchMock, 0)).toHaveProperty('phone');
+    expect(sentBody(fetchMock, 1)).not.toHaveProperty('phone');
+  });
+
+  it('fails the Order at once on a certain refusal (CUSTOMER_PRICE_BELOW_MINIMUM)', async () => {
     withUserAndOrder();
     prismaMock.user.update.mockResolvedValueOnce({} as never);
     prismaMock.order.update.mockResolvedValueOnce({} as never);
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ message: 'bad phone' }), { status: 422 })),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ code: 'CUSTOMER_PRICE_BELOW_MINIMUM' }), { status: 422 }),
+      ),
     );
     const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER }));
     expect(res.status).toBe(502);
     expect(prismaMock.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: 'FAILED' } }),
+      expect.objectContaining({
+        data: {
+          status: 'FAILED',
+          metadata: {
+            tier: 'standard',
+            failureReason: 'maketou:checkout_CUSTOMER_PRICE_BELOW_MINIMUM',
+          },
+        },
+      }),
     );
   });
+
+  it('fails the Order at once on INVALID_PRODUCT (400)', async () => {
+    withUserAndOrder();
+    prismaMock.user.update.mockResolvedValueOnce({} as never);
+    prismaMock.order.update.mockResolvedValueOnce({} as never);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ code: 'INVALID_PRODUCT' }), { status: 400 })),
+    );
+    const res = await POST(makeReq({ tier: 'pro', customer: CUSTOMER }));
+    expect(res.status).toBe(502);
+  });
+
   it('leaves the Order payable when the outcome is unknown, instead of declaring it dead', async () => {
     withUserAndOrder();
     prismaMock.user.update.mockResolvedValueOnce({} as never);
@@ -205,22 +283,5 @@ describe('POST /api/payments/checkout — Chariow', () => {
     expect(res.status).toBe(503);
     expect(((await res.json()) as { code: string }).code).toBe('PAYMENT_RESULT_UNKNOWN');
     expect(prismaMock.order.update).not.toHaveBeenCalled();
-  });
-
-  it('answers 409 and fails the Order on already_purchased', async () => {
-    withUserAndOrder();
-    prismaMock.user.update.mockResolvedValueOnce({} as never);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ data: { step: 'already_purchased' } }), { status: 200 }),
-      ),
-    );
-    const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER }));
-    expect(res.status).toBe(409);
-    expect(prismaMock.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: 'FAILED' } }),
-    );
   });
 });

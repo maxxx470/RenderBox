@@ -4,7 +4,7 @@
 // the whole interface and the command bar; only when he launches a render
 // without a plan or without enough credits does a small page open with the
 // plans, so he just picks one). The same three PricingCard as the landing and
-// /app/tarifs, the same checkout (POST /api/payments/checkout → Chariow).
+// /app/tarifs, the same checkout (POST /api/payments/checkout → Maketou).
 //
 // Opened through the app chrome (`useAppChrome().openPlans(reason)`), from
 // the image generator, a project and the Améliorer page.
@@ -64,7 +64,7 @@ export function PlansDialog({
     setCheckoutTier(tier);
     setErrors((prev) => ({ ...prev, [tier]: null }));
     try {
-      // Asks for the customer's details, then sends them to Chariow's
+      // Asks for the customer's details, then sends them to the provider's
       // hosted payment page.
       const ok = await startCheckout(tier);
       if (!ok) throw new Error('checkout');

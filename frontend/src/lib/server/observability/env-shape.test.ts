@@ -96,14 +96,16 @@ describe('.env.example phase 5 additions (CRON-05 + Phase 5 ENV)', () => {
 });
 
 // ───────────────────────────────────────────────────────────────────────
-// Phase 6 — account-purge retention knob. (The Maketou payment variables
-// that lived here were removed with Maketou itself on 2026-11-03.)
+// Phase 6 — account-purge retention knob. (The Maketou payment variables,
+// removed with Maketou on 2026-11-03, are back since 2026-12-13, when every
+// new checkout moved to Maketou.)
 // ───────────────────────────────────────────────────────────────────────
 describe('.env.example phase 6 additions (account deletion)', () => {
   const src = readFileSync(ENV_EXAMPLE, 'utf8');
 
-  it('no longer declares any Maketou variable', () => {
-    expect(src).not.toContain('MAKETOU_');
+  it('declares the Maketou checkout variables with empty defaults (2026-12-13)', () => {
+    expect(src).toMatch(/^MAKETOU_API_KEY=""$/m);
+    expect(src).toMatch(/^MAKETOU_PRODUCT_ID=""$/m);
   });
 
   it('contains ACCOUNT_DELETION_GRACE_DAYS with a 30-day default', () => {

@@ -1,7 +1,7 @@
 // GET /api/admin/payments-health — is the payment provider really wired in
-// production? (2026-12-08, owner). Says which Chariow keys are present
-// (never their values). Read-only, creates nothing, costs nothing. Chariow is
-// the only provider since the SasPay and Moneriz code was deleted (2026-12-13).
+// production? (2026-12-08, owner). Says which keys are present (never their
+// values). Read-only, creates nothing, costs nothing. Maketou takes every new
+// checkout since 2026-12-13; Chariow's keys only matter for its older orders.
 export const runtime = 'nodejs';
 
 import 'server-only';
@@ -9,6 +9,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/server/middleware';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { isChariowConfigured, isChariowWebhookConfigured } from '@/lib/server/payments/chariow';
+import {
+  isMaketouApiConfigured,
+  isMaketouConfigured,
+  maketouProductId,
+} from '@/lib/server/payments/maketou';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -21,6 +26,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     return NextResponse.json(
       {
+        checkoutProvider: 'maketou',
+        // New checkouts need both; the webhook and the return page only the key.
+        maketouConfigured: isMaketouConfigured(),
+        maketouApiKey: isMaketouApiConfigured(),
+        maketouProductId: maketouProductId() !== null,
+        maketouWebhookPublicKeyOverride: !!process.env.MAKETOU_WEBHOOK_PUBLIC_KEY?.trim(),
         chariowConfigured: isChariowConfigured(),
         chariowWebhookSecret: isChariowWebhookConfigured(),
         visitorCountry: req.headers.get('x-vercel-ip-country'),

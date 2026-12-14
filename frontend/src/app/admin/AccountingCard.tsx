@@ -2,7 +2,8 @@
 
 // « Comptabilité » on /admin (2026-10-17, owner: « combien je dépense, combien
 // je gagne … des graphiques si je suis en faillite ou si je gagne »): the
-// revenue, every expense (Chariow's 10 %, the money paid to Kie for credits —
+// revenue, every expense (the payment provider's cut — Maketou 8 % since
+// 2026-12-13, Chariow 15 % before —, the money paid to Kie for credits —
 // 5 $ purchases since 2026-12-09 —, fixed costs), what is
 // left, for this month / last month / this year / since the start, and the
 // last 12 months in and out. Data: GET /api/admin/accounting
