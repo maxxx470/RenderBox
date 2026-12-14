@@ -488,6 +488,9 @@ export interface RunCheckoutResult {
   failed: number;
   byKind: Record<string, number>;
   wouldSend?: { total: number; byKind: Record<string, number> };
+  /** Dry runs only: who would get the « card is back » e-mail if its time
+   *  had come — so the owner sees the count before 10:00 (2026-12-14). */
+  cardBackPreview?: number;
 }
 
 function metaString(meta: unknown, key: string): string | null {
@@ -596,6 +599,23 @@ export async function runCheckoutRelances(input: {
       now,
       id,
     );
+
+    if (input.dryRun) {
+      const preview = pickCheckoutRelance(
+        {
+          hasPaid: false,
+          attempts: e.attempts,
+          sent: sentBy.get(id) ?? [],
+          lastSupportMessageAt: support.get(id) ?? null,
+        },
+        now,
+        id,
+        { cardBackAfter: new Date(0) },
+      );
+      if (preview?.kind === 'checkout_card_back') {
+        result.cardBackPreview = (result.cardBackPreview ?? 0) + 1;
+      }
+    }
     if (!pick) continue;
 
     if (input.dryRun) {
