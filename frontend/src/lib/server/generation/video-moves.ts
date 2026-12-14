@@ -21,11 +21,14 @@
  * So the interface says the movement is asked for, never that it is applied.
  */
 export const CAMERA_MOVES = {
+  // « Aucun mouvement », first and chosen by default (owner, 2026-12-14: an
+  // image with people on it, where only the people should move). It is the
+  // former « Caméra fixe », renamed — same key, same instruction.
   static: {
-    fr: 'Caméra fixe',
-    en: 'Static camera',
-    shortFr: 'Fixe',
-    shortEn: 'Static',
+    fr: 'Aucun mouvement',
+    en: 'No movement',
+    shortFr: 'Aucun',
+    shortEn: 'None',
     prompt:
       'The camera remains completely static, locked on a tripod. No pan, tilt, zoom, travel or shake at all; only the elements of the scene may move.',
   },

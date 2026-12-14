@@ -679,6 +679,9 @@ const fr = {
   'images.filterUploaded': 'Importées',
   'images.filterGenerated': 'Générées',
   'images.filterEnhance': 'Améliorées',
+  'images.filterVideos': 'Vidéos',
+  'images.videosEmptyTitle': 'Aucune vidéo pour le moment.',
+  'images.videosEmptyCta': 'Créer ma première vidéo',
   'images.typeUploaded': 'Importée',
   'images.typeGenerated': 'Rendu',
   'images.typeEmpty': 'Aucune image de ce type.',
@@ -1491,6 +1494,9 @@ const fr = {
   'admin.relances.whenCheckoutFailedFixed': 'Échec de notre côté, réparé',
   'admin.relances.whenCheckoutFailed': 'Échec côté banque ou client',
   'admin.relances.whenCheckoutReminder': '3 jours après, une seule fois',
+  'admin.relances.name.checkout_card_back': 'La carte bancaire est de retour',
+  'admin.relances.whenCheckoutCardBack':
+    'Une fois, le 14 décembre à 10 h, à ceux qui ont reçu « Tous les paiements fonctionnent »',
   'admin.relances.onAuto':
     'Les relances partent automatiquement, chaque jour à 9h10 UTC. Vous n’avez rien à faire.',
   'admin.relances.offWaiting':

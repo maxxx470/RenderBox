@@ -82,12 +82,51 @@ describe('pickCheckoutRelance', () => {
   });
 
   it('never mentions a bank card in the other texts', () => {
-    for (const kind of CHECKOUT_KINDS.filter((k) => k !== 'checkout_announce')) {
+    for (const kind of CHECKOUT_KINDS.filter(
+      (k) => k !== 'checkout_announce' && k !== 'checkout_card_back',
+    )) {
       for (const locale of ['fr', 'en'] as const) {
         const text = JSON.stringify(checkoutBody(kind, 'standard', locale)).toLowerCase();
         expect(text).not.toMatch(/carte|card/);
       }
     }
+  });
+
+  it('tells the announcement readers the card is back, once, from the set time', () => {
+    const old = att({ createdAt: new Date('2026-11-21T07:25:00Z'), status: 'FAILED' });
+    const announced = [{ kind: 'checkout_announce', sentAt: new Date('2026-12-13T19:07:00Z') }];
+    const at = new Date('2026-12-14T10:00:00Z');
+    const opts = { cardBackAfter: at };
+    const f = facts({ attempts: [old], sent: announced });
+    // Not before the set time (the 09:10 daily pass), despite the 24 h gap.
+    expect(pickCheckoutRelance(f, new Date('2026-12-14T09:10:00Z'), 'u', opts)).toBeNull();
+    const pick = pickCheckoutRelance(f, at, 'u', opts);
+    expect(pick?.kind).toBe('checkout_card_back');
+    expect(pick?.dedupeKey).toBe('u:checkout_card_back');
+    // Never to one who never got the announcement, nor to one who paid.
+    expect(
+      pickCheckoutRelance(facts({ attempts: [old] }), at, 'u', { ...opts, announce: false }),
+    ).toBeNull();
+    expect(pickCheckoutRelance({ ...f, hasPaid: true }, at, 'u', opts)).toBeNull();
+    // Once, and it stands in for the announcement's reminder.
+    const both = [...announced, { kind: 'checkout_card_back', sentAt: at }];
+    expect(
+      pickCheckoutRelance(
+        facts({ attempts: [old], sent: both }),
+        new Date('2026-12-20'),
+        'u',
+        opts,
+      ),
+    ).toBeNull();
+  });
+
+  it('the card-back e-mail names card, mobile money, crypto and the 2 %', () => {
+    const fr = JSON.stringify(checkoutBody('checkout_card_back', 'standard', 'fr'));
+    const en = JSON.stringify(checkoutBody('checkout_card_back', 'standard', 'en'));
+    expect(fr).toMatch(/Visa ou Mastercard/);
+    expect(fr).toMatch(/2 %/);
+    expect(en).toMatch(/Visa or Mastercard/);
+    expect(en).toMatch(/2%/);
   });
 
   it('classifies a fresh attempt', () => {

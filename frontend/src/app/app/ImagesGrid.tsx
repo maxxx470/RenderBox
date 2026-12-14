@@ -26,6 +26,7 @@ import { MOBILE_NAV_PAD } from './MobileNav';
 import { PageHeader } from './PageHeader';
 import { openAssistant } from './AssistantWidget';
 import { IMAGE_TYPES, type ImageType } from './project-kinds';
+import { GalleryVideos, useGalleryVideos } from './GalleryVideos';
 
 // Full literal class strings — Tailwind's scanner cannot see a class built
 // from an interpolated value (see the JIT note in CLAUDE.md).
@@ -219,6 +220,8 @@ export function ImagesGrid({
 
   const [images, setImages] = useState(initialImages);
   const [type, setType] = useState<ImageType | null>(null);
+  // The « Vidéos » filter (2026-12-14): the account's clips, not its images.
+  const [showVideos, setShowVideos] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // The images a confirmed delete will remove: one card's, or the selection.
@@ -226,6 +229,7 @@ export function ImagesGrid({
   const [busy, setBusy] = useState(false);
 
   const isDashboard = variant === 'dashboard';
+  const videos = useGalleryVideos(!isDashboard);
 
   // Every filter shows, even at zero: they name what the product makes, not
   // what this account happens to hold.
@@ -360,9 +364,12 @@ export function ImagesGrid({
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={type === null}
-                  onClick={() => setType(null)}
-                  className={type === null ? FILTER_PILL_ACTIVE : FILTER_PILL}
+                  aria-checked={type === null && !showVideos}
+                  onClick={() => {
+                    setType(null);
+                    setShowVideos(false);
+                  }}
+                  className={type === null && !showVideos ? FILTER_PILL_ACTIVE : FILTER_PILL}
                 >
                   {t('projects.filterAll')}
                   <span className={COUNT}>{images.length}</span>
@@ -372,16 +379,33 @@ export function ImagesGrid({
                     key={key}
                     type="button"
                     role="radio"
-                    aria-checked={type === key}
-                    onClick={() => setType(key)}
-                    className={type === key ? FILTER_PILL_ACTIVE : FILTER_PILL}
+                    aria-checked={type === key && !showVideos}
+                    onClick={() => {
+                      setType(key);
+                      setShowVideos(false);
+                    }}
+                    className={type === key && !showVideos ? FILTER_PILL_ACTIVE : FILTER_PILL}
                   >
                     {t(FILTER_KEY[key])}
                     <span className={COUNT}>{count}</span>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={showVideos}
+                  onClick={() => {
+                    setShowVideos(true);
+                    stopSelecting();
+                  }}
+                  className={showVideos ? FILTER_PILL_ACTIVE : FILTER_PILL}
+                >
+                  {t('images.filterVideos')}
+                  <span className={COUNT}>{videos?.length ?? 0}</span>
+                </button>
               </div>
               {images.length > 0 &&
+                !showVideos &&
                 (selecting ? (
                   <div className="flex items-center gap-1.5">
                     <span className="px-1 text-[12px] font-semibold text-[#3D3B49]">
@@ -408,7 +432,9 @@ export function ImagesGrid({
             </div>
           )}
 
-          {images.length === 0 && isDashboard ? (
+          {showVideos && !isDashboard ? (
+            <GalleryVideos videos={videos} />
+          ) : images.length === 0 && isDashboard ? (
             // One low line: « Lancer un rendu » already sits in the
             // « Premier pas » card above.
             <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#DEDEE8] bg-[#F7F7FA] px-4 py-6 text-center text-[13px] text-[#6B6878]">

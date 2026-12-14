@@ -58,6 +58,19 @@ export const CHECKOUT_RELANCES_ENABLED = true;
  */
 export const CHECKOUT_ANNOUNCE_ENABLED = false;
 
+/**
+ * « The card works again » (2026-12-14, owner: « on va prévenir maintenant
+ * les 9 personnes que le paiement par carte a été corrigé »): the
+ * announcement of 2026-12-13 told its readers the card was « en maintenance »
+ * and promised to tell them when it came back — it did, with Maketou. Sent
+ * once to every account that received `checkout_announce` and has still not
+ * paid, from this instant on (10:00 in Lomé, the owner's chosen time), so the
+ * 09:10 daily pass does not send it early. It ignores the 24 h gap between
+ * relances (the announcement went out the evening before) and stands in for
+ * the announcement's reminder.
+ */
+export const CARD_BACK_SEND_AFTER = new Date('2026-12-14T10:00:00Z');
+
 /** Attempts before this get the one-off announcement, after it the per-case e-mail. */
 export const CHECKOUT_RELANCE_SINCE = new Date('2026-12-10T00:00:00Z');
 
@@ -76,6 +89,7 @@ export const CHECKOUT_KINDS = [
   'checkout_failed_fixed',
   'checkout_failed',
   'checkout_reminder',
+  'checkout_card_back',
 ] as const;
 export type CheckoutKind = (typeof CHECKOUT_KINDS)[number];
 
@@ -126,7 +140,7 @@ export interface CheckoutPick {
 /** Which e-mail an attempt calls for. */
 export function classifyAttempt(
   a: CheckoutAttempt,
-): Exclude<CheckoutKind, 'checkout_announce' | 'checkout_reminder'> {
+): Exclude<CheckoutKind, 'checkout_announce' | 'checkout_reminder' | 'checkout_card_back'> {
   if (a.status === 'EXPIRED') return 'checkout_expired';
   if (a.status === 'FAILED') {
     return a.failureReason && FIXED_FAILURE_REASONS.includes(a.failureReason)
@@ -140,12 +154,32 @@ export function pickCheckoutRelance(
   facts: CheckoutFacts,
   now: Date,
   userId: string,
-  { announce = CHECKOUT_ANNOUNCE_ENABLED }: { announce?: boolean } = {},
+  {
+    announce = CHECKOUT_ANNOUNCE_ENABLED,
+    cardBackAfter = CARD_BACK_SEND_AFTER,
+  }: { announce?: boolean; cardBackAfter?: Date | null } = {},
 ): CheckoutPick | null {
   if (facts.hasPaid || facts.attempts.length === 0) return null;
   const nowMs = now.getTime();
   if (facts.lastSupportMessageAt && nowMs - facts.lastSupportMessageAt.getTime() < 14 * DAY_MS) {
     return null;
+  }
+
+  // The promise of the announcement: tell its readers the card is back.
+  if (
+    cardBackAfter &&
+    nowMs >= cardBackAfter.getTime() &&
+    facts.sent.some((s) => s.kind === 'checkout_announce') &&
+    !facts.sent.some((s) => s.kind === 'checkout_card_back')
+  ) {
+    const latestAttempt = [...facts.attempts].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    )[0]!;
+    return {
+      kind: 'checkout_card_back',
+      dedupeKey: `${userId}:checkout_card_back`,
+      attempt: latestAttempt,
+    };
   }
   const lastAny = Math.max(0, ...facts.sent.map((s) => s.sentAt.getTime()));
   if (nowMs - lastAny < CHECKOUT_MIN_GAP_MS) return null;
@@ -164,7 +198,9 @@ export function pickCheckoutRelance(
   // Already written to about this attempt (or a later one): the reminder, once.
   if (lastFirst && lastFirst.sentAt.getTime() >= latest.createdAt.getTime()) {
     const reminded = mine.some(
-      (s) => s.kind === 'checkout_reminder' && s.sentAt.getTime() > lastFirst.sentAt.getTime(),
+      (s) =>
+        (s.kind === 'checkout_reminder' || s.kind === 'checkout_card_back') &&
+        s.sentAt.getTime() > lastFirst.sentAt.getTime(),
     );
     if (reminded || nowMs - lastFirst.sentAt.getTime() < REMINDER_AFTER_MS) return null;
     return {
@@ -271,6 +307,38 @@ export function checkoutBody(kind: CheckoutKind, tier: string | null, locale: Lo
               'Mobile money is accepted in Benin, Burkina Faso, Cameroon, Congo, Côte d’Ivoire, Gabon, Guinea, Mali, Niger, DR Congo, Senegal and Togo.',
               'Card payment is currently under maintenance. Everything will be back shortly, and we will let you know as soon as it is available again.',
               tryEn,
+            ],
+            cta: { label: choose, href },
+            signature: SIGN_EN,
+          };
+
+    case 'checkout_card_back':
+      // Text approved by the owner on 2026-12-14 (« Oui, à 10 h »).
+      return fr
+        ? {
+            subject: 'Le paiement par carte bancaire est de nouveau disponible sur RenderPro',
+            preheader: 'Carte, Mobile Money ou crypto : choisissez votre moyen de paiement.',
+            paragraphs: [
+              'Comme promis, nous revenons vers vous : le paiement par carte bancaire est de nouveau disponible sur RenderPro.',
+              `Vous pouvez maintenant prendre votre formule ${plan} avec le moyen de paiement de votre choix :`,
+              '• Carte bancaire : Visa ou Mastercard',
+              '• Mobile Money, selon votre pays',
+              '• Cryptomonnaies : USDT ou USDC',
+              'Des frais du prestataire de paiement de 2 % peuvent s’ajouter au moment du paiement.',
+            ],
+            cta: { label: choose, href },
+            signature: SIGN_FR,
+          }
+        : {
+            subject: 'Card payment is available again on RenderPro',
+            preheader: 'Card, mobile money or crypto: choose how you pay.',
+            paragraphs: [
+              'As promised, we are getting back to you: card payment is available again on RenderPro.',
+              `You can now get your ${plan} plan with the payment method of your choice:`,
+              '• Bank card: Visa or Mastercard',
+              '• Mobile money, depending on your country',
+              '• Cryptocurrency: USDT or USDC',
+              'A 2% payment provider fee may be added at checkout.',
             ],
             cta: { label: choose, href },
             signature: SIGN_EN,

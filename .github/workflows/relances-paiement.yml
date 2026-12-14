@@ -5,6 +5,12 @@
 name: relances-paiement
 
 on:
+  # The « card is back » e-mail, at 10:00 in Lomé on 2026-12-14 (owner:
+  # « Oui, à 10 h »). A scheduled run has no inputs, so it really sends; the
+  # e-mail is deduped per account and gated in code (CARD_BACK_SEND_AFTER),
+  # so this line firing again next year sends nothing new of it.
+  schedule:
+    - cron: '2 10 14 12 *'
   workflow_dispatch:
     inputs:
       dry_run:

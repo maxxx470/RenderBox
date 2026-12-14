@@ -657,6 +657,9 @@ const en: Record<keyof typeof fr, string> = {
   'images.filterUploaded': 'Uploaded',
   'images.filterGenerated': 'Generated',
   'images.filterEnhance': 'Enhance',
+  'images.filterVideos': 'Videos',
+  'images.videosEmptyTitle': 'No video yet.',
+  'images.videosEmptyCta': 'Create my first video',
   'images.typeUploaded': 'Uploaded',
   'images.typeGenerated': 'Render',
   'images.typeEmpty': 'No image of this type.',
@@ -1443,6 +1446,9 @@ const en: Record<keyof typeof fr, string> = {
   'admin.relances.whenCheckoutFailedFixed': 'Failed on our side, now repaired',
   'admin.relances.whenCheckoutFailed': 'Failed at the bank or customer side',
   'admin.relances.whenCheckoutReminder': '3 days later, once',
+  'admin.relances.name.checkout_card_back': 'Card payment is back',
+  'admin.relances.whenCheckoutCardBack':
+    'Once, on 14 December at 10:00, to those who got « Every payment works now »',
   'admin.relances.onAuto':
     'Reminders go out automatically, every day at 09:10 UTC. There is nothing for you to do.',
   'admin.relances.offWaiting':

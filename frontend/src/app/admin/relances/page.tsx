@@ -34,7 +34,8 @@ type Kind =
   | 'checkout_abandoned'
   | 'checkout_failed_fixed'
   | 'checkout_failed'
-  | 'checkout_reminder';
+  | 'checkout_reminder'
+  | 'checkout_card_back';
 
 /** The nine, in the order a reader meets them, grouped by who receives them. */
 const GROUPS: readonly { group: TranslationKey; kinds: readonly Kind[] }[] = [
@@ -54,6 +55,7 @@ const GROUPS: readonly { group: TranslationKey; kinds: readonly Kind[] }[] = [
       'checkout_failed_fixed',
       'checkout_failed',
       'checkout_reminder',
+      'checkout_card_back',
     ],
   },
 ];
@@ -74,6 +76,7 @@ const WHEN: Record<Kind, TranslationKey> = {
   checkout_failed_fixed: 'admin.relances.whenCheckoutFailedFixed',
   checkout_failed: 'admin.relances.whenCheckoutFailed',
   checkout_reminder: 'admin.relances.whenCheckoutReminder',
+  checkout_card_back: 'admin.relances.whenCheckoutCardBack',
 };
 
 export default function AdminRelancesPage() {

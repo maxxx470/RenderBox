@@ -81,7 +81,8 @@ export function VideoClient({
   const firstCaps = VIDEO_MODELS[DEFAULT_VIDEO_MODEL].capabilities;
   const [state, setState] = useState<VideoBarState>({
     model: DEFAULT_VIDEO_MODEL,
-    camera: 'push_in',
+    // « Aucun mouvement » by default (owner, 2026-12-14).
+    camera: 'static',
     environment: ['trees', 'clouds'],
     intensity: 'natural',
     duration: firstCaps.durations[0] ?? 5,
