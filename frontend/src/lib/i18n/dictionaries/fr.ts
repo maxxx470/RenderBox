@@ -793,13 +793,14 @@ const fr = {
   'admin.api.daysLeft': 'Jours restants',
   'admin.api.perDay': 'au rythme de {n} crédits / jour',
   'admin.api.noPace': 'pas encore de consommation mesurée',
-  'admin.api.spent': 'Dépensé sur 7 jours',
+  'admin.api.spent': 'Dépensé sur 7 jours (images et vidéos)',
   'admin.api.spentNote': 'aujourd’hui {today} · 30 jours {month}',
   'admin.api.perImage': 'Coût moyen par image',
   'admin.api.images30d': '{n} images via Kie sur 30 jours',
   'admin.api.daily': 'Crédits Kie dépensés par jour, 30 jours',
   'admin.api.byModel': 'Par modèle, 30 jours',
   'admin.api.modelLine': '{images} images · {credits} crédits',
+  'admin.api.videoLine': '{videos} vidéos · {credits} crédits',
   'admin.api.notConfigured':
     'La clé Kie (KIE_API_KEY) n’est pas réglée sur le serveur : les rendus passent par les clés Google et OpenAI.',
   'admin.api.balanceError':
@@ -850,7 +851,7 @@ const fr = {
   'admin.acc.kieSince':
     'Vos {count} achats Kie faits avant le suivi ({usd} $ = {xof}) sont comptés dans « Cette année » et « Depuis le début ». Chaque nouvel achat s’enregistre dans Stock Kie, le jour où vous le faites.',
   'admin.acc.kieUsed':
-    'Les crédits utilisés par les images ne sont pas une dépense de plus : ils viennent des achats Kie déjà comptés.',
+    'Les crédits utilisés par les images et les vidéos ne sont pas une dépense de plus : ils viennent des achats Kie déjà comptés.',
   'admin.acc.rate':
     'Montants en FCFA. Taux utilisé pour les dépenses en dollars : 1 $ ≈ {rate} FCFA (17 octobre 2026).',
   'admin.acc.loadError': 'La comptabilité n’a pas pu être chargée. Rechargez la page.',

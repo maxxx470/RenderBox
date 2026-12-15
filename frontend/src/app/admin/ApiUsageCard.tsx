@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import type { TranslationKey } from '@/lib/i18n/dictionaries';
 import { ENGINE_VERSIONS, type EngineVersionKey } from '@/lib/server/generation/engine-versions';
+import { VIDEO_MODELS, type VideoModelKey } from '@/lib/server/generation/video-models';
 import type { ApiUsage, ApiUsageLevel } from '@/lib/server/admin/api-usage';
 
 const KIE_BILLING = 'https://kie.ai/billing';
@@ -160,7 +161,7 @@ export function ApiUsageCard() {
           </div>
           <div>
             <p className="mb-2 text-[12px] text-[#6B6878]">{t('admin.api.byModel')}</p>
-            {data.byVersion30d.length === 0 ? (
+            {data.byVersion30d.length + data.videosByModel30d.length === 0 ? (
               <p className="text-[13px] text-[#8A8896]">{t('admin.ov.none')}</p>
             ) : (
               <ul className="flex flex-col gap-1.5">
@@ -173,6 +174,22 @@ export function ApiUsageCard() {
                     <span className="font-[family-name:var(--font-mono)] text-[11.5px] text-[#3D3B49]">
                       {t('admin.api.modelLine', {
                         images: num(v.images),
+                        credits: num(v.credits, 1),
+                      })}
+                    </span>
+                  </li>
+                ))}
+                {data.videosByModel30d.map((v) => (
+                  <li
+                    key={v.key}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-[#F7F7FA] px-3 py-2 text-[12.5px]"
+                  >
+                    <span className="font-medium text-[#17161F]">
+                      {VIDEO_MODELS[v.key as VideoModelKey]?.label ?? v.key}
+                    </span>
+                    <span className="font-[family-name:var(--font-mono)] text-[11.5px] text-[#3D3B49]">
+                      {t('admin.api.videoLine', {
+                        videos: num(v.videos),
                         credits: num(v.credits, 1),
                       })}
                     </span>

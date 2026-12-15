@@ -770,13 +770,14 @@ const en: Record<keyof typeof fr, string> = {
   'admin.api.daysLeft': 'Days left',
   'admin.api.perDay': 'at {n} credits a day',
   'admin.api.noPace': 'no usage measured yet',
-  'admin.api.spent': 'Spent over 7 days',
+  'admin.api.spent': 'Spent over 7 days (images and videos)',
   'admin.api.spentNote': 'today {today} · 30 days {month}',
   'admin.api.perImage': 'Average cost per image',
   'admin.api.images30d': '{n} images through Kie over 30 days',
   'admin.api.daily': 'Kie credits spent per day, 30 days',
   'admin.api.byModel': 'By model, 30 days',
   'admin.api.modelLine': '{images} images · {credits} credits',
+  'admin.api.videoLine': '{videos} videos · {credits} credits',
   'admin.api.notConfigured':
     'The Kie key (KIE_API_KEY) is not set on the server: renders go through the Google and OpenAI keys.',
   'admin.api.balanceError':
@@ -825,7 +826,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.acc.kieSince':
     'Your {count} Kie purchases made before tracking (${usd} = {xof}) count in “This year” and “Since the start”. Each new purchase is recorded in Kie stock, on the day you make it.',
   'admin.acc.kieUsed':
-    'The credits the images used are not an extra expense: they come from the Kie purchases already counted.',
+    'The credits the images and videos used are not an extra expense: they come from the Kie purchases already counted.',
   'admin.acc.rate':
     'Amounts in FCFA. Rate used for dollar expenses: $1 ≈ {rate} FCFA (17 October 2026).',
   'admin.acc.loadError': 'The accounts could not be loaded. Reload the page.',

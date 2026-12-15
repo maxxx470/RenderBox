@@ -40,6 +40,9 @@ export interface ApiUsage {
   /** Images made through Kie over 30 days, with and without a known cost. */
   kieImages30d: number;
   pricedImages30d: number;
+  /** Videos Kie billed over 30 days, per engine — in `spent`, the pace and
+   *  the daily bars too since 2026-12-15, but never in the cost per image. */
+  videosByModel30d: { key: string; videos: number; credits: number }[];
   /** Images made on the direct engines over 7 days — Kie refused (no
    *  credits, key) or was not set: a sign the balance ran out. */
   directImages7d: number;
@@ -68,7 +71,7 @@ export async function computeApiUsage(
   now: Date = new Date(),
 ): Promise<ApiUsage> {
   const since = new Date(now.getTime() - 30 * DAY);
-  const [balanceResult, nodes, heldSum] = await Promise.all([
+  const [balanceResult, nodes, heldSum, videos] = await Promise.all([
     readBalance().then(
       (b) => ({ ok: true as const, b }),
       (err: unknown) => {
@@ -93,6 +96,10 @@ export async function computeApiUsage(
       where: { creditsBalance: { gt: 0 } },
       _sum: { creditsBalance: true },
     }),
+    prisma.videoJob.findMany({
+      where: { providerCredits: { not: null }, createdAt: { gte: since } },
+      select: { createdAt: true, model: true, providerCredits: true },
+    }),
   ]);
 
   const startToday = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
@@ -106,7 +113,20 @@ export async function computeApiUsage(
   let kieImages = 0;
   let priced = 0;
   let directImages7d = 0;
+  let imageCredits = 0;
   let firstPricedWeek: number | null = null;
+
+  const spend = (createdAt: Date, c: number) => {
+    const at = createdAt.getTime();
+    spent.month += c;
+    if (at >= weekAgo) {
+      spent.week += c;
+      firstPricedWeek = firstPricedWeek === null ? at : Math.min(firstPricedWeek, at);
+    }
+    if (at >= startToday) spent.today += c;
+    const day = createdAt.toISOString().slice(0, 10);
+    if (daily.has(day)) daily.set(day, (daily.get(day) ?? 0) + c);
+  };
 
   for (const n of nodes) {
     const at = n.createdAt.getTime();
@@ -121,16 +141,20 @@ export async function computeApiUsage(
       const c = n.providerCredits;
       priced++;
       v.credits += c;
-      spent.month += c;
-      if (at >= weekAgo) {
-        spent.week += c;
-        firstPricedWeek = firstPricedWeek === null ? at : Math.min(firstPricedWeek, at);
-      }
-      if (at >= startToday) spent.today += c;
-      const day = n.createdAt.toISOString().slice(0, 10);
-      if (daily.has(day)) daily.set(day, (daily.get(day) ?? 0) + c);
+      imageCredits += c;
+      spend(n.createdAt, c);
     }
     byVersion.set(n.engineVersion, v);
+  }
+
+  const byModel = new Map<string, { videos: number; credits: number }>();
+  for (const j of videos ?? []) {
+    if (j.providerCredits === null) continue;
+    const m = byModel.get(j.model) ?? { videos: 0, credits: 0 };
+    m.videos++;
+    m.credits += j.providerCredits;
+    byModel.set(j.model, m);
+    spend(j.createdAt, j.providerCredits);
   }
 
   // The pace: the week's spend over the days it covers — fewer than 7 while
@@ -155,8 +179,11 @@ export async function computeApiUsage(
     spent: { today: round(spent.today), week: round(spent.week), month: round(spent.month) },
     kieImages30d: kieImages,
     pricedImages30d: priced,
+    videosByModel30d: [...byModel.entries()]
+      .map(([key, m]) => ({ key, videos: m.videos, credits: round(m.credits) }))
+      .sort((a, b) => b.credits - a.credits),
     directImages7d,
-    avgPerImage: priced > 0 ? round(spent.month / priced) : null,
+    avgPerImage: priced > 0 ? round(imageCredits / priced) : null,
     perDay: perDay === null ? null : round(perDay),
     daysLeft: daysLeft === null ? null : Math.round(daysLeft * 10) / 10,
     level: usageLevel(balance, daysLeft),

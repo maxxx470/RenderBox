@@ -45,6 +45,24 @@ describe('computeApiUsage — the Kie usage in /admin', () => {
     expect(usage.daily30d.at(-1)).toEqual({ key: '2026-10-20', credits: 24 });
   });
 
+  it('counts the videos in the spend and the pace, not in the cost per image', async () => {
+    prismaMock.renderNode.findMany.mockResolvedValueOnce([node(2, 'visio-pro', 18)] as never);
+    prismaMock.videoJob.findMany.mockResolvedValueOnce([
+      { createdAt: ago(3), model: 'wan-2-7', providerCredits: 48 },
+      { createdAt: ago(0.1), model: 'wan-2-7', providerCredits: 48 },
+      { createdAt: ago(20), model: 'veo-3-1', providerCredits: 65 },
+    ] as never);
+    const usage = await computeApiUsage(prismaMock, async () => 380, true, NOW);
+    expect(usage.spent).toEqual({ today: 48, week: 114, month: 179 });
+    expect(usage.perDay).toBe(38); // 114 over the 3 days since the first cost
+    expect(usage.daysLeft).toBe(10);
+    expect(usage.avgPerImage).toBe(18);
+    expect(usage.videosByModel30d).toEqual([
+      { key: 'wan-2-7', videos: 2, credits: 96 },
+      { key: 'veo-3-1', videos: 1, credits: 65 },
+    ]);
+  });
+
   it('still answers when Kie does not give the balance', async () => {
     prismaMock.renderNode.findMany.mockResolvedValueOnce([] as never);
     const usage = await computeApiUsage(

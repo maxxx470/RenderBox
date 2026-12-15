@@ -83,7 +83,7 @@ export interface Ledger {
   kieXof: number;
   /** How many Kie purchases that is. */
   kiePurchases: number;
-  /** Value of the credits the images used (credits × 3 FCFA): a figure, not
+  /** Value of the credits the images and videos used (credits × 3 FCFA): a figure, not
    *  an expense — the money left when the credits were bought. */
   kieUsedXof: number;
   kieCredits: number;
@@ -164,7 +164,7 @@ export async function computeAccounting(
   now: Date = new Date(),
   fixedCosts: readonly { label: string; usdPerMonth: number; since: string }[] = FIXED_COSTS,
 ): Promise<Accounting> {
-  const [orders, nodes, topUps] = await Promise.all([
+  const [orders, nodes, topUps, videos] = await Promise.all([
     prisma.order.findMany({
       where: { status: 'PAID', currency: 'XOF' },
       select: {
@@ -183,6 +183,10 @@ export async function computeAccounting(
       select: { createdAt: true, engine: true, engineVersion: true, providerCredits: true },
     }),
     prisma.kieTopUp.findMany({ select: { amountUsd: true, createdAt: true } }),
+    prisma.videoJob.findMany({
+      where: { providerCredits: { not: null } },
+      select: { createdAt: true, providerCredits: true },
+    }),
   ]);
 
   const byMonth = new Map<string, Ledger>();
@@ -207,6 +211,12 @@ export async function computeAccounting(
     } else if (!n.engineVersion && n.engine) {
       l.directImages++;
     }
+  }
+  for (const v of videos ?? []) {
+    if (v.providerCredits === null) continue;
+    const l = at(monthKey(v.createdAt));
+    l.kieCredits += v.providerCredits;
+    l.kieUsedXof += v.providerCredits * XOF_PER_CREDIT;
   }
 
   // The Kie purchases recorded in « Stock Kie », on the day they were made.
