@@ -3,7 +3,7 @@
 // /admin/rendus — every image generated on RenderPro, newest first (2026-10-15):
 // the picture, who made it, with which engine, when. Filter by engine; from a
 // user's file, ?userId= shows only theirs. The pictures go through the admin
-// image route.
+// image route. Since 2026-12-15 a switch shows the videos instead (VideoList).
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import { ENGINE_LABELS } from '@/lib/server/generation/engine-labels';
 import { EngineLogo } from '@/components/EngineLogo';
+import { VideoList } from './VideoList';
 import { ENGINE_NAMES, type EngineName } from '@/lib/server/generation/engines/types';
 
 interface RenderRow {
@@ -18,6 +19,7 @@ interface RenderRow {
   createdAt: string;
   engine: string | null;
   editType: string | null;
+  credits: number | null;
   projectId: string;
   user: { id: string; name: string | null; email: string };
 }
@@ -31,9 +33,46 @@ export default function AdminRendersPage() {
 }
 
 function Renders() {
+  const { t } = useLocale();
+  const userId = useSearchParams().get('userId');
+  const [kind, setKind] = useState<'images' | 'videos'>('images');
+
+  return (
+    <div>
+      <p className="mb-4 text-[13px] text-[#6B6878]">{t('admin.renders.subtitle')}</p>
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <div className="flex gap-1 rounded-xl bg-white p-1">
+          {(['images', 'videos'] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+              className={`h-8 rounded-lg px-3 text-[12.5px] font-semibold transition-colors ${
+                kind === k ? 'bg-[#2948FC] text-white' : 'text-[#3D3B49] hover:bg-[#F2F2F5]'
+              }`}
+            >
+              {t(k === 'images' ? 'admin.renders.tabImages' : 'admin.renders.tabVideos')}
+            </button>
+          ))}
+        </div>
+        {userId && (
+          <Link
+            href="/admin/rendus"
+            className="rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-[#2948FC]"
+          >
+            {t('admin.renders.clearUser')}
+          </Link>
+        )}
+      </div>
+      {kind === 'images' ? <ImageList userId={userId} /> : <VideoList userId={userId} />}
+    </div>
+  );
+}
+
+function ImageList({ userId }: { userId: string | null }) {
   const { t, locale } = useLocale();
   const intl = locale === 'fr' ? 'fr-FR' : 'en-US';
-  const userId = useSearchParams().get('userId');
   const [engine, setEngine] = useState<EngineName | ''>('');
   const [items, setItems] = useState<RenderRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -69,8 +108,6 @@ function Renders() {
 
   return (
     <div>
-      <p className="mb-4 text-[13px] text-[#6B6878]">{t('admin.renders.subtitle')}</p>
-
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
         <div className="flex gap-1 rounded-xl bg-white p-1">
           {(['', ...ENGINE_NAMES] as const).map((e) => (
@@ -87,14 +124,6 @@ function Renders() {
             </button>
           ))}
         </div>
-        {userId && (
-          <Link
-            href="/admin/rendus"
-            className="rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-[#2948FC]"
-          >
-            {t('admin.renders.clearUser')}
-          </Link>
-        )}
       </div>
 
       {error ? (
@@ -123,12 +152,19 @@ function Renders() {
                   />
                 </a>
                 <figcaption className="flex flex-col gap-1 p-3">
-                  <Link
-                    href={`/admin/utilisateurs/${r.user.id}`}
-                    className="truncate text-[13px] font-medium text-[#17161F] hover:underline"
-                  >
-                    {r.user.name || r.user.email}
-                  </Link>
+                  <span className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/admin/utilisateurs/${r.user.id}`}
+                      className="truncate text-[13px] font-medium text-[#17161F] hover:underline"
+                    >
+                      {r.user.name || r.user.email}
+                    </Link>
+                    {r.credits !== null && (
+                      <span className="shrink-0 text-[12px] font-semibold text-[#17161F]">
+                        {t('admin.renders.credits', { n: r.credits })}
+                      </span>
+                    )}
+                  </span>
                   <span className="flex items-center justify-between gap-2 text-[11.5px] text-[#6B6878]">
                     <span className="flex items-center gap-1.5">
                       {e && ENGINE_LABELS[e] && <EngineLogo engine={e} size={14} />}

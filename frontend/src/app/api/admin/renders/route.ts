@@ -44,6 +44,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         engine: true,
         editType: true,
         preset: true,
+        providerCredits: true,
         project: {
           select: { id: true, user: { select: { id: true, name: true, email: true } } },
         },
@@ -59,6 +60,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           engine: r.engine,
           editType: r.editType,
           preset: r.preset,
+          credits: r.providerCredits,
           projectId: r.project.id,
           user: r.project.user,
         })),
