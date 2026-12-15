@@ -258,23 +258,35 @@ export function describePrices(locale: 'fr' | 'en'): string {
 /** How an engine bills. `second` × the clip's length, `video` as a flat sum
  *  looked up by `${duration}|${resolution}`. */
 export type VideoBilling =
-  | { unit: 'second'; creditsPerSecond: number; resolutions: readonly string[] }
+  | {
+      unit: 'second';
+      creditsPerSecond: number;
+      /** The rate with the soundtrack on, for an engine that bills it apart. */
+      creditsPerSecondWithAudio?: number;
+      resolutions: readonly string[];
+    }
   | { unit: 'video'; credits: Readonly<Record<string, number>> };
 
 /**
  * The grid. A combination absent from it has no verified price and is refused.
- *  - veo-3-1: per video, the Fast tier at 1080p (kie.ai/veo-3-1: Lite 35,
- *    Fast 65, Quality 255). Quality is 255 credits — 765 FCFA of cost for one
- *    clip — and is deliberately not offered until the owner asks for it.
+ *  - veo-3-1: per video, the Lite tier at 1080p, 35 credits (kie.ai/veo-3-1,
+ *    read 2026-12-15). Kie retired Fast (65) and Quality on 2026-12-09.
  *  - seedance-2-5 / kling-3-0 / wan-2-7: per second, at the base size only.
+ *  - kling-3-0: the sound is billed apart, 15.1 a second without it and 22.7
+ *    with it (kie.ai/kling-3-0, and 68.1 really billed for 3 s on 2026-12-12).
  *  - hailuo-2-3: per video, the Standard tier's three real pairs (10 s does
  *    not exist at 1080P, which is why that key is absent rather than null).
  *  - gemini-omni: per video, flat.
  */
 export const VIDEO_PRICES: Readonly<Record<string, VideoBilling>> = {
-  'veo-3-1': { unit: 'video', credits: { '4|1080p': 65, '6|1080p': 65, '8|1080p': 65 } },
+  'veo-3-1': { unit: 'video', credits: { '4|1080p': 35, '6|1080p': 35, '8|1080p': 35 } },
   'seedance-2-5': { unit: 'second', creditsPerSecond: 17, resolutions: ['720p'] },
-  'kling-3-0': { unit: 'second', creditsPerSecond: 15.1, resolutions: ['std'] },
+  'kling-3-0': {
+    unit: 'second',
+    creditsPerSecond: 15.1,
+    creditsPerSecondWithAudio: 22.7,
+    resolutions: ['std'],
+  },
   'wan-2-7': { unit: 'second', creditsPerSecond: 16, resolutions: ['720p'] },
   'hailuo-2-3': {
     unit: 'video',
@@ -291,8 +303,15 @@ export const VIDEO_PRICES: Readonly<Record<string, VideoBilling>> = {
  * size has no verified price, which the route turns into 409
  * PRICE_NOT_VERIFIED. Rounded UP: a fraction of a credit charged to us must
  * never be a fraction we failed to charge (Kling bills 15.1 a second).
+ * `audio` defaults to on, the dearer rate: a caller that forgets it can only
+ * over-estimate, never sell a clip under its cost.
  */
-export function videoPrice(model: string, duration: number, resolution: string): number | null {
+export function videoPrice(
+  model: string,
+  duration: number,
+  resolution: string,
+  audio = true,
+): number | null {
   const billing = VIDEO_PRICES[model];
   if (!billing) return null;
   if (billing.unit === 'video') {
@@ -300,7 +319,10 @@ export function videoPrice(model: string, duration: number, resolution: string):
   }
   if (!billing.resolutions.includes(resolution)) return null;
   if (!Number.isFinite(duration) || duration <= 0) return null;
-  return Math.ceil(billing.creditsPerSecond * duration);
+  const rate = audio
+    ? (billing.creditsPerSecondWithAudio ?? billing.creditsPerSecond)
+    : billing.creditsPerSecond;
+  return Math.ceil(rate * duration);
 }
 
 /**

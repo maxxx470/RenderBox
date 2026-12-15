@@ -112,9 +112,9 @@ function assertCommon(req: VideoRequest): void {
 }
 
 /**
- * Google Veo 3.1. The tier lives in `input.model`; `veo3_fast` is the one
- * RenderPro sells (Lite is weaker, Quality is 255 credits a clip).
- * ⚠ REFERENCE_2_VIDEO exists only at 8 s and only on fast/lite, so the mode
+ * Google Veo 3.1. The tier lives in `input.model`; `veo3_lite` is the only
+ * one left: Kie retired `veo3_fast` and `veo3` on 2026-12-09.
+ * ⚠ REFERENCE_2_VIDEO exists only at 8 s, so the mode
  * pins the duration rather than letting Kie refuse it after the debit.
  */
 function veo(req: VideoRequest): KieVideoTask {
@@ -126,7 +126,7 @@ function veo(req: VideoRequest): KieVideoTask {
     model: 'veo-3-1',
     input: {
       prompt: req.prompt,
-      model: 'veo3_fast',
+      model: 'veo3_lite',
       generation_type:
         req.mode === 'reference' ? 'REFERENCE_2_VIDEO' : 'FIRST_AND_LAST_FRAMES_2_VIDEO',
       image_urls: images,

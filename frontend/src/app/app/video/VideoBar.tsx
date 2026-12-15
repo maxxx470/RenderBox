@@ -263,7 +263,7 @@ export function VideoBar({
   /** Some engines name their own « follow the source image » value; those
    *  need no extra row, the catalogue already holds it. */
   const ownAuto = videoAutoRatioFor(state.model);
-  const cost = videoPrice(state.model, state.duration, state.resolution);
+  const cost = videoPrice(state.model, state.duration, state.resolution, state.audio);
   /** Does this engine's endpoint really accept a closing frame? Veo 3.1,
    *  Seedance 2.5, Kling 3.0 and Wan 2.7 do; Hailuo takes one image and
    *  Gemini Omni takes references only, so they get a single slot. */

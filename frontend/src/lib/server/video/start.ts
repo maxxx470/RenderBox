@@ -81,7 +81,7 @@ export async function startVideoJob(
 
   // 1. Priced first: an unverified combination is refused before anything
   //    else happens, exactly as an unverified image version is.
-  const cost = videoPrice(s.model, s.duration, s.resolution);
+  const cost = videoPrice(s.model, s.duration, s.resolution, s.audio);
   if (cost === null) {
     return {
       ok: false,

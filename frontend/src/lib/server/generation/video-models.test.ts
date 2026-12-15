@@ -145,14 +145,18 @@ describe('the video price grid', () => {
   it('bills per second where Kie bills per second, rounded up', () => {
     // Kling is 15.1 credits a second: 5 s is 75.5, and a fraction we fail to
     // charge is a fraction we pay.
-    expect(videoPrice('kling-3-0', 5, 'std')).toBe(76);
+    expect(videoPrice('kling-3-0', 5, 'std', false)).toBe(76);
+    // With the sound on Kie bills 22.7 a second (68.1 for 3 s, 2026-12-12),
+    // and a caller that does not say is charged that dearer rate.
+    expect(videoPrice('kling-3-0', 3, 'std', true)).toBe(69);
+    expect(videoPrice('kling-3-0', 3, 'std')).toBe(69);
     expect(videoPrice('seedance-2-5', 5, '720p')).toBe(85);
     expect(videoPrice('wan-2-7', 5, '720p')).toBe(80);
   });
 
   it('bills per video where Kie bills per video', () => {
-    expect(videoPrice('veo-3-1', 8, '1080p')).toBe(65);
-    expect(videoPrice('veo-3-1', 4, '1080p')).toBe(65);
+    expect(videoPrice('veo-3-1', 8, '1080p')).toBe(35);
+    expect(videoPrice('veo-3-1', 4, '1080p')).toBe(35);
     expect(videoPrice('hailuo-2-3', 6, '768P')).toBe(30);
     expect(videoPrice('hailuo-2-3', 10, '768P')).toBe(50);
     expect(videoPrice('gemini-omni', 8, '720p')).toBe(63);

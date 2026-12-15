@@ -112,10 +112,9 @@ export interface VideoModel {
 
 /**
  * Google Veo 3.1 — the premium engine.
- * Top-level `model` is `veo-3-1`; the tier (`veo3_fast` | `veo3_lite` |
- * `veo3`) goes in `input.model`, which is why the three tiers are three rows
- * of the price grid and not three endpoints.
- * ⚠ `REFERENCE_2_VIDEO` runs only on fast and lite, and only at 8 s.
+ * Top-level `model` is `veo-3-1`; the tier goes in `input.model` — `veo3_lite`,
+ * the only one Kie still runs since 2026-12-09.
+ * ⚠ `REFERENCE_2_VIDEO` runs only at 8 s.
  * ⚠ There is no audio parameter at all: every Veo video carries sound.
  */
 const VEO_3_1: VideoModel = {

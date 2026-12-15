@@ -75,7 +75,7 @@ describe('Veo 3.1', () => {
   it('puts the tier in input.model, not in the top-level model', () => {
     const task = buildVideoTask(req(base));
     expect(task.model).toBe('veo-3-1');
-    expect(task.input.model).toBe('veo3_fast');
+    expect(task.input.model).toBe('veo3_lite');
   });
 
   it('sends one image for a start frame and two for a start and an end', () => {
