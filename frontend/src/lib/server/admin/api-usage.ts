@@ -25,6 +25,11 @@ export interface ApiUsage {
   /** Credits left on the Kie account; null when unknown. */
   balance: number | null;
   balanceUsd: number | null;
+  /** Credits every account holds — the same count as Stock Kie's circulation. */
+  held: number;
+  /** balance − held: what stays once every account has spent its credits.
+   *  Negative = credits sold that Kie cannot honour yet; null when unknown. */
+  free: number | null;
   /** Kie did not answer the balance (network, key refused). */
   balanceError: boolean;
   /** Kie's own reason when it gave no balance: its body code (401 key
@@ -63,7 +68,7 @@ export async function computeApiUsage(
   now: Date = new Date(),
 ): Promise<ApiUsage> {
   const since = new Date(now.getTime() - 30 * DAY);
-  const [balanceResult, nodes] = await Promise.all([
+  const [balanceResult, nodes, heldSum] = await Promise.all([
     readBalance().then(
       (b) => ({ ok: true as const, b }),
       (err: unknown) => {
@@ -83,6 +88,10 @@ export async function computeApiUsage(
     prisma.renderNode.findMany({
       where: { kind: 'GENERATED', createdAt: { gte: since } },
       select: { createdAt: true, engine: true, engineVersion: true, providerCredits: true },
+    }),
+    prisma.user.aggregate({
+      where: { creditsBalance: { gt: 0 } },
+      _sum: { creditsBalance: true },
     }),
   ]);
 
@@ -132,12 +141,15 @@ export async function computeApiUsage(
       : Math.min(7, Math.max(1, (now.getTime() - firstPricedWeek) / DAY));
   const perDay = spent.week > 0 ? spent.week / days : null;
   const balance = balanceResult.b;
+  const held = heldSum?._sum.creditsBalance ?? 0;
   const daysLeft = balance !== null && perDay ? balance / perDay : null;
 
   return {
     configured,
     balance,
     balanceUsd: balance === null ? null : round(balance * KIE_USD_PER_CREDIT),
+    held,
+    free: balance === null ? null : round(balance - held),
     balanceError: configured && !balanceResult.ok,
     balanceProblem: balanceResult.ok ? null : balanceResult.problem,
     spent: { today: round(spent.today), week: round(spent.week), month: round(spent.month) },

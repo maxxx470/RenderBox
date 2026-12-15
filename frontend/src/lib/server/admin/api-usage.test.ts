@@ -23,9 +23,13 @@ describe('computeApiUsage — the Kie usage in /admin', () => {
       node(1, null, null), // the direct engine: Kie refused
     ] as never);
 
+    prismaMock.user.aggregate.mockResolvedValueOnce({ _sum: { creditsBalance: 600 } } as never);
+
     const usage = await computeApiUsage(prismaMock, async () => 540, true, NOW);
 
     expect(usage.balance).toBe(540);
+    expect(usage.held).toBe(600);
+    expect(usage.free).toBe(-60); // sold but not covered by Kie
     expect(usage.balanceUsd).toBe(2.7);
     expect(usage.spent).toEqual({ today: 24, week: 54, month: 72 });
     expect(usage.kieImages30d).toBe(5);
@@ -53,6 +57,7 @@ describe('computeApiUsage — the Kie usage in /admin', () => {
     );
     expect(usage.balance).toBeNull();
     expect(usage.balanceError).toBe(true);
+    expect(usage.free).toBeNull();
     expect(usage.level).toBe('unknown');
     expect(usage.daysLeft).toBeNull();
     expect(usage.balanceProblem).toEqual({ code: null, message: 'kie down' });

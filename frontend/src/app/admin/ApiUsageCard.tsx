@@ -79,7 +79,7 @@ export function ApiUsageCard() {
 
       {error && <p className="text-[13px] text-[#B8710B]">{t('admin.api.loadError')}</p>}
 
-      <div className="grid grid-cols-2 gap-2.5 min-[900px]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 min-[900px]:grid-cols-3">
         <Stat
           label={t('admin.api.balance')}
           value={data?.balance != null ? num(data.balance) : '—'}
@@ -88,6 +88,21 @@ export function ApiUsageCard() {
               ? t('admin.api.balanceUsd', { n: num(data.balanceUsd, 2) })
               : ''
           }
+        />
+        <Stat
+          label={t('admin.api.held')}
+          value={data ? num(data.held) : '—'}
+          note={t('admin.api.heldNote')}
+        />
+        <Stat
+          label={t('admin.api.free')}
+          value={data?.free != null ? num(data.free) : '—'}
+          note={
+            data?.free != null && data.free < 0
+              ? t('admin.api.freeShort', { n: num(-data.free) })
+              : t('admin.api.freeNote')
+          }
+          alert={data?.free != null && data.free < 0}
         />
         <Stat
           label={t('admin.api.daysLeft')}
@@ -209,14 +224,26 @@ function problemKey(code: number | null, message: string | undefined): Translati
   return 'admin.api.balanceError';
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+function Stat({
+  label,
+  value,
+  note,
+  alert = false,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  alert?: boolean;
+}) {
   return (
     <div className="rounded-xl bg-[#F7F7FA] px-3.5 py-3">
       <p className="text-[12px] text-[#6B6878]">{label}</p>
-      <p className="mt-1 font-[family-name:var(--font-mono)] text-[18px] font-semibold text-[#17161F] min-[640px]:text-[20px]">
+      <p
+        className={`mt-1 font-[family-name:var(--font-mono)] text-[18px] font-semibold min-[640px]:text-[20px] ${alert ? 'text-[#C21F33]' : 'text-[#17161F]'}`}
+      >
         {value}
       </p>
-      <p className="mt-0.5 truncate text-[11.5px] text-[#8A8896]">{note}</p>
+      <p className="mt-0.5 text-[11.5px] text-[#8A8896]">{note}</p>
     </div>
   );
 }
