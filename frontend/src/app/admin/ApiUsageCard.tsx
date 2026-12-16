@@ -164,38 +164,38 @@ export function ApiUsageCard() {
             {data.byVersion30d.length + data.videosByModel30d.length === 0 ? (
               <p className="text-[13px] text-[#8A8896]">{t('admin.ov.none')}</p>
             ) : (
-              <ul className="flex flex-col gap-1.5">
-                {data.byVersion30d.map((v) => (
-                  <li
-                    key={v.key}
-                    className="flex items-center justify-between gap-2 rounded-lg bg-[#F7F7FA] px-3 py-2 text-[12.5px]"
-                  >
-                    <span className="font-medium text-[#17161F]">{versionName(v.key)}</span>
-                    <span className="font-[family-name:var(--font-mono)] text-[11.5px] text-[#3D3B49]">
-                      {t('admin.api.modelLine', {
-                        images: num(v.images),
-                        credits: num(v.credits, 1),
-                      })}
-                    </span>
-                  </li>
-                ))}
-                {data.videosByModel30d.map((v) => (
-                  <li
-                    key={v.key}
-                    className="flex items-center justify-between gap-2 rounded-lg bg-[#F7F7FA] px-3 py-2 text-[12.5px]"
-                  >
-                    <span className="font-medium text-[#17161F]">
-                      {VIDEO_MODELS[v.key as VideoModelKey]?.label ?? v.key}
-                    </span>
-                    <span className="font-[family-name:var(--font-mono)] text-[11.5px] text-[#3D3B49]">
-                      {t('admin.api.videoLine', {
-                        videos: num(v.videos),
-                        credits: num(v.credits, 1),
-                      })}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-col gap-1.5">
+                <UsageGroup
+                  label={t('admin.api.groupImages')}
+                  total={num(sum(data.byVersion30d.map((v) => v.images)))}
+                  credits={t('admin.api.creditsLine', {
+                    credits: num(sum(data.byVersion30d.map((v) => v.credits))),
+                  })}
+                  rows={data.byVersion30d.map((v) => ({
+                    key: v.key,
+                    name: versionName(v.key),
+                    line: t('admin.api.modelLine', {
+                      images: num(v.images),
+                      credits: num(v.credits, 1),
+                    }),
+                  }))}
+                />
+                <UsageGroup
+                  label={t('admin.api.groupVideos')}
+                  total={num(sum(data.videosByModel30d.map((v) => v.videos)))}
+                  credits={t('admin.api.creditsLine', {
+                    credits: num(sum(data.videosByModel30d.map((v) => v.credits))),
+                  })}
+                  rows={data.videosByModel30d.map((v) => ({
+                    key: v.key,
+                    name: VIDEO_MODELS[v.key as VideoModelKey]?.label ?? v.key,
+                    line: t('admin.api.videoLine', {
+                      videos: num(v.videos),
+                      credits: num(v.credits, 1),
+                    }),
+                  }))}
+                />
+              </div>
             )}
           </div>
         </div>
@@ -239,6 +239,49 @@ function problemKey(code: number | null, message: string | undefined): Translati
   if (code === 429) return 'admin.api.problemLimit';
   if (message === 'timeout' || code === null) return 'admin.api.problemNetwork';
   return 'admin.api.balanceError';
+}
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+/** One line per kind (images, videos); a click opens the detail by model. */
+function UsageGroup({
+  label,
+  total,
+  credits,
+  rows,
+}: {
+  label: string;
+  total: string;
+  credits: string;
+  rows: { key: string; name: string; line: string }[];
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <details className="group rounded-lg bg-[#F7F7FA] text-[12.5px]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+        <span className="font-medium text-[#17161F]">
+          {total} {label}
+        </span>
+        <span className="flex items-center gap-2 text-[#3D3B49]">
+          {credits}
+          <span
+            aria-hidden
+            className="text-[#8A8896] transition-transform duration-150 group-open:rotate-90"
+          >
+            ›
+          </span>
+        </span>
+      </summary>
+      <ul className="flex flex-col gap-1.5 px-3 pb-2.5 text-[12px] text-[#6B6878]">
+        {rows.map((r) => (
+          <li key={r.key} className="flex items-center justify-between gap-2">
+            <span>{r.name}</span>
+            <span>{r.line}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 function Stat({

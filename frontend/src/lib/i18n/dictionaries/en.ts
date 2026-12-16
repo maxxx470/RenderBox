@@ -784,7 +784,10 @@ const en: Record<keyof typeof fr, string> = {
   'admin.api.perImage': 'Average cost per image',
   'admin.api.images30d': '{n} images through Kie over 30 days',
   'admin.api.daily': 'Kie credits spent per day, 30 days',
-  'admin.api.byModel': 'By model, 30 days',
+  'admin.api.byModel': 'Usage, 30 days',
+  'admin.api.groupImages': 'images',
+  'admin.api.groupVideos': 'videos',
+  'admin.api.creditsLine': '{credits} credits',
   'admin.api.modelLine': '{images} images · {credits} credits',
   'admin.api.videoLine': '{videos} videos · {credits} credits',
   'admin.api.notConfigured':

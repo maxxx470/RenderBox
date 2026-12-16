@@ -809,7 +809,10 @@ const fr = {
   'admin.api.perImage': 'Coût moyen par image',
   'admin.api.images30d': '{n} images via Kie sur 30 jours',
   'admin.api.daily': 'Crédits Kie dépensés par jour, 30 jours',
-  'admin.api.byModel': 'Par modèle, 30 jours',
+  'admin.api.byModel': 'Utilisation, 30 jours',
+  'admin.api.groupImages': 'images',
+  'admin.api.groupVideos': 'vidéos',
+  'admin.api.creditsLine': '{credits} crédits',
   'admin.api.modelLine': '{images} images · {credits} crédits',
   'admin.api.videoLine': '{videos} vidéos · {credits} crédits',
   'admin.api.notConfigured':
