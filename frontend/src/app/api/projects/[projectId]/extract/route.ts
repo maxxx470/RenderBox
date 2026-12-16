@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { verifyCsrf } from '@/lib/server/auth';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { isStockEmpty, serviceBusyResponse } from '@/lib/server/generation/service-busy';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { log } from '@/lib/server/observability/log';
 import { assertProjectOwner, ProjectNotFoundError } from '@/lib/server/idor/assert-project-owner';
@@ -190,6 +191,13 @@ export async function POST(
         made = await make();
       } catch (err) {
         log.warn('extract: failed', { kind, err: String(err) });
+        if (isStockEmpty(err)) {
+          return serviceBusyResponse(prisma, {
+            userId: auth.user.sub,
+            needed: cost,
+            requestId: ctx.requestId,
+          });
+        }
         return err instanceof EngineTimeoutError
           ? NextResponse.json(
               { code: 'GENERATION_TIMEOUT', message: 'Generation timed out' },

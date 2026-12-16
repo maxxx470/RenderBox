@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download } from 'react-iconly';
 import { AppFrame } from '../AppFrame';
+import { showServiceBusy } from '../ServiceBusyDialog';
 import type { AppSurfaceProps } from '../AppSurface';
 import { MOBILE_NAV_PAD, PHONE_STICKY_BAR } from '../MobileNav';
 import type { RecentRenderCardData } from '../GenerationHome';
@@ -258,7 +259,7 @@ export function VideoClient({
       setShownJobId(started.jobId);
       await load();
     } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.code : 'UNKNOWN');
+      if (!showServiceBusy(err)) setError(err instanceof ApiError ? err.code : 'UNKNOWN');
     } finally {
       setBusy(false);
     }

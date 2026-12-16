@@ -51,6 +51,7 @@ import {
   notConfiguredKey,
 } from './request-error';
 import { fitForUpload, UPLOAD_FIT } from './fit-upload';
+import { showServiceBusy } from './ServiceBusyDialog';
 
 interface UploadResponse {
   id: string;
@@ -368,6 +369,7 @@ export function AppShell({
       setRemaining(res.creditsBalance);
       if (res.materialsDetected) void refreshMaterials(projectId);
     } catch (err) {
+      if (showServiceBusy(err)) return;
       const creditKey = creditErrorKey(err);
       const plansReason = plansReasonFor(err);
       if (plansReason && chrome) {
@@ -442,6 +444,7 @@ export function AppShell({
       // A comment usually changed a material — the server re-read them.
       if (data.materialsDetected) void refreshMaterials(projectId);
     } catch (err) {
+      if (showServiceBusy(err)) return;
       const creditKey = creditErrorKey(err);
       const plansReason = plansReasonFor(err);
       if (plansReason && chrome) {

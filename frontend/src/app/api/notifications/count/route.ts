@@ -8,6 +8,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { announceServiceBack } from '@/lib/server/generation/service-busy';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -15,6 +16,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   return withRequestContext(ctx, async () => {
     const auth = await requireAuth();
     if (auth instanceof NextResponse) return auth;
+
+    // A customer an empty stock stopped learns here that it is over
+    // (service-busy.ts); for everyone else this is one indexed read.
+    await announceServiceBack(prisma, auth.user.sub);
 
     const count = await prisma.notification.count({
       where: { userId: auth.user.sub, readAt: null },

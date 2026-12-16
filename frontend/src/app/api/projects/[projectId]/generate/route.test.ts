@@ -66,6 +66,7 @@ vi.mock('@/lib/server/materials/detect-and-merge', () => ({
 import { verifyToken } from '@/lib/server/auth';
 import { POST, maxDuration } from './route';
 import { EngineTimeoutError } from '@/lib/server/generation/engines';
+import { KieError } from '@/lib/server/generation/engines/kie';
 import type { PresetKey } from '@/lib/server/generation/presets';
 import { buildGenerationPrompt } from '@/lib/server/generation/build-prompt';
 import { AMBIANCE_PROMPTS } from '@/lib/server/generation/ambiance-prompts';
@@ -1108,6 +1109,23 @@ describe('POST /api/projects/[projectId]/generate — engine deadline (étape 3B
     const res = await POST(makeReq(validBody()), ctx());
     expect(res.status).toBe(502);
     expect(((await res.json()) as { code: string }).code).toBe('GENERATION_FAILED');
+  });
+
+  it('an empty Kie account answers 503 SERVICE_BUSY, gives the credits back and remembers the customer', async () => {
+    prismaMock.user.findMany.mockResolvedValue([]);
+    prismaMock.notification.findFirst.mockResolvedValue(null);
+    mockGenerate.mockRejectedValueOnce(new KieError('no credits', 402, 'create'));
+    const res = await POST(makeReq(validBody()), ctx());
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { error: string }).error).toBe('SERVICE_BUSY');
+    expect(mockRefundCredits).toHaveBeenCalledWith(prismaMock, USER_ID, 4);
+    expect(prismaMock.notification.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        userId: USER_ID,
+        type: 'SERVICE_BUSY',
+        data: { needed: 4 },
+      }),
+    });
   });
 
   it('a material detection that runs out of time does not fail the generation', async () => {

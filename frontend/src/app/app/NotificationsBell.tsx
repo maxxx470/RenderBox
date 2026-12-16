@@ -20,6 +20,7 @@ interface Item {
   type: string;
   title: string;
   body: string;
+  data?: unknown;
   readAt: string | null;
   createdAt: string;
 }
@@ -41,11 +42,29 @@ export function refreshNotifications() {
   window.dispatchEvent(new Event(REFRESH_EVENT));
 }
 
+/** The stock's two messages follow the interface's language; the server
+ *  stores them in French (service-busy.ts). Everything else is shown as sent. */
+function useText(n: Item, locale: 'fr' | 'en'): { title: string; body: string } {
+  const { t } = useLocale();
+  if (n.type === 'SERVICE_BUSY') return { title: t('busy.title'), body: t('busy.bellBody') };
+  if (n.type === 'SERVICE_BACK') {
+    const credits = Number((n.data as { credits?: unknown } | null | undefined)?.credits ?? 0);
+    return {
+      title: t('busy.backTitle'),
+      body: t('busy.backBody', {
+        credits: credits.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-US'),
+      }),
+    };
+  }
+  return { title: n.title, body: n.body };
+}
+
 function NotificationText({ n, locale }: { n: Item; locale: 'fr' | 'en' }) {
+  const { title, body } = useText(n, locale);
   return (
     <>
-      <span className="block text-[13px] font-semibold text-[#17161F]">{n.title}</span>
-      <span className="mt-0.5 block text-[12.5px] leading-snug text-[#6B6878]">{n.body}</span>
+      <span className="block text-[13px] font-semibold text-[#17161F]">{title}</span>
+      <span className="mt-0.5 block text-[12.5px] leading-snug text-[#6B6878]">{body}</span>
       <span className="mt-1 block font-[family-name:var(--font-mono)] text-[10.5px] text-[#8A8896]">
         {relativeTime(n.createdAt, locale)}
       </span>

@@ -34,6 +34,7 @@ import { AppTopbar } from './AppTopbar';
 import { HomeSidebar, type RailPage } from './HomeSidebar';
 import { MobileNav } from './MobileNav';
 import { PlansDialog, type PlansReason, type PlansDetail } from './PlansDialog';
+import { ServiceBusyDialog } from './ServiceBusyDialog';
 import { isPlaceholderAccount } from '@/lib/account-label';
 import type { AppMode } from './CommandBar';
 import { SIDEBAR_COOKIE } from './sidebar-cookie';
@@ -263,6 +264,7 @@ export function AppChrome({
           onClose={closePlans}
         />
       )}
+      <ServiceBusyDialog credits={quota.remaining} />
     </Ctx.Provider>
   );
 }

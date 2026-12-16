@@ -17,6 +17,8 @@ export interface CreateNotificationInput {
   data?: Record<string, unknown>;
   /** Caller-supplied — must be deterministic for the dedup window. */
   dedupeKey: string;
+  /** Written already read: the user has just seen it on the page. */
+  read?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export async function createNotification(
         title: input.title,
         body: input.body,
         dedupeKey: input.dedupeKey,
+        ...(input.read ? { readAt: new Date() } : {}),
         data: (input.data ?? null) as Prisma.InputJsonValue | typeof Prisma.JsonNull,
       },
     });

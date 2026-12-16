@@ -28,6 +28,7 @@ import { z } from 'zod';
 import { verifyCsrf } from '@/lib/server/auth';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { isStockEmpty, serviceBusyResponse } from '@/lib/server/generation/service-busy';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { assertProjectOwner, ProjectNotFoundError } from '@/lib/server/idor/assert-project-owner';
 import { enforceGenerationRateLimit } from '@/lib/server/middleware/rate-limit-generation';
@@ -365,6 +366,13 @@ export async function POST(
       }
 
       if (succeeded.length === 0) {
+        if (settled.some((r) => r.status === 'rejected' && isStockEmpty(r.reason))) {
+          return serviceBusyResponse(prisma, {
+            userId: auth.user.sub,
+            needed: cost,
+            requestId: ctx.requestId,
+          });
+        }
         // A timeout only when every variant ran out of time; any other failure
         // among them keeps the general answer.
         if (

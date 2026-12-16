@@ -54,6 +54,7 @@ import { CARD_TRANSFORM, EnhanceFanCard, FanCarousel } from '../fan';
 import { ENHANCE_EXAMPLES } from '../generer-examples';
 import { MOBILE_NAV_PAD, PHONE_STICKY_BAR } from '../MobileNav';
 import { RecentImages, recentImageLabel, useFreshRecent } from '../RecentImages';
+import { showServiceBusy } from '../ServiceBusyDialog';
 import { creditsChanged, useSyncedCredits } from '../fresh-credits';
 import { SourceResultStage } from '../SourceResultStage';
 import type { RecentRenderCardData } from '../GenerationHome';
@@ -252,7 +253,9 @@ export function EnhanceClient({
       const code = err instanceof RequestError ? err.code : '';
       const creditKey = creditErrorKey(err);
       const plansReason = plansReasonFor(err);
-      if (plansReason && chrome) chrome.openPlans(plansReason, creditDetailOf(err));
+      if (showServiceBusy(err)) {
+        // Said in its own window.
+      } else if (plansReason && chrome) chrome.openPlans(plansReason, creditDetailOf(err));
       else if (creditKey)
         toast(t(creditKey), 'error', { label: t('app.creditsCta'), href: '/app/tarifs' });
       else if (code === 'CONTENT_FLAGGED') toast(t('enhance.refFlagged'), 'error');

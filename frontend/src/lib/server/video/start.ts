@@ -18,6 +18,7 @@
 import 'server-only';
 import type { PrismaClient } from '@prisma/client';
 import { videoPrice } from '@/lib/provider-cost';
+import { isStockEmpty, reportServiceBusy } from '@/lib/server/generation/service-busy';
 import { debitCredits, refundCredits } from '@/lib/server/generation/tier-quota';
 import { createLogger } from '@/lib/server/logger';
 import {
@@ -59,7 +60,8 @@ export type StartVideoResult =
         | 'INSUFFICIENT_CREDITS'
         | 'NO_ACTIVE_TIER'
         | 'INVALID_REQUEST'
-        | 'PROVIDER_UNAVAILABLE';
+        | 'PROVIDER_UNAVAILABLE'
+        | 'SERVICE_BUSY';
       message: string;
       balance?: number | null;
       cost?: number;
@@ -193,6 +195,11 @@ export async function startVideoJob(
       // Our own mistake, not Kie's. Still refunded — the user did nothing
       // wrong and got nothing.
       return fail(err.code, err.message);
+    }
+    if (isStockEmpty(err)) {
+      await fail('NO_STOCK', String(err));
+      await reportServiceBusy(prisma, { userId: input.userId, needed: cost, requestId: job.id });
+      return { ok: false, code: 'SERVICE_BUSY', message: 'no provider credits' };
     }
     return fail('PROVIDER_ERROR', String(err));
   }

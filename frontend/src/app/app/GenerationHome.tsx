@@ -65,6 +65,7 @@ import { useObjectUrl } from './use-object-url';
 import { fitForUpload, UPLOAD_FIT } from './fit-upload';
 import { RecentImages, recentImageLabel, useFreshRecent } from './RecentImages';
 import { SourceResultStage } from './SourceResultStage';
+import { showServiceBusy } from './ServiceBusyDialog';
 
 export interface RecentRenderCardData {
   id: string;
@@ -362,6 +363,7 @@ export function GenerationHome({
   function errorToast(err: unknown, fallback: TranslationKey) {
     // A failed render gives its credits back: read the balance again.
     creditsChanged();
+    if (showServiceBusy(err)) return;
     const creditKey = creditErrorKey(err);
     const plansReason = plansReasonFor(err);
     if (plansReason && chrome) {

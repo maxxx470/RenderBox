@@ -529,6 +529,17 @@ const fr = {
   'app.insufficientCreditsError':
     'Crédits insuffisants pour cette génération. Choisissez une formule pour recharger votre solde.',
   'app.creditsCta': 'Voir les formules',
+  // Stock vide alors que le client a des crédits (ServiceBusyDialog).
+  'busy.title': 'Service momentanément très demandé',
+  'busy.body':
+    "Votre création n'a pas pu être lancée. Nous rétablissons le service au plus vite : vous recevrez une notification dès que vous pourrez continuer.",
+  'busy.creditsSafe': 'Vos crédits sont intacts',
+  'busy.creditsSafeCount': 'Vos crédits sont intacts : {credits} crédits',
+  'busy.ok': "J'ai compris",
+  'busy.bellBody':
+    'Vos crédits sont intacts. Vous serez prévenu ici dès que vous pourrez continuer.',
+  'busy.backTitle': "C'est reparti !",
+  'busy.backBody': 'Vous pouvez de nouveau créer vos rendus. Votre solde : {credits} crédits.',
   'plans.title': 'Choisissez une formule',
   'plans.costLine': 'Coût : {cost} crédits, votre solde : {balance} crédits',
   'plans.reasonNoTier': 'Pour lancer votre rendu, choisissez la formule qui vous convient.',

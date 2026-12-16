@@ -510,6 +510,15 @@ const en: Record<keyof typeof fr, string> = {
   'app.insufficientCreditsError':
     'Not enough credits for this generation. Choose a plan to top up your balance.',
   'app.creditsCta': 'See plans',
+  'busy.title': 'Very high demand right now',
+  'busy.body':
+    'Your creation could not be started. We are restoring the service as fast as we can: you will get a notification as soon as you can continue.',
+  'busy.creditsSafe': 'Your credits are safe',
+  'busy.creditsSafeCount': 'Your credits are safe: {credits} credits',
+  'busy.ok': 'Got it',
+  'busy.bellBody': 'Your credits are safe. We will tell you here as soon as you can continue.',
+  'busy.backTitle': "We're back!",
+  'busy.backBody': 'You can create your renders again. Your balance: {credits} credits.',
   'plans.title': 'Choose a plan',
   'plans.costLine': 'Cost: {cost} credits, your balance: {balance} credits',
   'plans.reasonNoTier': 'To launch your render, choose the plan that suits you.',
