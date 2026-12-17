@@ -708,6 +708,10 @@ const fr = {
     'Seule cette image est supprimée : les rendus faits à partir d’elle sont conservés. Les rendus déjà décomptés ne sont pas recrédités.',
   'images.deleteBodyMany':
     'Seules ces images sont supprimées : les rendus faits à partir d’elles sont conservés. Les rendus déjà décomptés ne sont pas recrédités.',
+  'images.videoDeleteTitle': 'Supprimer cette vidéo ?',
+  'images.videoDeleteBody':
+    'La vidéo est supprimée définitivement. Les crédits utilisés ne sont pas recrédités.',
+  'images.videoDeleteError': 'Impossible de supprimer la vidéo. Réessayez.',
   'images.deleteError': 'Impossible de supprimer l’image. Réessayez.',
   'projects.filterLabel': 'Filtre :',
   'projects.startCta': 'Lancer un rendu',

@@ -130,6 +130,8 @@ function store(
   const spy = prismaMock.materialCorrection;
   const tx = (undo: (() => void)[]) => ({
     materialCorrection: {
+      count: async (args: { where: { nodeId: string } }) =>
+        db.corrections.filter((c) => c.nodeId === args.where.nodeId).length,
       findUnique: async (args: { where: { nodeId_face: { nodeId: string; face: string } } }) => {
         await spy.findUnique(args as never);
         const { nodeId, face } = args.where.nodeId_face;

@@ -163,12 +163,15 @@ export async function deleteObjects(keys: string[]): Promise<void> {
   for (const k of keys) byBucket.set(bucketFor(k), [...(byBucket.get(bucketFor(k)) ?? []), k]);
   for (const [bucket, ks] of byBucket) {
     for (let i = 0; i < ks.length; i += 1000) {
-      await s3().send(
+      const result = await s3().send(
         new DeleteObjectsCommand({
           Bucket: bucket,
           Delete: { Objects: ks.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
         }),
       );
+      // R2 answers 200 and lists what it could not remove.
+      const failed = result?.Errors?.length ?? 0;
+      if (failed > 0) throw new Error(`R2: ${failed} object(s) could not be deleted`);
     }
   }
 }

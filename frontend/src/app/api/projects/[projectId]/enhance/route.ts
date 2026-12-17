@@ -29,7 +29,11 @@ import { prisma } from '@/lib/server/prisma';
 import { isStockEmpty, serviceBusyResponse } from '@/lib/server/generation/service-busy';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { assertProjectOwner, ProjectNotFoundError } from '@/lib/server/idor/assert-project-owner';
-import { enforceGenerationRateLimit } from '@/lib/server/middleware/rate-limit-generation';
+import {
+  enforceGenerationRateLimit,
+  releaseGenerationUnits,
+} from '@/lib/server/middleware/rate-limit-generation';
+import { ProjectGoneError, storeRender } from '@/lib/server/generation/store-render';
 import {
   creditRefusalResponse,
   debitCredits,
@@ -215,6 +219,7 @@ export async function POST(
           });
         }
       } catch (e) {
+        if (!(e instanceof EngineTimeoutError)) await releaseGenerationUnits(auth.user.sub);
         if (e instanceof EngineNotConfiguredError) {
           return NextResponse.json(
             { code: 'AI_ENGINE_NOT_CONFIGURED', message: 'AI generation is not configured' },
@@ -262,9 +267,11 @@ export async function POST(
         select: { face: true, valeur: true, source: true, confidence: true },
       });
 
-      const nodeId = await prisma.$transaction(async (tx) => {
-        const node = await tx.renderNode.create({
-          data: {
+      let nodeId: string;
+      try {
+        nodeId = await storeRender(
+          prisma,
+          {
             projectId,
             parentId: sourceNode.id,
             kind: 'GENERATED',
@@ -276,13 +283,19 @@ export async function POST(
             providerCredits: result.providerCredits ?? null,
             editType: 'enhance',
           },
-          select: { id: true },
-        });
-        await tx.generation.create({
-          data: { nodeId: node.id, engine, prompt, materialsSnapshot: materials },
-        });
-        return node.id;
-      });
+          { engine, prompt, materialsSnapshot: materials },
+        );
+      } catch (e) {
+        if (e instanceof ProjectGoneError) {
+          // Made and billed, then thrown away by its owner: not refunded.
+          owed = 0;
+          return NextResponse.json(
+            { error: 'PROJECT_NOT_FOUND', message: 'The project was deleted during the render' },
+            { status: 404, headers: { 'x-request-id': ctx.requestId } },
+          );
+        }
+        throw e;
+      }
 
       // The render is stored: the credits are spent for good.
       owed = 0;

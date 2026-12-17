@@ -9,6 +9,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { zEmail } from '@/lib/server/zod-helpers';
 import { prisma } from '@/lib/server/prisma';
+import { readSignInBody } from '@/lib/server/auth/json-body';
 import { redis } from '@/lib/server/redis';
 import { createEmailLimiter } from '@/lib/server/middleware/rate-limit-by-email';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (isEmailSignInConfigured()) {
       return NextResponse.json({ error: 'VERIFICATION_REQUIRED' }, { status: 409, headers });
     }
-    const parsed = Body.safeParse(await req.json().catch(() => null));
+    const parsed = Body.safeParse(await readSignInBody(req));
     if (!parsed.success) {
       return NextResponse.json({ error: 'VALIDATION_FAILED' }, { status: 400, headers });
     }

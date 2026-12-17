@@ -189,7 +189,13 @@ export async function readThreadAsAdmin(prisma: PrismaClient, userId: string, no
 /** An admin's answer: stored, notified to the user, audited — all in one transaction. */
 export async function replyAsAdmin(
   prisma: PrismaClient,
-  input: { adminId: string; userId: string; body: string },
+  input: {
+    adminId: string;
+    userId: string;
+    body: string;
+    /** Where the admin answered from, for the audit log. */
+    from?: { ip?: string; userAgent?: string };
+  },
 ): Promise<SupportMessageView | null> {
   const { adminId, userId, body } = input;
   return prisma.$transaction(async (tx) => {
@@ -229,6 +235,7 @@ export async function replyAsAdmin(
     });
     await logAdminAction(tx, {
       actorId: adminId,
+      ...(input.from ?? {}),
       action: 'support.reply',
       targetType: 'User',
       targetId: userId,

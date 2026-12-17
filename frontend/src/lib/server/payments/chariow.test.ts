@@ -43,6 +43,15 @@ function sale(over: Partial<ChariowSale> = {}): ChariowSale {
 
 const order = { amount: 6000, currency: 'XOF', metadata: { tier: 'decouverte' } };
 
+/** A client whose transaction runs on itself. */
+const db = (updateMany: unknown) => {
+  const client = {
+    order: { updateMany },
+    $transaction: (cb: (tx: unknown) => unknown) => cb(client),
+  };
+  return client as never;
+};
+
 describe('verifyChariowSignature', () => {
   it('accepts the HMAC of the raw body and refuses anything else', () => {
     vi.stubEnv('CHARIOW_WEBHOOK_SECRET', SECRET);
@@ -179,7 +188,7 @@ describe('reconcileChariowOrder', () => {
       .fn()
       .mockResolvedValueOnce({ count: 1 })
       .mockResolvedValueOnce({ count: 0 });
-    const prisma = { order: { updateMany } } as never;
+    const prisma = db(updateMany);
 
     expect(await reconcileChariowOrder(prisma, row)).toEqual({ changed: true, status: 'PAID' });
     expect(await reconcileChariowOrder(prisma, row)).toEqual({ changed: false, status: 'PENDING' });
@@ -201,7 +210,7 @@ describe('reconcileChariowOrder', () => {
   it('a negative outcome only moves a PENDING order', async () => {
     stubSale({ id: 'sal_1', status: 'failed', amount: { value: 6000, currency: 'XOF' } });
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
-    await reconcileChariowOrder({ order: { updateMany } } as never, row);
+    await reconcileChariowOrder(db(updateMany), row);
     expect(updateMany.mock.calls[0]?.[0].where).toEqual({ id: 'ord_1', status: 'PENDING' });
     expect(activateTier).not.toHaveBeenCalled();
   });

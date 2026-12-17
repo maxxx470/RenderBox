@@ -20,7 +20,11 @@ import { isStockEmpty, serviceBusyResponse } from '@/lib/server/generation/servi
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { log } from '@/lib/server/observability/log';
 import { assertProjectOwner, ProjectNotFoundError } from '@/lib/server/idor/assert-project-owner';
-import { enforceGenerationRateLimit } from '@/lib/server/middleware/rate-limit-generation';
+import {
+  enforceGenerationRateLimit,
+  releaseGenerationUnits,
+} from '@/lib/server/middleware/rate-limit-generation';
+import { ProjectGoneError, storeRender } from '@/lib/server/generation/store-render';
 import {
   creditRefusalResponse,
   debitCredits,
@@ -59,10 +63,18 @@ interface MadeImage {
   providerCredits?: number | undefined;
 }
 
+/** Kie made and billed an image, but with no see-through ground: refunded, as
+ *  the customer gets nothing, yet counted in the day's attempts. */
+class OpaqueCutoutError extends Error {
+  constructor() {
+    super('cutout: the image came back without transparency');
+  }
+}
+
 /** A PNG that really has a see-through ground, cut to the object. */
 async function trimCutout(buffer: Buffer): Promise<Buffer> {
   const stats = await sharp(buffer).stats();
-  if (stats.isOpaque) throw new Error('cutout: the image came back without transparency');
+  if (stats.isOpaque) throw new OpaqueCutoutError();
   return sharp(buffer)
     .trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 5 })
     .png()
@@ -191,6 +203,9 @@ export async function POST(
         made = await make();
       } catch (err) {
         log.warn('extract: failed', { kind, err: String(err) });
+        if (!(err instanceof EngineTimeoutError) && !(err instanceof OpaqueCutoutError)) {
+          await releaseGenerationUnits(auth.user.sub, count);
+        }
         if (isStockEmpty(err)) {
           return serviceBusyResponse(prisma, {
             userId: auth.user.sub,
@@ -227,9 +242,11 @@ export async function POST(
           log.warn('extract: an image failed to upload (skipped)', { err: String(upload.reason) });
           continue;
         }
-        const id = await prisma.$transaction(async (tx) => {
-          const node = await tx.renderNode.create({
-            data: {
+        let id: string;
+        try {
+          id = await storeRender(
+            prisma,
+            {
               projectId,
               parentId: source.id,
               kind: 'GENERATED',
@@ -241,18 +258,23 @@ export async function POST(
               providerCredits: image.providerCredits ?? null,
               editType: image.editType,
             },
-            select: { id: true },
-          });
-          await tx.generation.create({
-            data: {
-              nodeId: node.id,
+            {
               engine: 'nanobanana',
               prompt: image.prompt,
               materialsSnapshot: [],
             },
-          });
-          return node.id;
-        });
+          );
+        } catch (err) {
+          if (err instanceof ProjectGoneError) {
+            // Made and billed, then thrown away by its owner: not refunded.
+            owed = 0;
+            return NextResponse.json(
+              { error: 'PROJECT_NOT_FOUND', message: 'The project was deleted during the render' },
+              { status: 404, headers },
+            );
+          }
+          throw err;
+        }
         nodes.push({ id, editType: image.editType, mimeType: image.mimeType });
         // Stored: that image is paid for, whatever happens to the next ones.
         owed = Math.max(0, cost - (cost / count) * nodes.length);

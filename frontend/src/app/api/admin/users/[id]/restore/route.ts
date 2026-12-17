@@ -12,6 +12,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireSuperadmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
@@ -52,6 +53,7 @@ export async function POST(
 
       await logAdminAction(tx, {
         actorId: auth.admin.id,
+        ...auditRequestInfo(req.headers),
         action: 'user.restore_deleted',
         targetType: 'User',
         targetId: id,

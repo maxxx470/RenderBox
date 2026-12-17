@@ -22,12 +22,16 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireSuperadmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 const Body = z.object({
   role: z.enum(['USER', 'ADMIN', 'SUPERADMIN']),
 });
+
+// Two demotions at once cannot both see the other one still in place.
+const SERIALIZABLE = { isolationLevel: 'Serializable' } as const;
 
 type Discriminator =
   | { kind: 'NOT_FOUND' }
@@ -68,8 +72,10 @@ export async function PATCH(
       // CF-09 / Pitfall 1: COUNT + UPDATE in same tx prevents the race where
       // two concurrent demotions both see count=2 and both succeed.
       if (target.role === 'SUPERADMIN' && parsed.data.role !== 'SUPERADMIN') {
-        const superadminCount = await tx.user.count({ where: { role: 'SUPERADMIN' } });
-        if (superadminCount <= 1) {
+        const superadminCount = await tx.user.count({
+          where: { role: 'SUPERADMIN', status: 'ACTIVE', deletedAt: null, id: { not: id } },
+        });
+        if (superadminCount === 0) {
           return { kind: 'LAST_SUPERADMIN' as const };
         }
       }
@@ -82,6 +88,7 @@ export async function PATCH(
 
       await logAdminAction(tx, {
         actorId: auth.admin.id,
+        ...auditRequestInfo(req.headers),
         action: 'user.role_change',
         targetType: 'User',
         targetId: id,
@@ -89,7 +96,7 @@ export async function PATCH(
       });
 
       return { kind: 'OK' as const, user: updated };
-    });
+    }, SERIALIZABLE);
 
     if (result.kind === 'NOT_FOUND') {
       return NextResponse.json(

@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/server/prisma';
 import { redis } from '@/lib/server/redis';
+import { log } from '@/lib/server/observability/log';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 export async function GET() {
-  const checks: Record<string, { ok: boolean; latencyMs?: number; error?: string }> = {};
+  const checks: Record<string, { ok: boolean; latencyMs?: number }> = {};
   let allOk = true;
 
   {
@@ -32,10 +33,10 @@ export async function GET() {
       checks.database = { ok: true, latencyMs: Date.now() - t0 };
     } catch (err) {
       allOk = false;
+      log.error('readyz: database probe failed', { err: String(err) });
       checks.database = {
         ok: false,
         latencyMs: Date.now() - t0,
-        error: err instanceof Error ? err.message : String(err),
       };
     }
   }
@@ -47,10 +48,10 @@ export async function GET() {
       checks.redis = { ok: true, latencyMs: Date.now() - t0 };
     } catch (err) {
       allOk = false;
+      log.error('readyz: redis probe failed', { err: String(err) });
       checks.redis = {
         ok: false,
         latencyMs: Date.now() - t0,
-        error: err instanceof Error ? err.message : String(err),
       };
     }
   }

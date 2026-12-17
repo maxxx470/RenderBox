@@ -15,6 +15,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { prisma } from '@/lib/server/prisma';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { createLogger } from '@/lib/server/logger';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { indexableUrls, keyLocation, submitToIndexNow } from '@/lib/server/seo/indexnow';
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     await logAdminAction(prisma, {
       actorId: auth.admin.id,
+      ...auditRequestInfo(req.headers),
       action: 'seo.indexnow_submit',
       targetType: 'site',
       metadata: { submitted: result.submitted, status: result.status, ok: result.ok },

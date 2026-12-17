@@ -45,7 +45,7 @@ export async function finishVideoJob(
   if (!job || !job.providerTaskId) return null;
   if (!OPEN.includes(job.status as VideoJobStatus)) return null;
 
-  const record = await readVideoTask(job.providerTaskId, job.creditsCharged);
+  const record = await readVideoTask(job.providerTaskId);
   const decision = decideVideoSettlement({
     state: record.state,
     current: job.status as VideoJobStatus,

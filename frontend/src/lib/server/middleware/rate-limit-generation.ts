@@ -1,20 +1,28 @@
 // Per-user daily cap on AI generation calls — guards real per-call spend
 // (Gemini pricing), distinct from the auth rate limiters which guard abuse.
-// Without Redis in production (no Upstash on Vercel, 2026-10-18) it counts
-// the account's renders of the last 24 h in the database instead of refusing
-// every render with a 503, which stopped all generation. The database is
-// shared by every instance, so the cap holds across them; two requests
-// running at the same moment can each pass (credits are still debited one
-// conditional update at a time) and a deleted render no longer counts.
+// Without Redis in production (no Upstash on Vercel) it counts the ATTEMPTS
+// in the database since 2026-12-16 (RateLimitCounter). Until then it counted
+// the renders still there, so deleting the project during a render — Kie
+// paid, the customer refunded — never used up the day, and parallel requests
+// each passed. A render the engine refused gives its units back
+// (`releaseGenerationUnits`): an outage at Kie does not cost anyone their day.
 // Without Redis in development the cap is off, as before.
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { redis } from '@/lib/server/redis';
 import { RedisRateLimitStore } from '@/lib/server/rate-limit-store';
-import { prisma } from '@/lib/server/prisma';
+import { DbRateLimitStore } from '@/lib/server/rate-limit-db-store';
 
 const PREFIX = 'rl:generation:userid:';
 const WINDOW_MS = 24 * 60 * 60 * 1000;
+const dbStore = new DbRateLimitStore({ prefix: PREFIX, windowMs: WINDOW_MS });
+
+/** Gives back the units of a render the engine did not make. Database only:
+ *  with Redis an attempt counts whatever happens, as before. */
+export async function releaseGenerationUnits(userId: string, count = 1): Promise<void> {
+  if (redis || process.env.NODE_ENV !== 'production' || count <= 0) return;
+  await dbStore.decrement(userId, count);
+}
 
 /**
  * @param count Number of generation "units" this request will consume
@@ -32,14 +40,13 @@ export async function enforceGenerationRateLimit(
 
   if (!redis) {
     if (process.env.NODE_ENV !== 'production') return null;
-    const made = await prisma.renderNode.count({
-      where: {
-        kind: { not: 'UPLOADED' },
-        project: { userId },
-        createdAt: { gte: new Date(Date.now() - WINDOW_MS) },
-      },
-    });
-    return made + count > max ? dailyLimitReached(max, WINDOW_MS / 1000) : null;
+    const { totalHits, resetTime } = await dbStore.increment(userId, count);
+    if (totalHits <= max) return null;
+    await dbStore.decrement(userId, count);
+    return dailyLimitReached(
+      max,
+      Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000)),
+    );
   }
 
   const store = new RedisRateLimitStore({ redis, prefix: '', windowMs: WINDOW_MS });

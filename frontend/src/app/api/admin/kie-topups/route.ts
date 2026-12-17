@@ -11,6 +11,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       });
       await logAdminAction(tx, {
         actorId: auth.admin.id,
+        ...auditRequestInfo(req.headers),
         action: 'kie.topup',
         targetType: 'KieTopUp',
         targetId: created.id,

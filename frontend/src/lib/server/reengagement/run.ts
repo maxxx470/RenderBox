@@ -97,6 +97,14 @@ export async function runReengagement(input: RunReengagementInput): Promise<RunR
       emailBouncedAt: null,
       status: 'ACTIVE',
       deletedAt: null,
+      // Never write to an address nobody proved: anyone can type a stranger's
+      // address in the sign-up form (2026-12-16). An account with a password
+      // finished signing up; one with neither only ever asked for a code.
+      OR: [
+        { emailVerifiedAt: { not: null } },
+        { passwordHash: { not: null } },
+        { oauthAccounts: { some: {} } },
+      ],
     },
     select: {
       id: true,

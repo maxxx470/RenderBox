@@ -231,6 +231,48 @@ describe('GET /api/auth/oauth/google/callback', () => {
     expect(mockCreateNotification).not.toHaveBeenCalled();
   });
 
+  const linkTo = async (account: Record<string, unknown>) => {
+    await seedCookie('app-oauth-state', STATE);
+    await seedCookie('app-oauth-pkce', PKCE);
+    prismaMock.oAuthAccount.findUnique.mockResolvedValue(null);
+    prismaMock.user.findUnique
+      .mockResolvedValueOnce({ id: 'u-existing' } as never)
+      .mockResolvedValueOnce({
+        id: 'u-existing',
+        email: 'a@b.com',
+        tokenVersion: 3,
+        emailVerifiedAt: new Date(),
+        status: 'ACTIVE',
+        deletedAt: null,
+        ...account,
+      } as never);
+    prismaMock.user.update.mockResolvedValue({
+      id: 'u-existing',
+      email: 'a@b.com',
+      tokenVersion: 4,
+    } as never);
+    return GET(makeReq({ code: 'c', state: STATE }));
+  };
+
+  it('an address never proved before: the old password and sessions end here', async () => {
+    const res = await linkTo({ emailVerifiedAt: null });
+    expect(res.headers.get('location')).not.toContain('/auth/error');
+    expect(prismaMock.user.update.mock.calls[0]![0].data).toEqual({
+      passwordHash: null,
+      emailVerifiedAt: expect.any(Date),
+      tokenVersion: { increment: 1 },
+    });
+  });
+
+  it.each([{ status: 'SUSPENDED' }, { deletedAt: new Date() }])(
+    'opens no session for a suspended or deleted account (%o)',
+    async (account) => {
+      const res = await linkTo(account);
+      expect(res.headers.get('location')).toContain('code=OAUTH_ACCOUNT_DISABLED');
+      expect(mockSetAuthCookies).not.toHaveBeenCalled();
+    },
+  );
+
   it('D-02 create path: brand-new user → $transaction creates User + OAuthAccount; createNotification dispatched with welcomeNotification', async () => {
     await seedCookie('app-oauth-state', STATE);
     await seedCookie('app-oauth-pkce', PKCE);

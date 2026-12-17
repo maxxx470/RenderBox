@@ -23,6 +23,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   OAUTH_STATE_MISMATCH:
     'La connexion a été interrompue (vérification de sécurité). Cela peut arriver si la page Google est restée ouverte trop longtemps — réessayez.',
   OAUTH_CODE_EXCHANGE_FAILED: 'Google a refusé la connexion. Réessayez dans un instant.',
+  OAUTH_ACCOUNT_DISABLED: 'Ce compte est suspendu ou supprimé. Écrivez-nous pour le rouvrir.',
   OAUTH_PROVIDER_DISABLED:
     'La connexion via Google n’est pas activée sur ce serveur. Contactez le support.',
   OAUTH_GENERIC: 'Une erreur inattendue est survenue pendant la connexion. Réessayez.',

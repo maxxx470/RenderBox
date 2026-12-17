@@ -369,7 +369,10 @@ export function createBictorysProvider(env: BictorysEnv): BictorysProviderHandle
 
     verifySignature(rawBody, headers) {
       // DEV ONLY escape hatch.
-      if (process.env.SMOKE_BYPASS_WEBHOOK_VERIFY === '1') {
+      if (
+        process.env.SMOKE_BYPASS_WEBHOOK_VERIFY === '1' &&
+        process.env.NODE_ENV !== 'production'
+      ) {
         logger.warn(
           '[bictorys] !! SMOKE_BYPASS_WEBHOOK_VERIFY=1 — webhook signature ACCEPTED unconditionally. NEVER set this in production.',
         );

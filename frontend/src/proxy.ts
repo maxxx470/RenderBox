@@ -82,7 +82,8 @@ export function proxy(req: NextRequest): NextResponse {
   const csp = buildCsp({
     nonce: crypto.randomUUID(),
     isProduction: process.env.NODE_ENV === 'production',
-    enforce: process.env.CSP_ENFORCE === 'true',
+    // On since 2026-12-16; CSP_ENFORCE=false goes back to report-only.
+    enforce: process.env.CSP_ENFORCE !== 'false',
     sentryDsn: process.env.SENTRY_DSN,
   });
 

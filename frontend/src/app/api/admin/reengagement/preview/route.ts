@@ -16,6 +16,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { prisma } from '@/lib/server/prisma';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { createMailer } from '@/lib/server/email';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { relanceEmail } from '@/lib/server/reengagement/emails';
@@ -160,6 +161,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     await logAdminAction(prisma, {
       actorId: auth.admin.id,
+      ...auditRequestInfo(req.headers),
       action: 'reengagement.preview_send',
       targetType: 'relance',
       targetId: params.kind,

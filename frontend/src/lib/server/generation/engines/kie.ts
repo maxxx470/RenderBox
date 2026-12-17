@@ -14,6 +14,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
+import { readCapped } from '@/lib/server/upload/limits';
 import type { GenerateRenderInput, GenerateRenderOutput } from './types';
 import { ENGINE_VERSIONS, kieRatioFor, type EngineVersionKey } from '../engine-versions';
 import { DEFAULT_RESOLUTION, RESOLUTIONS } from '../resolutions';
@@ -229,19 +230,29 @@ export async function runKieTaskAll(
 
   const images = await Promise.all(
     resultUrls.map(async (url): Promise<KieImage> => {
+      if (!url.startsWith('https://')) {
+        throw new KieError('kie download: not an https address', null, 'download');
+      }
       const image = await fetch(url, signal ? { signal } : {});
       if (!image.ok) {
         throw new KieError(`kie download: HTTP ${image.status}`, image.status, 'download');
       }
       const mimeType = image.headers.get('content-type')?.split(';')[0]?.trim() || 'image/png';
+      // An SVG can carry a script, and nothing we sell is one (2026-12-16).
+      if (mimeType === 'image/svg+xml') {
+        throw new KieError('kie download: SVG refused', null, 'download');
+      }
       return {
-        imageBuffer: Buffer.from(await image.arrayBuffer()),
+        imageBuffer: await readCapped(image, MAX_RESULT_BYTES),
         mimeType: mimeType.startsWith('image/') ? mimeType : 'image/png',
       };
     }),
   );
   return { images, record };
 }
+
+/** An 8K PNG stays well under it. */
+const MAX_RESULT_BYTES = 250_000_000;
 
 export async function generateWithKie(
   versionKey: EngineVersionKey,

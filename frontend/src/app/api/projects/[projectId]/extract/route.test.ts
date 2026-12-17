@@ -25,6 +25,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock('@/lib/server/middleware/rate-limit-generation', () => ({
   enforceGenerationRateLimit: m.limit,
+  releaseGenerationUnits: vi.fn(),
 }));
 vi.mock('@/lib/server/generation/tier-quota', async (orig) => ({
   ...(await orig<typeof import('@/lib/server/generation/tier-quota')>()),

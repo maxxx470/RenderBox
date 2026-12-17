@@ -18,6 +18,7 @@ export type OAuthErrorCode =
   | 'OAUTH_STATE_MISMATCH'
   | 'OAUTH_CODE_EXCHANGE_FAILED'
   | 'OAUTH_PROVIDER_DISABLED'
+  | 'OAUTH_ACCOUNT_DISABLED'
   | 'OAUTH_GENERIC';
 
 export const OAUTH_ERROR_CODES: readonly OAuthErrorCode[] = [
@@ -25,6 +26,7 @@ export const OAUTH_ERROR_CODES: readonly OAuthErrorCode[] = [
   'OAUTH_STATE_MISMATCH',
   'OAUTH_CODE_EXCHANGE_FAILED',
   'OAUTH_PROVIDER_DISABLED',
+  'OAUTH_ACCOUNT_DISABLED',
   'OAUTH_GENERIC',
 ] as const;
 

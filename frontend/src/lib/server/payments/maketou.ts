@@ -341,25 +341,31 @@ export async function reconcileMaketouOrder(
     };
   }
 
-  const paid = decision.status === 'PAID';
+  const { status } = decision;
+  const paid = status === 'PAID';
   // Compare-and-swap: of two racing callers only one matches the row.
-  const updated = await prisma.order.updateMany({
-    where: { id: order.id, status: paid ? { in: [...SETTLEABLE_AS_PAID] } : 'PENDING' },
-    data: {
-      status: decision.status,
-      ...(paid ? { paidAt: new Date() } : {}),
-      // Why it did not end in a payment, for the purchase relances
-      // (reengagement/checkout.ts); the plan id in metadata is kept.
-      ...(!paid ? { metadata: withFailureReason(order.metadata, `maketou:${cart.status}`) } : {}),
-    },
+  // The credits are given in the same transaction (2026-12-16): a failure
+  // between the two used to leave an order PAID with no credits, for good.
+  // The plan comes from OUR order row, never from the cart's meta.
+  const tier = paid ? getOrderMetadataTier(order.metadata) : null;
+  const won = await prisma.$transaction(async (tx) => {
+    const updated = await tx.order.updateMany({
+      where: { id: order.id, status: paid ? { in: [...SETTLEABLE_AS_PAID] } : 'PENDING' },
+      data: {
+        status,
+        ...(paid ? { paidAt: new Date() } : {}),
+        // Why it did not end in a payment, for the purchase relances
+        // (reengagement/checkout.ts); the plan id in metadata is kept.
+        ...(!paid ? { metadata: withFailureReason(order.metadata, `maketou:${cart.status}`) } : {}),
+      },
+    });
+    if (updated.count === 0) return false;
+    if (tier && order.userId) await activateTier(tx, order.userId, tier);
+    return true;
   });
 
-  const won = updated.count > 0;
   if (won && paid && order.userId) {
-    // The plan comes from OUR order row, never from the cart's meta.
-    const tier = getOrderMetadataTier(order.metadata);
     if (tier) {
-      await activateTier(prisma, order.userId, tier);
       log.info('maketou: plan activated', {
         orderId: order.id,
         tier,

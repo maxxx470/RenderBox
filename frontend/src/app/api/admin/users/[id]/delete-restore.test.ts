@@ -107,7 +107,7 @@ describe('DELETE /api/admin/users/[id] (soft-delete)', () => {
       role: 'SUPERADMIN',
       deletedAt: null,
     } as never);
-    prismaMock.user.count.mockResolvedValueOnce(1);
+    prismaMock.user.count.mockResolvedValueOnce(0); // nobody else
 
     const res = await DELETE(makeReq('DELETE'), ctxWith('u1'));
     expect(res.status).toBe(409);

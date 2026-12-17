@@ -35,11 +35,29 @@ interface SerializedOutboxEvent {
   createdAt: string;
 }
 
+/** Sign-in links and codes never reach an admin's screen: one could be used
+ *  to sign in as someone else, a SUPERADMIN included (2026-12-16). */
+function hideSecrets(value: unknown): unknown {
+  if (typeof value === 'string') return /https?:\/\/\S*[?&]/i.test(value) ? '[masqué]' : value;
+  if (Array.isArray(value)) return value.map(hideSecrets);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, v]) => [
+        key,
+        /token|code|secret|url|link|html|text|password/i.test(key) && typeof v === 'string'
+          ? '[masqué]'
+          : hideSecrets(v),
+      ]),
+    );
+  }
+  return value;
+}
+
 function serialize(e: OutboxEvent): SerializedOutboxEvent {
   return {
     id: e.id,
     kind: e.kind,
-    payload: e.payload,
+    payload: hideSecrets(e.payload),
     status: e.status,
     attempts: e.attempts,
     lastError: e.lastError,

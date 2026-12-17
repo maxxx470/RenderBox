@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { requireAuth } from '@/lib/server/middleware';
 import { verifyCsrf } from '@/lib/server/auth';
 import { prisma } from '@/lib/server/prisma';
+import { enforceUserLimit } from '@/lib/server/rate-limit-db-store';
 import { createLogger } from '@/lib/server/logger';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { SITE_URL } from '@/lib/seo';
@@ -110,6 +111,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     const userId = auth.user.sub;
+    // Before any image is loaded or any frame sent to Kie.
+    const limited = await enforceUserLimit('video-start', userId, {
+      max: 40,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (limited) return limited;
     const source = body.sourceNodeId ? await readOwnedImage(body.sourceNodeId, userId) : null;
     if (body.mode !== 'reference' && !source) {
       return NextResponse.json({ error: 'SOURCE_NOT_FOUND' }, { status: 404 });
@@ -183,7 +190,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     await sweepVideoJobsOpportunistically(prisma);
 
     const jobs = await prisma.videoJob.findMany({
-      where: { userId: auth.user.sub },
+      // A finished clip without a file is one its owner deleted.
+      where: { userId: auth.user.sub, NOT: { status: 'SUCCEEDED', blobUrl: null } },
       orderBy: { createdAt: 'desc' },
       take: PAGE,
       select: {

@@ -13,6 +13,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import sharp from 'sharp';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { enforceUserLimit } from '@/lib/server/rate-limit-db-store';
 import { localeFromRequest } from '@/lib/i18n/request-locale';
 import { log } from '@/lib/server/observability/log';
 import {
@@ -28,19 +29,6 @@ const DETECT_EDGE = 1536;
 const CACHE_MAX = 500;
 
 const cache = new Map<string, DetectedObject[]>();
-const calls = new Map<string, number[]>();
-
-function overLimit(userId: string): boolean {
-  const now = Date.now();
-  const recent = (calls.get(userId) ?? []).filter((t) => now - t < 3_600_000);
-  if (recent.length >= HOURLY_LIMIT) {
-    calls.set(userId, recent);
-    return true;
-  }
-  recent.push(now);
-  calls.set(userId, recent);
-  return false;
-}
 
 export async function GET(
   req: NextRequest,
@@ -66,9 +54,11 @@ export async function GET(
   if (!isKieConfigured()) {
     return NextResponse.json({ error: 'DETECTION_NOT_CONFIGURED' }, { status: 503 });
   }
-  if (overLimit(auth.user.sub)) {
-    return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
-  }
+  const limited = await enforceUserLimit('objects', auth.user.sub, {
+    max: HOURLY_LIMIT,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (limited) return limited;
 
   try {
     const upstream = await fetch(await readableUrl(node.blobUrl));

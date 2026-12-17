@@ -661,6 +661,16 @@ model ReengagementEmail {
 // kept side by side on purpose — the gap is the accounting, and hiding it
 // behind a single number would make a loss invisible.
 // ───────────────────────────────────────────────────────────────────────
+/// Rate-limit counters shared by every instance (2026-12-16): production has
+/// no Redis. `key` is a SHA-256, never a readable address or IP.
+model RateLimitCounter {
+  key     String   @id
+  hits    Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
 model VideoJob {
   id     String @id @default(cuid())
   userId String

@@ -30,18 +30,10 @@ import {
 } from '@/lib/server/auth';
 import { acquireRefreshLock } from '@/lib/server/auth/refresh-lock';
 import { prisma } from '@/lib/server/prisma';
+import { safeNextPath } from '@/lib/safe-next';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 const FALLBACK_NEXT = '/';
-
-function safeNext(raw: string | null): string {
-  if (!raw) return FALLBACK_NEXT;
-  if (!raw.startsWith('/')) return FALLBACK_NEXT;
-  if (raw.startsWith('//')) return FALLBACK_NEXT;
-  if (raw.startsWith('/\\')) return FALLBACK_NEXT;
-  if (raw.length > 2000) return FALLBACK_NEXT;
-  return raw;
-}
 
 function loginRedirect(req: NextRequest, next: string): NextResponse {
   const url = req.nextUrl.clone();
@@ -53,7 +45,7 @@ function loginRedirect(req: NextRequest, next: string): NextResponse {
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
   return withRequestContext(ctx, async () => {
-    const next = safeNext(req.nextUrl.searchParams.get('next'));
+    const next = safeNextPath(req.nextUrl.searchParams.get('next'), FALLBACK_NEXT, 2000);
 
     const refreshCookie = req.cookies.get(REFRESH_COOKIE_NAME)?.value;
     if (!refreshCookie) return loginRedirect(req, next);

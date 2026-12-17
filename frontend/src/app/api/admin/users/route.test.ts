@@ -333,7 +333,7 @@ describe('/api/admin/users/[id]/role [Wave 2] — role change', () => {
       id: onlyOne.id,
       role: 'SUPERADMIN',
     } as never);
-    prismaMock.user.count.mockResolvedValueOnce(1);
+    prismaMock.user.count.mockResolvedValueOnce(0); // nobody else
 
     const res = await PATCH_ROLE(
       makePatch(`http://test/api/admin/users/${onlyOne.id}/role`, { role: 'ADMIN' }),

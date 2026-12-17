@@ -5,13 +5,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { count } = vi.hoisted(() => ({ count: vi.fn() }));
+const { count, queryRaw, updateMany } = vi.hoisted(() => ({
+  count: vi.fn(),
+  queryRaw: vi.fn(),
+  updateMany: vi.fn(),
+}));
 
 vi.mock('@/lib/server/redis', () => ({ redis: null }));
-vi.mock('@/lib/server/prisma', () => ({ prisma: { renderNode: { count } } }));
+vi.mock('@/lib/server/prisma', () => ({
+  prisma: { renderNode: { count }, $queryRaw: queryRaw, rateLimitCounter: { updateMany } },
+}));
 
 import { enforceUploadRateLimit } from './rate-limit-upload';
-import { enforceGenerationRateLimit } from './rate-limit-generation';
+import { enforceGenerationRateLimit, releaseGenerationUnits } from './rate-limit-generation';
 
 const req = () =>
   new NextRequest('http://localhost/api/projects/p1/upload', {
@@ -21,6 +27,8 @@ const req = () =>
 
 beforeEach(() => {
   count.mockReset();
+  queryRaw.mockReset();
+  updateMany.mockReset().mockResolvedValue({ count: 1 });
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('UPLOAD_RATE_LIMIT_MAX_PER_HOUR', '3');
   vi.stubEnv('GENERATION_RATE_LIMIT_MAX_PER_DAY', '5');
@@ -46,26 +54,44 @@ describe('without Redis in production', () => {
     expect(res!.headers.get('Retry-After')).toBe('3600');
   });
 
+  const counted = (hits: number) =>
+    queryRaw.mockResolvedValue([{ hits, resetAt: new Date(Date.now() + 3_600_000) }]);
+
   it('lets a render through while the day has room for every unit it asks', async () => {
-    count.mockResolvedValue(2);
+    counted(5);
     expect(await enforceGenerationRateLimit('user-1', 3)).toBeNull();
-    const where = count.mock.calls[0]![0].where;
-    expect(where).toMatchObject({ kind: { not: 'UPLOADED' }, project: { userId: 'user-1' } });
-    const since = where.createdAt.gte as Date;
-    expect(Date.now() - since.getTime()).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
+    // Attempts are counted, not the renders still there (2026-12-16).
+    expect(count).not.toHaveBeenCalled();
+    expect(queryRaw.mock.calls[0]!.slice(1)).toContain(3);
   });
 
-  it('refuses a render with 429 when its units would pass the daily max', async () => {
-    count.mockResolvedValue(4);
+  it('refuses past the daily max, says when to come back, and takes nothing', async () => {
+    counted(6);
     const res = await enforceGenerationRateLimit('user-1', 2);
     expect(res?.status).toBe(429);
     expect((await res!.json()).error).toBe('GENERATION_DAILY_LIMIT_EXCEEDED');
+    expect(Number(res!.headers.get('Retry-After'))).toBeGreaterThan(3500);
+    expect(updateMany.mock.calls[0]![0].data).toEqual({ hits: { decrement: 2 } });
   });
 
-  it('counts each account on its own', async () => {
-    count.mockResolvedValue(0);
+  it('counts each account on its own, and stores no readable id', async () => {
+    counted(1);
+    await enforceGenerationRateLimit('user-1');
     await enforceGenerationRateLimit('user-2');
-    expect(count.mock.calls[0]![0].where.project).toEqual({ userId: 'user-2' });
+    const [a, b] = queryRaw.mock.calls.map((c) => c[1] as string);
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(a).not.toBe(b);
+  });
+
+  it('gives the units back when the engine made nothing', async () => {
+    await releaseGenerationUnits('user-1', 2);
+    expect(updateMany.mock.calls[0]![0].data).toEqual({ hits: { decrement: 2 } });
+  });
+
+  it('still counts, in memory, while the database is down', async () => {
+    queryRaw.mockRejectedValue(new Error('down'));
+    for (let i = 0; i < 5; i++) expect(await enforceGenerationRateLimit('user-9')).toBeNull();
+    expect((await enforceGenerationRateLimit('user-9'))?.status).toBe(429);
   });
 });
 

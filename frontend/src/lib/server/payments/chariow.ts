@@ -319,13 +319,14 @@ export function decideChariowStatus(
       return { status: null };
   }
   const tier = getOrderMetadataTier(order.metadata);
-  if (tier && sale.productId && sale.productId !== CHARIOW_PRODUCTS[tier]) {
+  // A missing value is a refusal too: it proves nothing (2026-12-16).
+  if (tier && sale.productId !== CHARIOW_PRODUCTS[tier]) {
     return { status: null, blocked: 'product_mismatch' };
   }
-  if (sale.currency && sale.currency.toUpperCase() !== order.currency.toUpperCase()) {
+  if (sale.currency?.toUpperCase() !== order.currency.toUpperCase()) {
     return { status: null, blocked: 'currency_mismatch' };
   }
-  if (sale.amount !== null && sale.amount < order.amount) {
+  if (sale.amount === null || sale.amount < order.amount) {
     return { status: null, blocked: 'amount_mismatch' };
   }
   return { status: 'PAID' };
@@ -352,32 +353,38 @@ export async function reconcileChariowOrder(
     };
   }
 
-  const paid = decision.status === 'PAID';
+  const { status } = decision;
+  const paid = status === 'PAID';
   const settled = sale.amount !== null ? Math.round(sale.amount) : order.amount;
   const fee = sale.fee !== null ? Math.round(sale.fee) : null;
 
   // Compare-and-swap: of two racing callers only one matches the row.
-  const updated = await prisma.order.updateMany({
-    where: { id: order.id, status: paid ? { in: [...SETTLEABLE_AS_PAID] } : 'PENDING' },
-    data: {
-      status: decision.status,
-      ...(paid
-        ? {
-            paidAt: new Date(),
-            ...(fee !== null ? { commissionAmount: fee, netAmount: settled - fee } : {}),
-          }
-        : {}),
-      // Why it did not end in a payment, for the purchase relances
-      // (reengagement/checkout.ts); the plan id in metadata is kept.
-      ...(!paid ? { metadata: withFailureReason(order.metadata, `chariow:${sale.status}`) } : {}),
-    },
+  // The credits are given in the same transaction (2026-12-16): a failure
+  // between the two used to leave an order PAID with no credits, for good.
+  const tier = paid ? getOrderMetadataTier(order.metadata) : null;
+  const won = await prisma.$transaction(async (tx) => {
+    const updated = await tx.order.updateMany({
+      where: { id: order.id, status: paid ? { in: [...SETTLEABLE_AS_PAID] } : 'PENDING' },
+      data: {
+        status,
+        ...(paid
+          ? {
+              paidAt: new Date(),
+              ...(fee !== null ? { commissionAmount: fee, netAmount: settled - fee } : {}),
+            }
+          : {}),
+        // Why it did not end in a payment, for the purchase relances
+        // (reengagement/checkout.ts); the plan id in metadata is kept.
+        ...(!paid ? { metadata: withFailureReason(order.metadata, `chariow:${sale.status}`) } : {}),
+      },
+    });
+    if (updated.count === 0) return false;
+    if (tier && order.userId) await activateTier(tx, order.userId, tier);
+    return true;
   });
 
-  const won = updated.count > 0;
   if (won && paid && order.userId) {
-    const tier = getOrderMetadataTier(order.metadata);
     if (tier) {
-      await activateTier(prisma, order.userId, tier);
       log.info('chariow: plan activated', {
         orderId: order.id,
         tier,

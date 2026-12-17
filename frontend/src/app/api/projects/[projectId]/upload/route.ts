@@ -25,6 +25,7 @@ import { log } from '@/lib/server/observability/log';
 import { assertProjectOwner, ProjectNotFoundError } from '@/lib/server/idor/assert-project-owner';
 import { StorageNotConfiguredError, uploadBuffer } from '@/lib/server/upload/vercel-blob-client';
 import { verifyMagicBytes } from '@/lib/server/upload/sniff';
+import { hasTooManyPixels } from '@/lib/server/upload/limits';
 
 const HEIC_MIMES = new Set(['image/heic', 'image/heif']);
 
@@ -127,6 +128,14 @@ export async function POST(
           { status: 502, headers: { 'x-request-id': ctx.requestId } },
         );
       }
+    }
+
+    if (await hasTooManyPixels(buf)) {
+      refused('TOO_MANY_PIXELS');
+      return NextResponse.json(
+        { code: 'FILE_TOO_LARGE', message: 'Image dimensions are too large' },
+        { status: 413, headers: { 'x-request-id': ctx.requestId } },
+      );
     }
 
     const pathname = `renderbox/${auth.user.sub}/${projectId}/${randomUUID()}`;

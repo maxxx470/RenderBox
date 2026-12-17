@@ -9,7 +9,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download, Video } from 'react-iconly';
+import { Delete, Download, Video } from 'react-iconly';
+import { Modal } from './GalleryModal';
+import { useToast } from '@/contexts/ToastContext';
 import { api } from '@/lib/api';
 import { useTranslations } from '@/lib/i18n/LocaleContext';
 
@@ -43,10 +45,29 @@ export function useGalleryVideos(enabled = true): GalleryVideo[] | null {
 
 export function GalleryVideos({ videos }: { videos: GalleryVideo[] | null }) {
   const t = useTranslations();
-  if (videos === null) {
+  const { toast } = useToast();
+  const [deleted, setDeleted] = useState<Set<string>>(new Set());
+  const [pending, setPending] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function remove(id: string) {
+    setBusy(true);
+    try {
+      await api(`/api/video/jobs/${id}`, { method: 'DELETE' });
+      setDeleted((cur) => new Set(cur).add(id));
+    } catch {
+      toast(t('images.videoDeleteError'), 'error');
+    } finally {
+      setPending(null);
+      setBusy(false);
+    }
+  }
+
+  const shown = videos?.filter((v) => !deleted.has(v.id)) ?? null;
+  if (shown === null) {
     return <p className="py-16 text-center text-[13px] text-[#8A8896]">…</p>;
   }
-  if (videos.length === 0) {
+  if (shown.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-[#DEDEE8] bg-[#F7F7FA] p-10 text-center">
         <div className="mb-2 flex justify-center">
@@ -66,7 +87,7 @@ export function GalleryVideos({ videos }: { videos: GalleryVideo[] | null }) {
   }
   return (
     <div className="grid grid-cols-1 gap-3.5 min-[640px]:grid-cols-2 min-[1000px]:grid-cols-3">
-      {videos.map((v) => (
+      {shown.map((v) => (
         <figure key={v.id} className="m-0 overflow-hidden rounded-2xl bg-white">
           <video
             src={`/api/video/jobs/${v.id}/file`}
@@ -80,6 +101,15 @@ export function GalleryVideos({ videos }: { videos: GalleryVideo[] | null }) {
             <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#6B6878]">
               {new Date(v.createdAt).toLocaleDateString()} · {v.duration} s
             </span>
+            <button
+              type="button"
+              onClick={() => setPending(v.id)}
+              aria-label={t('images.delete')}
+              title={t('images.delete')}
+              className="ml-auto flex h-[28px] w-[28px] items-center justify-center rounded-lg bg-[#F7F7FA] transition-colors hover:bg-[#FDECEC]"
+            >
+              <Delete set="curved" size={14} primaryColor="#E5484D" />
+            </button>
             <a
               href={`/api/video/jobs/${v.id}/file?download=1`}
               download={`renderpro-${v.id}.mp4`}
@@ -91,6 +121,34 @@ export function GalleryVideos({ videos }: { videos: GalleryVideo[] | null }) {
           </figcaption>
         </figure>
       ))}
+      {pending && (
+        <Modal onClose={() => !busy && setPending(null)}>
+          <h2 className="mb-2 font-[family-name:var(--font-display)] text-[15px] font-semibold text-[#17161F]">
+            {t('images.videoDeleteTitle')}
+          </h2>
+          <p className="mb-4 text-[13px] leading-relaxed text-[#8A8896]">
+            {t('images.videoDeleteBody')}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setPending(null)}
+              className="rounded-xl px-3.5 py-2 text-[13px] text-[#8A8896] hover:text-[#17161F]"
+            >
+              {t('projects.dialogCancel')}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void remove(pending)}
+              className="rounded-xl bg-[#E5484D] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+            >
+              {t('projects.deleteConfirm')}
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

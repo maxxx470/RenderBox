@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { zEmail } from '@/lib/server/zod-helpers';
 import { prisma } from '@/lib/server/prisma';
+import { readSignInBody } from '@/lib/server/auth/json-body';
 import { redis } from '@/lib/server/redis';
 import { createEmailLimiter } from '@/lib/server/middleware/rate-limit-by-email';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
@@ -28,16 +29,28 @@ const limiter = createEmailLimiter(redis ? { redis } : {}, {
   message: 'Too many sign-in attempts. Try again later.',
 });
 
+// Per network: one machine trying many addresses. Wide on purpose — a mobile
+// operator puts many of our customers behind one IP.
+const byIp = createEmailLimiter(redis ? { redis } : {}, {
+  bucket: 'auth:login-ip',
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  code: 'TOO_MANY_LOGIN_ATTEMPTS',
+  message: 'Too many attempts. Try again later.',
+});
+
 const STATUS = { INVALID_CREDENTIALS: 401, ACCOUNT_LOCKED: 423, ACCOUNT_SUSPENDED: 403 } as const;
 
 export async function POST(req: NextRequest): Promise<Response> {
   const ctx = makeRequestContext(req.headers);
   return withRequestContext(ctx, async () => {
     const headers = { 'x-request-id': ctx.requestId };
-    const parsed = Body.safeParse(await req.json().catch(() => null));
+    const parsed = Body.safeParse(await readSignInBody(req));
     if (!parsed.success) {
       return NextResponse.json({ error: 'VALIDATION_FAILED' }, { status: 400, headers });
     }
+    const ipFail = await byIp.check(req, null);
+    if (ipFail) return ipFail;
     const rateFail = await limiter.check(req, parsed.data.email.toLowerCase());
     if (rateFail) return rateFail;
 

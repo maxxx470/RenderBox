@@ -43,6 +43,7 @@ vi.mock('@/lib/server/materials/detect-and-merge', () => ({
 
 vi.mock('@/lib/server/middleware/rate-limit-generation', () => ({
   enforceGenerationRateLimit: mockEnforceGenerationRateLimit,
+  releaseGenerationUnits: vi.fn(),
 }));
 
 vi.mock('@/lib/server/generation/tier-quota', async (importOriginal) => ({
@@ -387,6 +388,19 @@ describe('POST /api/projects/[projectId]/edit — multi-variant', () => {
     expect(body.createdCount).toBe(2);
     expect(mockDebitCredits).toHaveBeenCalledWith(prismaMock, USER_ID, 12);
     expect(mockRefundCredits).toHaveBeenCalledWith(prismaMock, USER_ID, 4);
+  });
+
+  it('never gives back a variant the customer already has when a later one breaks', async () => {
+    const { uploadBuffer } = await import('@/lib/server/upload/vercel-blob-client');
+    vi.mocked(uploadBuffer)
+      .mockResolvedValueOnce({ blobUrl: 'https://blob.test/1.png', bytes: 1 })
+      .mockRejectedValue(new Error('storage down'));
+    const res = await POST(makeReq(baseFields({ variantCount: '3' })), ctx()).catch(() => null);
+    vi.mocked(uploadBuffer).mockReset();
+    vi.mocked(uploadBuffer).mockResolvedValue({ blobUrl: 'https://blob.test/out.png', bytes: 123 });
+    const back = mockRefundCredits.mock.calls.reduce((n, c) => n + (c[2] as number), 0);
+    expect(back).toBe(8); // 12 debited, one variant of 4 kept
+    expect(res?.status ?? 500).not.toBe(402);
   });
 
   it('502s when every variant fails to generate, and refunds every credit', async () => {

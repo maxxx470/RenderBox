@@ -20,6 +20,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { gatherReengagementFacts } from '@/lib/server/reengagement/facts';
@@ -148,6 +149,9 @@ export async function GET(
   });
 }
 
+// Two deletions at once cannot both see the other account still in place.
+const SERIALIZABLE = { isolationLevel: 'Serializable' } as const;
+
 type DeleteDiscriminator =
   | { kind: 'NOT_FOUND' }
   | { kind: 'LAST_SUPERADMIN' }
@@ -188,9 +192,9 @@ export async function DELETE(
       }
       if (target.role === 'SUPERADMIN') {
         const superadminCount = await tx.user.count({
-          where: { role: 'SUPERADMIN', deletedAt: null },
+          where: { role: 'SUPERADMIN', status: 'ACTIVE', deletedAt: null, id: { not: id } },
         });
-        if (superadminCount <= 1) return { kind: 'LAST_SUPERADMIN' as const };
+        if (superadminCount === 0) return { kind: 'LAST_SUPERADMIN' as const };
       }
 
       const updated = await tx.user.update({
@@ -201,13 +205,14 @@ export async function DELETE(
 
       await logAdminAction(tx, {
         actorId: auth.admin.id,
+        ...auditRequestInfo(req.headers),
         action: 'user.soft_delete',
         targetType: 'User',
         targetId: id,
       });
 
       return { kind: 'OK' as const, user: updated };
-    });
+    }, SERIALIZABLE);
 
     if (result.kind === 'NOT_FOUND') {
       return NextResponse.json(

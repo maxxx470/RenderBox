@@ -168,15 +168,48 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     }
 
     // ───── Issue session cookies (mirrors verify-email/route.ts) ──────────
-    const u = await prisma.user.findUnique({
+    let u = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, tokenVersion: true },
+      select: {
+        id: true,
+        email: true,
+        tokenVersion: true,
+        emailVerifiedAt: true,
+        status: true,
+        deletedAt: true,
+      },
     });
     if (!u) {
       // Defensive — should never happen since we just created/linked.
       await clearEphemeralCookies();
       log.error('oauth.callback: user disappeared after create', { userId });
       return redirectToAuthError('OAUTH_GENERIC', redirectOpts);
+    }
+    // Google is not a way back in for a suspended or deleted account.
+    if (u.status === 'SUSPENDED' || u.deletedAt) {
+      await clearEphemeralCookies();
+      log.warn('oauth.callback: account suspended or deleted', { userId });
+      return redirectToAuthError('OAUTH_ACCOUNT_DISABLED', redirectOpts);
+    }
+    // The address was never proved until Google just did: whoever opened the
+    // account may not be its owner. Their password and their sessions end here.
+    if (u.emailVerifiedAt === null) {
+      u = await prisma.user.update({
+        where: { id: u.id },
+        data: {
+          passwordHash: null,
+          emailVerifiedAt: new Date(),
+          tokenVersion: { increment: 1 },
+        },
+        select: {
+          id: true,
+          email: true,
+          tokenVersion: true,
+          emailVerifiedAt: true,
+          status: true,
+          deletedAt: true,
+        },
+      });
     }
     const access = await createAccessToken({
       sub: u.id,

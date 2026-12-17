@@ -31,7 +31,11 @@ import { prisma } from '@/lib/server/prisma';
 import { isStockEmpty, serviceBusyResponse } from '@/lib/server/generation/service-busy';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { assertProjectOwner, ProjectNotFoundError } from '@/lib/server/idor/assert-project-owner';
-import { enforceGenerationRateLimit } from '@/lib/server/middleware/rate-limit-generation';
+import {
+  enforceGenerationRateLimit,
+  releaseGenerationUnits,
+} from '@/lib/server/middleware/rate-limit-generation';
+import { ProjectGoneError, storeRender } from '@/lib/server/generation/store-render';
 import {
   creditRefusalResponse,
   debitCredits,
@@ -365,6 +369,11 @@ export async function POST(
         }
       }
 
+      const notMade = settled.filter(
+        (r) => r.status === 'rejected' && !(r.reason instanceof EngineTimeoutError),
+      ).length;
+      await releaseGenerationUnits(auth.user.sub, notMade);
+
       if (succeeded.length === 0) {
         if (settled.some((r) => r.status === 'rejected' && isStockEmpty(r.reason))) {
           return serviceBusyResponse(prisma, {
@@ -400,9 +409,10 @@ export async function POST(
           continue;
         }
 
-        const newNodeId = await prisma.$transaction(async (tx) => {
-          const newNode = await tx.renderNode.create({
-            data: {
+        try {
+          const newNodeId = await storeRender(
+            prisma,
+            {
               projectId,
               parentId: sourceNodeId,
               kind: 'GENERATED',
@@ -419,11 +429,7 @@ export async function POST(
                 ? { editZone: { annotations } }
                 : {}),
             },
-            select: { id: true },
-          });
-          await tx.generation.create({
-            data: {
-              nodeId: newNode.id,
+            {
               engine,
               preset,
               prompt: assembledPrompt,
@@ -431,10 +437,23 @@ export async function POST(
               // Exactly the materials this variant's prompt lists; [] when none.
               promptMaterials,
             },
-          });
-          return newNode.id;
-        });
-        createdNodeIds.push(newNodeId);
+          );
+          createdNodeIds.push(newNodeId);
+        } catch (e) {
+          if (e instanceof ProjectGoneError) {
+            // Made and billed, then thrown away by its owner: only the
+            // variants the engine did not make are given back.
+            owed = (cost / variantCount) * (variantCount - succeeded.length);
+            return NextResponse.json(
+              { error: 'PROJECT_NOT_FOUND', message: 'The project was deleted during the render' },
+              { status: 404, headers: { 'x-request-id': ctx.requestId } },
+            );
+          }
+          log.warn('edit: a variant could not be recorded (skipped)', { err: String(e) });
+          continue;
+        }
+        // Stored: that variant is paid for, whatever happens to the next ones.
+        owed = (cost / variantCount) * (variantCount - createdNodeIds.length);
       }
 
       if (createdNodeIds.length === 0) {

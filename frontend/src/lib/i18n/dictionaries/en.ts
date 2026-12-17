@@ -684,6 +684,9 @@ const en: Record<keyof typeof fr, string> = {
     'Only this image is deleted: the renders made from it are kept. Renders already counted are not credited back.',
   'images.deleteBodyMany':
     'Only these images are deleted: the renders made from them are kept. Renders already counted are not credited back.',
+  'images.videoDeleteTitle': 'Delete this video?',
+  'images.videoDeleteBody': 'The video is deleted for good. The credits used are not given back.',
+  'images.videoDeleteError': 'Could not delete the video. Try again.',
   'images.deleteError': 'Could not delete the image. Try again.',
   'projects.filterLabel': 'Filter:',
   'projects.startCta': 'Start a render',

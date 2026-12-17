@@ -139,6 +139,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const existing = await prisma.order.findUnique({
       where: { idempotencyKey: idemKey },
     });
+    if (existing && existing.userId !== auth.user.sub) {
+      // Someone else's key: say nothing of their order (2026-12-16).
+      return NextResponse.json(
+        { error: 'IDEMPOTENCY_KEY_INVALID', message: 'Submit a new Idempotency-Key.' },
+        { status: 409, headers: { 'x-request-id': ctx.requestId } },
+      );
+    }
     if (existing) {
       // CR-02 — body fingerprint binding. If the prior order was created
       // under a different (amount, currency), refuse the replay with 422

@@ -22,6 +22,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
@@ -34,7 +35,10 @@ type Discriminator =
   | { kind: 'NOT_FOUND' }
   | { kind: 'RESTORE_REQUIRES_SUPERADMIN' }
   | { kind: 'SUSPEND_REQUIRES_SUPERADMIN' }
+  | { kind: 'LAST_SUPERADMIN' }
   | { kind: 'OK'; user: { id: string; status: string } };
+
+const SERIALIZABLE = { isolationLevel: 'Serializable' } as const;
 
 export async function PATCH(
   req: NextRequest,
@@ -94,6 +98,13 @@ export async function PATCH(
         return { kind: 'SUSPEND_REQUIRES_SUPERADMIN' as const };
       }
 
+      if (isSuspend && target.role === 'SUPERADMIN') {
+        const others = await tx.user.count({
+          where: { role: 'SUPERADMIN', status: 'ACTIVE', deletedAt: null, id: { not: id } },
+        });
+        if (others === 0) return { kind: 'LAST_SUPERADMIN' as const };
+      }
+
       const updated = await tx.user.update({
         where: { id },
         data: { status: parsed.data.status },
@@ -102,6 +113,7 @@ export async function PATCH(
 
       await logAdminAction(tx, {
         actorId: auth.admin.id,
+        ...auditRequestInfo(req.headers),
         action: isRestore ? 'user.restore' : 'user.suspend',
         targetType: 'User',
         targetId: id,
@@ -113,7 +125,7 @@ export async function PATCH(
       });
 
       return { kind: 'OK' as const, user: updated };
-    });
+    }, SERIALIZABLE);
 
     if (result.kind === 'NOT_FOUND') {
       return NextResponse.json(
@@ -128,6 +140,12 @@ export async function PATCH(
           message: 'Only a SUPERADMIN can restore a suspended account.',
         },
         { status: 403 },
+      );
+    }
+    if (result.kind === 'LAST_SUPERADMIN') {
+      return NextResponse.json(
+        { error: 'LAST_SUPERADMIN', message: 'Refuse to suspend the last SUPERADMIN.' },
+        { status: 409 },
       );
     }
     if (result.kind === 'SUSPEND_REQUIRES_SUPERADMIN') {

@@ -11,6 +11,7 @@ import { prisma } from '@/lib/server/prisma';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { listPendingMessages, pendingMessagesCsv } from '@/lib/server/support/messages';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const rows = await listPendingMessages(prisma);
     await logAdminAction(prisma, {
       actorId: auth.admin.id,
+      ...auditRequestInfo(req.headers),
       action: 'support.export',
       metadata: { count: rows.length },
     });

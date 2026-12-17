@@ -40,6 +40,7 @@ vi.mock('@/lib/server/materials/detect-and-merge', () => ({
 
 vi.mock('@/lib/server/middleware/rate-limit-generation', () => ({
   enforceGenerationRateLimit: mockEnforceGenerationRateLimit,
+  releaseGenerationUnits: vi.fn(),
 }));
 
 vi.mock('@/lib/server/generation/tier-quota', async (importOriginal) => ({

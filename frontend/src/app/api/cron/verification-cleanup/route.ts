@@ -7,6 +7,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { verifyCronSecret } from '@/lib/server/cron/auth';
 import { withLease } from '@/lib/server/leader-lease';
 import { prisma } from '@/lib/server/prisma';
+import { purgeExpiredCounters } from '@/lib/server/rate-limit-db-store';
 import { redis } from '@/lib/server/redis';
 import { createLogger } from '@/lib/server/logger';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         where: { expiresAt: { lt: new Date() } },
       });
       processed = result.count;
+      await purgeExpiredCounters();
       log.info('verification-cleanup tick', { processed, requestId: ctx.requestId });
     });
 

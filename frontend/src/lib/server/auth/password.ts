@@ -161,8 +161,8 @@ export type ConfirmResult =
 
 /**
  * Proves the address with the code, then sets the password (and the name on
- * a signup, if the account has none). A reset also signs every other
- * session out (tokenVersion + 1). Clears any lockout.
+ * a signup, if the account has none). Signs every other session out
+ * (tokenVersion + 1). Clears any lockout.
  */
 export async function confirmCodeAndSetPassword(
   prisma: PrismaClient,
@@ -219,7 +219,9 @@ export async function confirmCodeAndSetPassword(
           emailVerifiedAt: new Date(),
           failedLoginAttempts: 0,
           lockedUntil: null,
-          ...(args.purpose === 'reset' ? { tokenVersion: { increment: 1 } } : {}),
+          // Every other session ends, on a signup too: an account opened for
+          // this address before it was proved may have been someone else's.
+          tokenVersion: { increment: 1 },
           ...(args.purpose === 'signup' && name && !user.name ? { name } : {}),
         },
         select: { id: true, email: true, tokenVersion: true },
@@ -310,14 +312,19 @@ export async function checkPasswordLogin(
     return { ok: false, error: 'ACCOUNT_LOCKED' };
   }
   if (!(await verifyPassword(args.password, user.passwordHash))) {
-    const attempts = user.failedLoginAttempts + 1;
-    const lock = attempts >= LOCK_THRESHOLD;
-    await prisma.user.update({
+    // Counted by the database, so parallel guesses each count.
+    const counted = await prisma.user.update({
       where: { id: user.id },
-      data: lock
-        ? { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MS) }
-        : { failedLoginAttempts: attempts },
+      data: { failedLoginAttempts: { increment: 1 } },
+      select: { failedLoginAttempts: true },
     });
+    const lock = counted.failedLoginAttempts >= LOCK_THRESHOLD;
+    if (lock) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MS) },
+      });
+    }
     return { ok: false, error: lock ? 'ACCOUNT_LOCKED' : 'INVALID_CREDENTIALS' };
   }
   if (user.status !== 'ACTIVE' || user.deletedAt) return { ok: false, error: 'ACCOUNT_SUSPENDED' };

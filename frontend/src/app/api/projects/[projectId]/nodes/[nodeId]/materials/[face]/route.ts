@@ -52,6 +52,9 @@ import {
 const MAX_VALUE_LENGTH = 500;
 /** The label shown for a face; its canonical key is at most 64 characters. */
 const MAX_LABEL_LENGTH = 200;
+/** Far above what a real image shows; they all go into the prompt. */
+const MAX_FACES = 60;
+class TooManyFaces extends Error {}
 
 const Body = z.object({ valeur: z.union([z.string(), z.null()]) }).strict();
 
@@ -240,6 +243,8 @@ export async function PUT(req: NextRequest, ctx0: RouteParams): Promise<NextResp
           select: { id: true, legacyMaterialId: true },
         });
         if (!existing) {
+          const faces = await tx.materialCorrection.count({ where: { nodeId } });
+          if (faces >= MAX_FACES) throw new TooManyFaces();
           await tx.materialCorrection.create({
             data: { nodeId, face, faceLabel, valeur, origin: 'user' },
             select: { id: true },
@@ -263,6 +268,9 @@ export async function PUT(req: NextRequest, ctx0: RouteParams): Promise<NextResp
         await write();
       }
     } catch (e) {
+      if (e instanceof TooManyFaces) {
+        return fail(ctx, 409, 'TOO_MANY_MATERIALS', `At most ${MAX_FACES} materials per image`);
+      }
       if (isWriteRace(e)) {
         return fail(ctx, 409, 'CONFLICT', 'The correction changed meanwhile, try again');
       }

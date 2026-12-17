@@ -46,6 +46,7 @@ export const MIGRATION_ORDER: readonly string[] = [
   '9_phase9i_building_sheets',
   '9_phase9j_reengagement',
   '9_phase9k_video_jobs',
+  '9_phase9l_security',
 ];
 
 const byteOrder = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b));

@@ -90,6 +90,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // notification is where we learn it (the reconcile still checks that
     // the cart's meta.orderId names this order before paying it).
     if (!order.providerChargeId) {
+      // A FAILED order without a cart was refused at checkout: no cart was
+      // ever opened for it, so whichever this one is, it is not ours.
+      if (order.status === 'FAILED') {
+        log.warn('maketou webhook: cart for an order refused at checkout — ignored', {
+          cartId,
+          orderId: order.id,
+          requestId: ctx.requestId,
+        });
+        return NextResponse.json({ ok: true, ignored: 'cart_mismatch' }, { headers });
+      }
       await prisma.order.update({ where: { id: order.id }, data: { providerChargeId: cartId } });
       order.providerChargeId = cartId;
     }

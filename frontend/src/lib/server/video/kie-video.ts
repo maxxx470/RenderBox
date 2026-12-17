@@ -14,7 +14,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { KieError } from '@/lib/server/generation/engines/kie';
-import { normalizeKieCredits } from '@/lib/provider-cost';
+import { readCapped } from '@/lib/server/upload/limits';
 import type { KieVideoTask } from '@/lib/server/generation/video-adapters';
 
 const API = 'https://api.kie.ai/api/v1/jobs';
@@ -131,10 +131,7 @@ export function readVideoUrl(resultJson: unknown): string | null {
 }
 
 /** Ask Kie what really happened. The callback's body is never believed. */
-export async function readVideoTask(
-  taskId: string,
-  expectedCredits: number | null,
-): Promise<VideoTaskRecord> {
+export async function readVideoTask(taskId: string): Promise<VideoTaskRecord> {
   const res = await fetch(`${API}/recordInfo?taskId=${encodeURIComponent(taskId)}`, {
     headers: auth(),
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -150,21 +147,28 @@ export async function readVideoTask(
   return {
     state: data.state ?? '',
     videoUrl: readVideoUrl(data.resultJson ?? null),
-    // Kie answered in tenths of a credit until 2026-10-19; the image path
-    // reads the unit against the expected price, and so does this one.
-    providerCredits: raw === null ? null : normalizeKieCredits(raw, expectedCredits),
+    // As Kie says it. The image path guesses a unit (tenths, until
+    // 2026-10-19); no video was ever billed that way, and the guess could
+    // divide a real bill by ten (2026-12-16).
+    providerCredits: raw,
     failCode: data.failCode ?? null,
     failMsg: data.failMsg ?? null,
   };
 }
 
+/** Far above the longest 4K clip the catalogue sells. */
+const MAX_VIDEO_BYTES = 500_000_000;
+
 /** The finished clip's bytes. Kie keeps its copy days; we keep our own. */
 export async function downloadVideo(url: string): Promise<{ buffer: Buffer; mimeType: string }> {
+  if (!url.startsWith('https://')) {
+    throw new KieError('kie video download: not an https address', null, 'download');
+  }
   const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) {
     throw new KieError(`kie video download: ${res.status}`, res.status, 'download');
   }
-  const buffer = Buffer.from(await res.arrayBuffer());
+  const buffer = await readCapped(res, MAX_VIDEO_BYTES);
   const mimeType = res.headers.get('content-type') ?? 'video/mp4';
   return { buffer, mimeType: mimeType.startsWith('video/') ? mimeType : 'video/mp4' };
 }

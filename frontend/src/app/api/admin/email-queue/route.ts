@@ -62,6 +62,12 @@ interface EmailJobSummary {
   createdAt: string;
 }
 
+/** The first words of the e-mail, without its links: a sign-in link or its
+ *  token must not be readable here (2026-12-16). */
+function preview(html: string): string {
+  return html.replace(/https?:\/\/[^\s"'<>]+/gi, '[lien]').slice(0, 200);
+}
+
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
   return withRequestContext(ctx, async () => {
@@ -112,7 +118,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       id: rest.id,
       to: rest.to,
       subject: rest.subject,
-      bodyPreview: (html ?? '').slice(0, 200),
+      bodyPreview: preview(html ?? ''),
       status: rest.status,
       attempts: rest.attempts,
       lastError: rest.lastError,

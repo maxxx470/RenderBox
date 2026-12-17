@@ -34,6 +34,7 @@ import {
   RedisRateLimitStore,
   type RateLimitStore,
 } from '../rate-limit-store';
+import { DbRateLimitStore } from '../rate-limit-db-store';
 import { log } from '../observability/log';
 
 export interface CreateEmailLimiterDeps {
@@ -83,10 +84,10 @@ export function createEmailLimiter(
   const failClosed = process.env.AUTH_RATE_LIMIT_FAIL_CLOSED === '1';
 
   if (!deps.redis) {
-    // WR-07 — surface the degraded mode in logs so it's not silent.
+    // WR-07 — surface the degraded mode in logs so it's not silent. Since
+    // 2026-12-16 production counts in the database, shared by all instances.
     log.warn(
-      `email-limiter using in-memory fallback (Redis absent) bucket=${config.bucket} ` +
-        `failClosed=${failClosed ? '1' : '0'}`,
+      `email-limiter without Redis bucket=${config.bucket} failClosed=${failClosed ? '1' : '0'}`,
     );
   }
 
@@ -96,7 +97,9 @@ export function createEmailLimiter(
         prefix: `rl:${config.bucket}:`,
         windowMs: config.windowMs,
       })
-    : new MemoryRateLimitStore({ windowMs: config.windowMs });
+    : process.env.NODE_ENV === 'production'
+      ? new DbRateLimitStore({ prefix: `rl:${config.bucket}:`, windowMs: config.windowMs })
+      : new MemoryRateLimitStore({ windowMs: config.windowMs });
 
   return {
     async check(req, email) {

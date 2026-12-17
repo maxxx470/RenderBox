@@ -18,12 +18,21 @@ export async function verifyMagicLink(
   const email = rawEmail.trim().toLowerCase();
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, email: true, tokenVersion: true, emailVerifiedAt: true },
+    select: {
+      id: true,
+      email: true,
+      tokenVersion: true,
+      emailVerifiedAt: true,
+      status: true,
+      deletedAt: true,
+    },
   });
   // Enumeration resistance is moot here (a click on a real emailed link
   // implies the user already exists), but never distinguish user-not-found
   // from code-not-found regardless.
-  if (!user) return { ok: false, error: 'MAGIC_LINK_INVALID' };
+  if (!user || user.status === 'SUSPENDED' || user.deletedAt)
+    return { ok: false, error: 'MAGIC_LINK_INVALID' };
+  let tokenVersion = user.tokenVersion;
 
   const hash = hashMagicLinkToken(token);
   const codeRow = await prisma.verificationCode.findFirst({
@@ -46,7 +55,17 @@ export async function verifyMagicLink(
       });
       if (consumed.count === 0) throw new Error('MAGIC_LINK_RACE');
       if (!user.emailVerifiedAt) {
-        await tx.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+        // The link proves the address; a password set before it never was, and
+        // the sessions it opened end here.
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            emailVerifiedAt: new Date(),
+            passwordHash: null,
+            tokenVersion: { increment: 1 },
+          },
+        });
+        tokenVersion = user.tokenVersion + 1;
       }
     });
   } catch (err) {
@@ -56,5 +75,5 @@ export async function verifyMagicLink(
     throw err;
   }
 
-  return { ok: true, userId: user.id, email: user.email, tokenVersion: user.tokenVersion };
+  return { ok: true, userId: user.id, email: user.email, tokenVersion };
 }

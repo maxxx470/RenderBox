@@ -48,6 +48,24 @@ beforeEach(() => {
 });
 
 describe('/api/admin/outbox [Wave 1]', () => {
+  it('never shows a sign-in link or a code', async () => {
+    const row = seedOutbox({ id: 'ob-x', kind: 'email.magic_link', status: 'PENDING' });
+    prismaMock.outboxEvent.findMany.mockResolvedValueOnce([
+      {
+        ...row,
+        payload: {
+          to: 'a@x.com',
+          magicLinkUrl: 'https://x/v?token=SECRET',
+          data: { code: 'SECRET' },
+        },
+      },
+    ] as never);
+    prismaMock.outboxEvent.count.mockResolvedValue(1);
+    const text = await (await GET(makeGet('http://test/api/admin/outbox'))).text();
+    expect(text).toContain('a@x.com');
+    expect(text).not.toContain('SECRET');
+  });
+
   it('GET returns paginated OutboxEvent rows', async () => {
     const rows = [
       seedOutbox({

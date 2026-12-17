@@ -5,17 +5,17 @@
 // "when the first frontend page lands". They have landed — landing, /app,
 // /admin, /parametres, /legal — so this is that follow-up.
 //
-// Shipped REPORT-ONLY on purpose. A wrong CSP breaks a live site silently, in
-// the browser, where no test or build can see it; report-only cannot block
-// anything, so it buys real-world evidence at zero risk. Flip
-// `CSP_ENFORCE=true` once the reports come back clean.
+// Report-only until 2026-12-16, ENFORCED since, after a production build was
+// walked through page by page with it on. A wrong CSP breaks a live site
+// silently, in the browser: anything new loaded from another site needs its
+// host here first. `CSP_ENFORCE=false` on Vercel goes back to report-only.
 
 import { MEDIA_ORIGIN } from '@/app/motion-media';
 
 export interface CspResult {
   nonce: string;
   policy: string;
-  /** Header to send to the browser — report-only unless CSP_ENFORCE is set. */
+  /** Header to send to the browser — report-only when CSP_ENFORCE=false. */
   headerName: 'Content-Security-Policy' | 'Content-Security-Policy-Report-Only';
 }
 
@@ -76,7 +76,8 @@ export function buildCsp(options: {
     // payment frame was allowed here until its code was deleted (2026-12-13);
     // Maketou (every new checkout since 2026-12-13) and Chariow are hosted
     // pages reached by a top-level redirect, never framed.
-    `frame-src 'self'`,
+    // YouTube and Vimeo: the dashboard card, when it is given a video link.
+    `frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com`,
     // The service worker (public/sw.js) and the web app manifest.
     `worker-src 'self'`,
     `manifest-src 'self'`,

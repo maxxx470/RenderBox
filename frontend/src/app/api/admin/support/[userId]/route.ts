@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { verifyCsrf } from '@/lib/server/auth';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { SUPPORT_MAX_LENGTH, readThreadAsAdmin, replyAsAdmin } from '@/lib/server/support/messages';
@@ -65,6 +66,7 @@ export async function POST(
       adminId: auth.admin.id,
       userId,
       body: parsed.data.body,
+      from: auditRequestInfo(req.headers),
     });
     if (!message) return NextResponse.json({ error: 'USER_NOT_FOUND' }, { status: 404, headers });
 

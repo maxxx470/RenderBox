@@ -159,6 +159,7 @@ describe('confirmCodeAndSetPassword', () => {
         emailVerifiedAt: NOW,
         failedLoginAttempts: 0,
         lockedUntil: null,
+        tokenVersion: { increment: 1 },
         name: 'Awa Diop',
       },
       select: { id: true, email: true, tokenVersion: true },
@@ -334,6 +335,7 @@ describe('checkPasswordLogin', () => {
 
   it('a wrong password counts; the 10th locks the account for 15 minutes', async () => {
     prismaMock.user.findUnique.mockResolvedValueOnce(account({ failedLoginAttempts: 3 }) as never);
+    prismaMock.user.update.mockResolvedValueOnce({ failedLoginAttempts: 4 } as never);
     expect(
       await checkPasswordLogin(prismaMock, { email: 'a@x.com', password: 'nope-nope-1' }),
     ).toEqual({
@@ -342,10 +344,12 @@ describe('checkPasswordLogin', () => {
     });
     expect(prismaMock.user.update).toHaveBeenLastCalledWith({
       where: { id: 'u1' },
-      data: { failedLoginAttempts: 4 },
+      data: { failedLoginAttempts: { increment: 1 } },
+      select: { failedLoginAttempts: true },
     });
 
     prismaMock.user.findUnique.mockResolvedValueOnce(account({ failedLoginAttempts: 9 }) as never);
+    prismaMock.user.update.mockResolvedValueOnce({ failedLoginAttempts: 10 } as never);
     expect(
       await checkPasswordLogin(prismaMock, { email: 'a@x.com', password: 'nope-nope-1' }),
     ).toEqual({
@@ -369,6 +373,7 @@ describe('checkPasswordLogin', () => {
 
   it('a suspended account is told so only after the right password', async () => {
     prismaMock.user.findUnique.mockResolvedValue(account({ status: 'SUSPENDED' }) as never);
+    prismaMock.user.update.mockResolvedValue({ failedLoginAttempts: 1 } as never);
     expect(
       await checkPasswordLogin(prismaMock, { email: 'a@x.com', password: 'nope-nope-1' }),
     ).toEqual({

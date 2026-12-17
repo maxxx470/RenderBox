@@ -82,7 +82,10 @@ const NONE = { tier: null, max: null, remaining: null, periodEndsAt: null } as c
  * Nothing expires: the balance is what the customer has left, whenever they
  * bought it.
  */
-export async function getCreditStatus(prisma: PrismaClient, userId: string): Promise<CreditStatus> {
+export async function getCreditStatus(
+  prisma: Pick<PrismaClient, 'user'>,
+  userId: string,
+): Promise<CreditStatus> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -140,7 +143,7 @@ export type DebitResult =
  * longer covers it. No read-then-write window, so no double spend.
  */
 export async function debitCredits(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, 'user'>,
   userId: string,
   cost: number,
 ): Promise<DebitResult> {
@@ -223,7 +226,7 @@ export function priceNotVerifiedResponse(requestId: string): NextResponse {
  * reconciles of different orders can never overwrite each other.
  */
 export async function activateTier(
-  prisma: PrismaClient,
+  prisma: Pick<PrismaClient, 'user'>,
   userId: string,
   tierId: PricingTierId,
 ): Promise<void> {

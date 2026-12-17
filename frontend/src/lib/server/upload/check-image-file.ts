@@ -1,5 +1,6 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
+import { hasTooManyPixels } from '@/lib/server/upload/limits';
 import { verifyMagicBytes } from '@/lib/server/upload/sniff';
 import {
   moderateImage,
@@ -79,6 +80,17 @@ export async function checkImageFile(
       res: NextResponse.json(
         { code: 'MAGIC_BYTE_MISMATCH', message: 'File bytes do not match declared MIME' },
         { status: 415, headers },
+      ),
+    };
+  }
+
+  if (await hasTooManyPixels(buf)) {
+    return {
+      ok: false,
+      code: 'FILE_TOO_LARGE',
+      res: NextResponse.json(
+        { code: 'FILE_TOO_LARGE', message: 'Image dimensions are too large' },
+        { status: 413, headers },
       ),
     };
   }

@@ -99,8 +99,32 @@ export async function startVideoJob(
 
   // 2. The debit. One conditional UPDATE: quick double clicks cannot spend
   //    twice, the same guarantee the image routes have.
-  const debit = await debitCredits(prisma, input.userId, cost);
-  if (!debit.ok) {
+  // 3. The row, in the same transaction and before Kie is touched: a debit
+  //    with no row would be a charge nothing on the site can account for.
+  const { debit, job } = await prisma.$transaction(async (tx) => {
+    const taken = await debitCredits(tx, input.userId, cost);
+    if (!taken.ok) return { debit: taken, job: null };
+    const row = await tx.videoJob.create({
+      data: {
+        userId: input.userId,
+        sourceNodeId: input.source?.nodeId ?? null,
+        model: s.model,
+        mode: s.mode,
+        camera: s.camera,
+        environment: [...s.environment],
+        intensity: s.intensity,
+        prompt: built.prompt,
+        duration: s.duration,
+        resolution: s.resolution,
+        audio: s.audio,
+        status: 'PENDING',
+        creditsCharged: cost,
+      },
+    });
+    return { debit: taken, job: row };
+  });
+  if (!debit.ok || !job) {
+    if (debit.ok) throw new Error('video: debited without a row');
     return {
       ok: false,
       code: debit.reason === 'NO_ACTIVE_TIER' ? 'NO_ACTIVE_TIER' : 'INSUFFICIENT_CREDITS',
@@ -110,29 +134,9 @@ export async function startVideoJob(
     };
   }
 
-  // 3. The row, before Kie is touched. A debit with no row is a charge
-  //    nothing on the site can account for.
-  const job = await prisma.videoJob.create({
-    data: {
-      userId: input.userId,
-      sourceNodeId: input.source?.nodeId ?? null,
-      model: s.model,
-      mode: s.mode,
-      camera: s.camera,
-      environment: [...s.environment],
-      intensity: s.intensity,
-      prompt: built.prompt,
-      duration: s.duration,
-      resolution: s.resolution,
-      audio: s.audio,
-      status: 'PENDING',
-      creditsCharged: cost,
-    },
-  });
-
   /** Everything from here on is refundable: nothing was produced. */
   const fail = async (code: string, message: string): Promise<StartVideoResult> => {
-    await prisma.videoJob.updateMany({
+    const closed = await prisma.videoJob.updateMany({
       where: { id: job.id, status: 'PENDING' },
       data: {
         status: 'FAILED',
@@ -142,6 +146,9 @@ export async function startVideoJob(
         refundedAt: new Date(),
       },
     });
+    // Already running (the write went through, its answer was lost): the clip
+    // is on its way and settles on its own, so nothing is given back here.
+    if (closed.count === 0) return { ok: true, jobId: job.id, credits: cost };
     await refundCredits(prisma, input.userId, cost);
     log.error('video: the job could not be started, credits given back', {
       jobId: job.id,

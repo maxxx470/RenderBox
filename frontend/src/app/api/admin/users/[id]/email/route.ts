@@ -13,6 +13,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { createMailer } from '@/lib/server/email';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
@@ -96,6 +97,7 @@ export async function POST(
 
     await logAdminAction(prisma, {
       actorId: auth.admin.id,
+      ...auditRequestInfo(req.headers),
       action: 'user.email_send',
       targetType: 'user',
       targetId: user.id,

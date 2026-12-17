@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { verifyCsrf } from '@/lib/server/auth';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { enforceUserLimit } from '@/lib/server/rate-limit-db-store';
 import { getTierAmount, withFailureReason } from '@/lib/server/payments/order-helpers';
 import { getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
 import { createLogger } from '@/lib/server/logger';
@@ -135,6 +136,12 @@ async function maketouCheckoutResponse(
       { status: 422, headers },
     );
   }
+
+  const limited = await enforceUserLimit('checkout', user.id, {
+    max: 20,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (limited) return limited;
 
   const local = localPhone(given.phone ?? '', country);
   const phone = local ? internationalPhone(local, country) : null;

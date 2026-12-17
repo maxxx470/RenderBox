@@ -36,6 +36,15 @@ const cart = (over: Partial<MaketouCart> = {}): MaketouCart => ({
   ...over,
 });
 
+/** A client whose transaction runs on itself. */
+const db = (updateMany: unknown) => {
+  const client = {
+    order: { updateMany },
+    $transaction: (cb: (tx: unknown) => unknown) => cb(client),
+  };
+  return client as never;
+};
+
 describe('configuration', () => {
   it('a new checkout needs both the API key and the product; a re-read only the key', () => {
     vi.stubEnv('MAKETOU_API_KEY', '');
@@ -194,7 +203,7 @@ describe('reconcileMaketouOrder', () => {
       .fn()
       .mockResolvedValueOnce({ count: 1 })
       .mockResolvedValueOnce({ count: 0 });
-    const prisma = { order: { updateMany } } as never;
+    const prisma = db(updateMany);
 
     expect(await reconcileMaketouOrder(prisma, row)).toEqual({ changed: true, status: 'PAID' });
     expect(await reconcileMaketouOrder(prisma, row)).toEqual({ changed: false, status: 'PENDING' });
@@ -210,7 +219,7 @@ describe('reconcileMaketouOrder', () => {
     for (const status of ['FAILED', 'EXPIRED'] as const) {
       stubCart(completed);
       const updateMany = vi.fn().mockResolvedValue({ count: 1 });
-      const r = await reconcileMaketouOrder({ order: { updateMany } } as never, {
+      const r = await reconcileMaketouOrder(db(updateMany), {
         ...row,
         status,
       });
@@ -222,7 +231,7 @@ describe('reconcileMaketouOrder', () => {
   it('refuses a completed cart whose meta names another order', async () => {
     stubCart({ ...completed, meta: { orderId: 'ord_2' } });
     const updateMany = vi.fn();
-    const r = await reconcileMaketouOrder({ order: { updateMany } } as never, row);
+    const r = await reconcileMaketouOrder(db(updateMany), row);
     expect(r).toEqual({ changed: false, status: 'PENDING', blocked: 'order_mismatch' });
     expect(updateMany).not.toHaveBeenCalled();
     expect(activateTier).not.toHaveBeenCalled();
@@ -242,7 +251,7 @@ describe('reconcileMaketouOrder', () => {
   it('a negative outcome only moves a PENDING order, and records why', async () => {
     stubCart({ id: 'cart-1', status: 'payment_failed', meta: { orderId: 'ord_1' } });
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
-    await reconcileMaketouOrder({ order: { updateMany } } as never, row);
+    await reconcileMaketouOrder(db(updateMany), row);
     const arg = updateMany.mock.calls[0]?.[0];
     expect(arg.where).toEqual({ id: 'ord_1', status: 'PENDING' });
     expect(arg.data).toMatchObject({

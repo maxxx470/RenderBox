@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { requestLocale } from '@/lib/i18n/request-locale';
+import { safeNextPath } from '@/lib/safe-next';
 import { pageMetadata } from '@/lib/seo';
 import { redirect } from 'next/navigation';
 import { isAuthDisabled } from '@/lib/server/auth-disabled';
@@ -12,13 +13,6 @@ import { ConnexionForm } from './ConnexionForm';
 // its three GOOGLE_* variables. Email + password always shows; once Resend
 // can send codes, a new account proves its address first and « Mot de passe
 // oublié » appears — until then accounts are created at once (2026-10-15).
-
-/** Same-origin path only (no `//host`, no scheme) — the proxy and the
- *  refresh route send `?next=` here. */
-function safeNext(raw: string | undefined): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/app';
-  return raw.length > 500 ? '/app' : raw;
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, explicitLang } = await requestLocale();
@@ -51,7 +45,7 @@ export default async function ConnexionPage({
         googleEnabled={googleEnabled}
         verifyEmail={isEmailSignInConfigured()}
         passwordMin={PASSWORD_MIN_LENGTH}
-        next={safeNext(next)}
+        next={safeNextPath(next, '/app')}
         initialMode={mode === 'signup' ? 'signup' : 'login'}
       />
     </AuthShell>

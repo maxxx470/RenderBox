@@ -63,10 +63,18 @@ async function resolveRealAuth(authHeader?: string | null): Promise<AuthContext 
   const payloadVersion = payload.tokenVersion ?? 0;
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },
-    select: { id: true, email: true, tokenVersion: true },
+    select: { id: true, email: true, tokenVersion: true, status: true, deletedAt: true },
   });
   if (!user) {
     return NextResponse.json({ error: 'Account not found' }, { status: 401 });
+  }
+  // A suspended or deleted account is refused at once, whatever session it
+  // holds (2026-12-16) — before, only sign-in and refresh checked.
+  if (user.status === 'SUSPENDED') {
+    return NextResponse.json({ error: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+  }
+  if (user.deletedAt) {
+    return NextResponse.json({ error: 'ACCOUNT_DELETED' }, { status: 403 });
   }
   if (user.tokenVersion !== payloadVersion) {
     return NextResponse.json({ error: 'Session expired' }, { status: 401 });
@@ -112,10 +120,11 @@ export async function optionalAuth(authHeader?: string | null): Promise<AuthCont
   const user = await prisma.user
     .findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, tokenVersion: true },
+      select: { id: true, email: true, tokenVersion: true, status: true, deletedAt: true },
     })
     .catch(() => null);
   if (!user || user.tokenVersion !== payloadVersion) return null;
+  if (user.status === 'SUSPENDED' || user.deletedAt) return null;
   return { user: { sub: user.id, email: user.email } };
 }
 

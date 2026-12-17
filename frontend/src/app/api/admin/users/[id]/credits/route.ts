@@ -21,6 +21,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import {
   readStockBalance,
@@ -100,6 +101,7 @@ export async function POST(
       const creditsBalance = after?.creditsBalance ?? 0;
       await logAdminAction(tx, {
         actorId: auth.admin.id,
+        ...auditRequestInfo(req.headers),
         action: 'user.credits_adjust',
         targetType: 'User',
         targetId: id,

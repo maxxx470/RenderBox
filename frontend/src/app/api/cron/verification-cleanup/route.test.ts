@@ -9,7 +9,10 @@ vi.mock('@/lib/server/redis', () => ({ redis: null }));
 
 const deleteMany = vi.fn();
 vi.mock('@/lib/server/prisma', () => ({
-  prisma: { verificationCode: { deleteMany } },
+  prisma: {
+    verificationCode: { deleteMany },
+    rateLimitCounter: { deleteMany: async () => ({ count: 0 }) },
+  },
 }));
 
 beforeEach(() => {

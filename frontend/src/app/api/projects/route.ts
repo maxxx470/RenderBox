@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { verifyCsrf } from '@/lib/server/auth';
 import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
+import { enforceUserLimit } from '@/lib/server/rate-limit-db-store';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
 const Body = z.object({ name: z.string().trim().min(1).max(200) });
@@ -54,6 +55,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     const auth = await requireAuth(req.headers.get('authorization'));
     if (auth instanceof NextResponse) return auth;
+
+    const limited = await enforceUserLimit('project-create', auth.user.sub, {
+      max: 100,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (limited) return limited;
 
     const json = await req.json().catch(() => null);
     const parsed = Body.safeParse(json);
