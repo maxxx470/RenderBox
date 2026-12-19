@@ -54,12 +54,12 @@ export interface BeforeAfterPair {
 export const BEFORE_AFTER_PAIRS: BeforeAfterPair[] = [
   {
     kind: 'exterior',
-    before: '/avant-apres/exterieur-maquette-v2.jpg',
-    after: '/avant-apres/exterieur-rendu-v2.jpg',
+    before: '/avant-apres/exterieur-maquette-v2.webp',
+    after: '/avant-apres/exterieur-rendu-v2.webp',
   },
   {
     kind: 'interior',
-    before: '/avant-apres/interieur-croquis.jpg',
-    after: '/avant-apres/interieur-rendu.jpg',
+    before: '/avant-apres/interieur-croquis.webp',
+    after: '/avant-apres/interieur-rendu.webp',
   },
 ];

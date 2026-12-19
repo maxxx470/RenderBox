@@ -21,6 +21,7 @@ import { Reveal } from './Reveal';
 export function PresentationVideo() {
   const t = useTranslations();
   const { locale } = useLocale();
+  const film = presentationFilm(locale);
   const ref = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [straight, setStraight] = useState(false);
@@ -139,14 +140,19 @@ export function PresentationVideo() {
             <video
               ref={videoRef}
               key={locale}
-              {...presentationFilm(locale)}
+              poster={film.poster}
               muted
               controls
               playsInline
               preload="metadata"
               aria-label={t('landing.videoLabel')}
               className="block aspect-video w-full bg-[#17161F] object-cover"
-            />
+            >
+              {film.mobileSrc && (
+                <source src={film.mobileSrc} type="video/mp4" media="(max-width: 899px)" />
+              )}
+              <source src={film.src} type="video/mp4" />
+            </video>
             {muted && (
               <button
                 type="button"

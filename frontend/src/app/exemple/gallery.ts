@@ -34,16 +34,16 @@ const L = (src: string): GalleryImage => ({ src, w: 1200, h: 896 });
 const P = (src: string): GalleryImage => ({ src, w: 760, h: 1013 });
 
 export const GALLERY: readonly GalleryBatch[] = [
-  { key: 'plan_3d', rows: [[L('/galerie/plan-3d-1.jpg'), L('/galerie/plan-3d-2.jpg')]] },
-  { key: 'eclate', rows: [[L('/galerie/eclate-1.jpg'), L('/galerie/eclate-2.jpg')]] },
-  { key: 'analyse', rows: [[L('/galerie/analyse-1.jpg'), L('/galerie/analyse-2.jpg')]] },
-  { key: 'isometrie', rows: [[L('/galerie/isometrie-1.jpg'), L('/galerie/isometrie-2.jpg')]] },
+  { key: 'plan_3d', rows: [[L('/galerie/plan-3d-1.webp'), L('/galerie/plan-3d-2.webp')]] },
+  { key: 'eclate', rows: [[L('/galerie/eclate-1.webp'), L('/galerie/eclate-2.webp')]] },
+  { key: 'analyse', rows: [[L('/galerie/analyse-1.webp'), L('/galerie/analyse-2.webp')]] },
+  { key: 'isometrie', rows: [[L('/galerie/isometrie-1.webp'), L('/galerie/isometrie-2.webp')]] },
   {
     key: 'esquisse',
     rows: [
       [
-        { src: '/galerie/esquisse-1.jpg', w: 1200, h: 670 },
-        { src: '/galerie/esquisse-2.jpg', w: 900, h: 1205 },
+        { src: '/galerie/esquisse-1.webp', w: 1200, h: 670 },
+        { src: '/galerie/esquisse-2.webp', w: 900, h: 1205 },
       ],
     ],
   },
@@ -54,12 +54,12 @@ export const GALLERY: readonly GalleryBatch[] = [
     // first one was not the sketched building.
     rows: [
       [
-        { src: '/galerie/croquis-maison.jpg', w: 900, h: 1205 },
-        { src: '/galerie/rendu-maison.jpg', w: 900, h: 1205 },
+        { src: '/galerie/croquis-maison.webp', w: 900, h: 1205 },
+        { src: '/galerie/rendu-maison.webp', w: 900, h: 1205 },
       ],
       [
-        { src: '/galerie/croquis-salon.jpg', w: 1200, h: 670 },
-        { src: '/galerie/rendu-salon.jpg', w: 1200, h: 670 },
+        { src: '/galerie/croquis-salon.webp', w: 1200, h: 670 },
+        { src: '/galerie/rendu-salon.webp', w: 1200, h: 670 },
       ],
     ],
   },
@@ -67,10 +67,10 @@ export const GALLERY: readonly GalleryBatch[] = [
     key: 'jour_ext',
     rows: [
       [
-        P('/galerie/jour-ext-1.jpg'),
-        P('/galerie/jour-ext-2.jpg'),
-        P('/galerie/jour-ext-3.jpg'),
-        P('/galerie/jour-ext-4.jpg'),
+        P('/galerie/jour-ext-1.webp'),
+        P('/galerie/jour-ext-2.webp'),
+        P('/galerie/jour-ext-3.webp'),
+        P('/galerie/jour-ext-4.webp'),
       ],
     ],
   },
@@ -78,10 +78,10 @@ export const GALLERY: readonly GalleryBatch[] = [
     key: 'jour_int',
     rows: [
       [
-        P('/galerie/jour-int-1.jpg'),
-        P('/galerie/jour-int-2.jpg'),
-        P('/galerie/jour-int-3.jpg'),
-        P('/galerie/jour-int-4.jpg'),
+        P('/galerie/jour-int-1.webp'),
+        P('/galerie/jour-int-2.webp'),
+        P('/galerie/jour-int-3.webp'),
+        P('/galerie/jour-int-4.webp'),
       ],
     ],
   },
@@ -89,10 +89,10 @@ export const GALLERY: readonly GalleryBatch[] = [
     key: 'nuit_ext',
     rows: [
       [
-        P('/galerie/nuit-ext-1.jpg'),
-        P('/galerie/nuit-ext-2.jpg'),
-        P('/galerie/nuit-ext-3.jpg'),
-        P('/galerie/nuit-ext-4.jpg'),
+        P('/galerie/nuit-ext-1.webp'),
+        P('/galerie/nuit-ext-2.webp'),
+        P('/galerie/nuit-ext-3.webp'),
+        P('/galerie/nuit-ext-4.webp'),
       ],
     ],
   },
@@ -100,10 +100,10 @@ export const GALLERY: readonly GalleryBatch[] = [
     key: 'nuit_int',
     rows: [
       [
-        P('/galerie/nuit-int-1.jpg'),
-        P('/galerie/nuit-int-2.jpg'),
-        P('/galerie/nuit-int-3.jpg'),
-        P('/galerie/nuit-int-4.jpg'),
+        P('/galerie/nuit-int-1.webp'),
+        P('/galerie/nuit-int-2.webp'),
+        P('/galerie/nuit-int-3.webp'),
+        P('/galerie/nuit-int-4.webp'),
       ],
     ],
   },

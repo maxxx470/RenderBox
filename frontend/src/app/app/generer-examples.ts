@@ -43,10 +43,10 @@ export interface ExampleRender {
 // in late afternoon. They differ by building and by quality of light, not by
 // ambiance, so none carries a preset caption.
 export const EXAMPLE_RENDERS: readonly ExampleRender[] = [
-  { src: '/exemples/terrasses.jpg' },
+  { src: '/exemples/terrasses.webp' },
   { src: '/exemples/maison-foret.jpg' },
-  { src: '/exemples/maison-pierre.jpg' },
-  { src: '/exemples/villa-palmiers.jpg' },
+  { src: '/exemples/maison-pierre.webp' },
+  { src: '/exemples/villa-palmiers.webp' },
 ];
 
 /**

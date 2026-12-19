@@ -10,18 +10,21 @@
 // for the web: H.264, faststart, no audio track, one file per language
 // (commenter-fr.mp4 / commenter-en.mp4) plus a poster each. They are served
 // from Cloudflare R2, not from the site: see motion-media.ts.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useInView } from './hooks/useInView';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 
 export function MotionFilm({
   src,
+  mobileSrc,
   poster,
   label,
   className = '',
   expandLabel,
 }: {
   src: string;
+  /** The lighter file played below 900px (motion-media.ts). */
+  mobileSrc?: string;
   poster: string;
   /** What the film shows, for screen readers. */
   label: string;
@@ -35,12 +38,21 @@ export function MotionFilm({
   const [ref, inView] = useInView<HTMLVideoElement>({ threshold: 0.45, once: false });
   const reducedMotion = usePrefersReducedMotion();
 
+  // <source> elements are read once: a change of language has to reload the
+  // video itself, or the previous language's film would go on.
+  const loaded = useRef(src);
+
   useEffect(() => {
     const video = ref.current;
-    if (!video || reducedMotion) return;
+    if (!video) return;
+    if (loaded.current !== src) {
+      loaded.current = src;
+      video.load();
+    }
+    if (reducedMotion) return;
     if (inView) video.play().catch(() => {});
     else video.pause();
-  }, [inView, reducedMotion, ref]);
+  }, [inView, reducedMotion, ref, src]);
 
   const expand = () => {
     const video = ref.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
@@ -62,7 +74,6 @@ export function MotionFilm({
   const film = (
     <video
       ref={ref}
-      src={src}
       poster={poster}
       muted
       loop
@@ -71,7 +82,10 @@ export function MotionFilm({
       controls={reducedMotion}
       aria-label={label}
       className={`block aspect-video w-full bg-[#F7F7FA] object-cover ${className}`}
-    />
+    >
+      {mobileSrc && <source src={mobileSrc} type="video/mp4" media="(max-width: 899px)" />}
+      <source src={src} type="video/mp4" />
+    </video>
   );
   if (!expandLabel) return film;
   return (

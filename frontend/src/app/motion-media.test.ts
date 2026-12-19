@@ -5,6 +5,7 @@ import {
   FILMS_EDITION,
   LANDING_VIDEO_EDITION,
   landingVideo,
+  LIGHT_EDITION,
   MEDIA_ORIGIN,
   motionFilm,
   PRESENTATION_EDITION,
@@ -18,7 +19,8 @@ describe('motion films — served from Cloudflare R2, not from Vercel', () => {
     const own = FILM_EDITIONS.ajouter ?? FILMS_EDITION;
     const edition = own ? `-${own}` : '';
     expect(motionFilm('ajouter', 'fr')).toEqual({
-      src: `${MEDIA_ORIGIN}/motion/ajouter${edition}-fr.mp4`,
+      src: `${MEDIA_ORIGIN}/motion/ajouter-${LIGHT_EDITION}-fr.mp4`,
+      mobileSrc: `${MEDIA_ORIGIN}/motion/ajouter-${LIGHT_EDITION}-fr-mobile.mp4`,
       poster: `${MEDIA_ORIGIN}/motion/ajouter${edition}-fr.jpg`,
     });
     // A film with its own later edition takes that name instead.
@@ -28,7 +30,8 @@ describe('motion films — served from Cloudflare R2, not from Vercel', () => {
     // Dated since 2026-11-08 (the « Animez. » beat): an undated name would
     // serve the old film for ever, the bucket caching as immutable.
     expect(presentationFilm('en')).toEqual({
-      src: `${MEDIA_ORIGIN}/motion/presentation-${PRESENTATION_EDITION}-en.mp4`,
+      src: `${MEDIA_ORIGIN}/motion/presentation-${LIGHT_EDITION}-en.mp4`,
+      mobileSrc: `${MEDIA_ORIGIN}/motion/presentation-${LIGHT_EDITION}-en-mobile.mp4`,
       poster: `${MEDIA_ORIGIN}/motion/presentation-${PRESENTATION_EDITION}-en.jpg`,
     });
   });

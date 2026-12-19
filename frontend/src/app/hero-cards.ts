@@ -55,9 +55,9 @@ export const HERO_CARD_GRADIENT: Record<HeroPreset, string> = {
 };
 
 export const HERO_CARDS: readonly HeroCard[] = [
-  { preset: 'jour_ext', src: '/hero/jour-exterieur.jpg' },
-  { preset: 'jour_int', src: '/hero/jour-interieur.jpg' },
-  { preset: 'nuit_ext', src: '/hero/nuit-exterieur.jpg' },
-  { preset: 'nuit_int', src: '/hero/nuit-interieur.jpg' },
-  { preset: 'esquisse', src: '/hero/esquisse.jpg' },
+  { preset: 'jour_ext', src: '/hero/jour-exterieur.webp' },
+  { preset: 'jour_int', src: '/hero/jour-interieur.webp' },
+  { preset: 'nuit_ext', src: '/hero/nuit-exterieur.webp' },
+  { preset: 'nuit_int', src: '/hero/nuit-interieur.webp' },
+  { preset: 'esquisse', src: '/hero/esquisse.webp' },
 ];

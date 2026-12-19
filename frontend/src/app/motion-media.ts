@@ -134,9 +134,42 @@ export const MEDIA_ORIGIN = 'https://pub-fc6020f1c90e413d8b091df39371afc2.r2.dev
 // boulders, stepping stones) and a reference of plants without pots.
 export const PRESENTATION_EDITION = '20261128';
 
-export function presentationFilm(locale: string): { src: string; poster: string } {
-  const base = `${MEDIA_ORIGIN}/motion/presentation-${PRESENTATION_EDITION}-${locale}`;
-  return { src: `${base}.mp4`, poster: `${base}.jpg` };
+// 2026-12-19 (owner: « oui, allège »): the same films, re-encoded lighter —
+// nothing re-edited. The landing pulled about 110 MB of film on a full scroll.
+// Two files per film: 1920×1080 (crf 24), and 1280×720 (crf 25) under
+// `-mobile`, picked by the browser through <source media> below 900px. The
+// feature films lost the sound track MotionFilm never plays; the presentation
+// keeps its own. Posters did not change and keep their own edition's name.
+// The previous files stay in the bucket: to go back, empty LIGHT_FILMS.
+// A REMADE film must leave LIGHT_FILMS or get its light pair re-encoded.
+export const LIGHT_EDITION = '20261219';
+export const LIGHT_FILMS: ReadonlySet<string> = new Set([
+  'presentation',
+  'ajouter',
+  'commenter',
+  'arbre',
+  'moteurs',
+  'animer',
+  'ameliorer',
+]);
+
+export interface Film {
+  src: string;
+  /** The lighter file for a phone; absent when the film has a single size. */
+  mobileSrc?: string;
+  poster: string;
+}
+
+function film(name: string, edition: string, locale: string): Film {
+  const base = `${MEDIA_ORIGIN}/motion/${name}${edition}-${locale}`;
+  const poster = `${base}.jpg`;
+  if (!LIGHT_FILMS.has(name)) return { src: `${base}.mp4`, poster };
+  const light = `${MEDIA_ORIGIN}/motion/${name}-${LIGHT_EDITION}-${locale}`;
+  return { src: `${light}.mp4`, mobileSrc: `${light}-mobile.mp4`, poster };
+}
+
+export function presentationFilm(locale: string): Film {
+  return film('presentation', `-${PRESENTATION_EDITION}`, locale);
 }
 
 // The bucket's files are cached as immutable, so a remade film goes up under a
@@ -221,9 +254,7 @@ export function landingVideo(
 }
 
 /** The film's video and poster URLs for this language. */
-export function motionFilm(film: string, locale: string): { src: string; poster: string } {
-  const own = FILM_EDITIONS[film] ?? FILMS_EDITION;
-  const edition = own ? `-${own}` : '';
-  const base = `${MEDIA_ORIGIN}/motion/${film}${edition}-${locale}`;
-  return { src: `${base}.mp4`, poster: `${base}.jpg` };
+export function motionFilm(name: string, locale: string): Film {
+  const own = FILM_EDITIONS[name] ?? FILMS_EDITION;
+  return film(name, own ? `-${own}` : '', locale);
 }

@@ -127,8 +127,8 @@ export const USE_CASES: readonly UseCase[] = [
       ],
     },
     hero: {
-      before: AB('/avant-apres/exterieur-croquis-v2.jpg'),
-      after: AB('/avant-apres/exterieur-croquis-rendu-v2.jpg'),
+      before: AB('/avant-apres/exterieur-croquis-v2.webp'),
+      after: AB('/avant-apres/exterieur-croquis-rendu-v2.webp'),
     },
     steps: {
       fr: [
@@ -209,10 +209,10 @@ export const USE_CASES: readonly UseCase[] = [
       },
     ],
     gallery: [
-      { src: '/galerie/croquis-maison.jpg', w: 900, h: 1205 },
-      { src: '/galerie/rendu-maison.jpg', w: 900, h: 1205 },
-      { src: '/galerie/croquis-salon.jpg', w: 1200, h: 670 },
-      { src: '/galerie/rendu-salon.jpg', w: 1200, h: 670 },
+      { src: '/galerie/croquis-maison.webp', w: 900, h: 1205 },
+      { src: '/galerie/rendu-maison.webp', w: 900, h: 1205 },
+      { src: '/galerie/croquis-salon.webp', w: 1200, h: 670 },
+      { src: '/galerie/rendu-salon.webp', w: 1200, h: 670 },
     ],
   },
   {
@@ -332,10 +332,10 @@ export const USE_CASES: readonly UseCase[] = [
       },
     ],
     gallery: [
-      P('/galerie/jour-ext-1.jpg'),
-      P('/galerie/jour-ext-2.jpg'),
-      P('/galerie/nuit-ext-1.jpg'),
-      P('/galerie/nuit-ext-2.jpg'),
+      P('/galerie/jour-ext-1.webp'),
+      P('/galerie/jour-ext-2.webp'),
+      P('/galerie/nuit-ext-1.webp'),
+      P('/galerie/nuit-ext-2.webp'),
     ],
   },
   {
@@ -455,7 +455,7 @@ export const USE_CASES: readonly UseCase[] = [
         },
       },
     ],
-    gallery: [L('/galerie/plan-3d-1.jpg'), L('/galerie/plan-3d-2.jpg')],
+    gallery: [L('/galerie/plan-3d-1.webp'), L('/galerie/plan-3d-2.webp')],
   },
   {
     slug: 'rendu-exterieur-jour',
@@ -575,10 +575,10 @@ export const USE_CASES: readonly UseCase[] = [
       },
     ],
     gallery: [
-      P('/galerie/jour-ext-1.jpg'),
-      P('/galerie/jour-ext-2.jpg'),
-      P('/galerie/jour-ext-3.jpg'),
-      P('/galerie/jour-ext-4.jpg'),
+      P('/galerie/jour-ext-1.webp'),
+      P('/galerie/jour-ext-2.webp'),
+      P('/galerie/jour-ext-3.webp'),
+      P('/galerie/jour-ext-4.webp'),
     ],
   },
   {
@@ -620,8 +620,8 @@ export const USE_CASES: readonly UseCase[] = [
       ],
     },
     hero: {
-      before: AB('/avant-apres/interieur-croquis.jpg'),
-      after: AB('/avant-apres/interieur-rendu.jpg'),
+      before: AB('/avant-apres/interieur-croquis.webp'),
+      after: AB('/avant-apres/interieur-rendu.webp'),
     },
     steps: {
       fr: [
@@ -702,10 +702,10 @@ export const USE_CASES: readonly UseCase[] = [
       },
     ],
     gallery: [
-      P('/galerie/jour-int-1.jpg'),
-      P('/galerie/jour-int-2.jpg'),
-      P('/galerie/jour-int-3.jpg'),
-      P('/galerie/jour-int-4.jpg'),
+      P('/galerie/jour-int-1.webp'),
+      P('/galerie/jour-int-2.webp'),
+      P('/galerie/jour-int-3.webp'),
+      P('/galerie/jour-int-4.webp'),
     ],
   },
   {
@@ -813,10 +813,10 @@ export const USE_CASES: readonly UseCase[] = [
       },
     ],
     gallery: [
-      P('/galerie/nuit-ext-1.jpg'),
-      P('/galerie/nuit-ext-2.jpg'),
-      P('/galerie/nuit-int-1.jpg'),
-      P('/galerie/nuit-int-2.jpg'),
+      P('/galerie/nuit-ext-1.webp'),
+      P('/galerie/nuit-ext-2.webp'),
+      P('/galerie/nuit-int-1.webp'),
+      P('/galerie/nuit-int-2.webp'),
     ],
   },
   {
@@ -857,7 +857,7 @@ export const USE_CASES: readonly UseCase[] = [
         'AI architecture diagram',
       ],
     },
-    hero: { after: L('/galerie/eclate-1.jpg') },
+    hero: { after: L('/galerie/eclate-1.webp') },
     steps: {
       fr: [
         'Attachez un plan, une coupe ou une vue 3D du projet.',
@@ -926,7 +926,7 @@ export const USE_CASES: readonly UseCase[] = [
         },
       },
     ],
-    gallery: [L('/galerie/eclate-1.jpg'), L('/galerie/eclate-2.jpg')],
+    gallery: [L('/galerie/eclate-1.webp'), L('/galerie/eclate-2.webp')],
   },
   {
     slug: 'planche-analyse',
@@ -966,7 +966,7 @@ export const USE_CASES: readonly UseCase[] = [
         'architecture competition board AI',
       ],
     },
-    hero: { after: L('/galerie/analyse-1.jpg') },
+    hero: { after: L('/galerie/analyse-1.webp') },
     steps: {
       fr: [
         'Attachez votre plan masse, votre plan de niveau ou votre vue 3D.',
@@ -1035,7 +1035,7 @@ export const USE_CASES: readonly UseCase[] = [
         },
       },
     ],
-    gallery: [L('/galerie/analyse-1.jpg'), L('/galerie/analyse-2.jpg')],
+    gallery: [L('/galerie/analyse-1.webp'), L('/galerie/analyse-2.webp')],
   },
   {
     slug: 'maquette-isometrique',
@@ -1075,7 +1075,7 @@ export const USE_CASES: readonly UseCase[] = [
         'white model architecture render',
       ],
     },
-    hero: { after: L('/galerie/isometrie-1.jpg') },
+    hero: { after: L('/galerie/isometrie-1.webp') },
     steps: {
       fr: [
         'Attachez un plan, une élévation ou une vue 3D.',
@@ -1144,7 +1144,7 @@ export const USE_CASES: readonly UseCase[] = [
         },
       },
     ],
-    gallery: [L('/galerie/isometrie-1.jpg'), L('/galerie/isometrie-2.jpg')],
+    gallery: [L('/galerie/isometrie-1.webp'), L('/galerie/isometrie-2.webp')],
   },
   {
     slug: 'schema-acces',
@@ -1184,7 +1184,7 @@ export const USE_CASES: readonly UseCase[] = [
         'architecture concept diagram AI',
       ],
     },
-    hero: { after: { src: '/galerie/esquisse-1.jpg', w: 1200, h: 670 } },
+    hero: { after: { src: '/galerie/esquisse-1.webp', w: 1200, h: 670 } },
     steps: {
       fr: [
         'Attachez le plan ou la vue 3D du projet.',
@@ -1254,8 +1254,8 @@ export const USE_CASES: readonly UseCase[] = [
       },
     ],
     gallery: [
-      { src: '/galerie/esquisse-1.jpg', w: 1200, h: 670 },
-      { src: '/galerie/esquisse-2.jpg', w: 900, h: 1205 },
+      { src: '/galerie/esquisse-1.webp', w: 1200, h: 670 },
+      { src: '/galerie/esquisse-2.webp', w: 900, h: 1205 },
     ],
   },
   {
@@ -1375,10 +1375,10 @@ export const USE_CASES: readonly UseCase[] = [
       },
     ],
     gallery: [
-      E('/ameliorer/villa-palmiers.jpg'),
-      E('/ameliorer/maison-foret.jpg'),
-      E('/ameliorer/tour-en-pierre.jpg'),
-      E('/ameliorer/immeuble-blanc.jpg'),
+      E('/ameliorer/villa-palmiers.webp'),
+      E('/ameliorer/maison-foret.webp'),
+      E('/ameliorer/tour-en-pierre.webp'),
+      E('/ameliorer/immeuble-blanc.webp'),
     ],
   },
   // ── Video (2026-11-07, owner: « il faudra ajouter dans l'index, pour les
@@ -1432,8 +1432,8 @@ export const USE_CASES: readonly UseCase[] = [
       ],
     },
     hero: {
-      before: AB('/avant-apres/exterieur-maquette-v2.jpg'),
-      after: AB('/avant-apres/exterieur-rendu-v2.jpg'),
+      before: AB('/avant-apres/exterieur-maquette-v2.webp'),
+      after: AB('/avant-apres/exterieur-rendu-v2.webp'),
     },
     steps: {
       fr: [
@@ -1558,8 +1558,8 @@ export const USE_CASES: readonly UseCase[] = [
       ],
     },
     hero: {
-      before: AB('/avant-apres/interieur-croquis.jpg'),
-      after: AB('/avant-apres/interieur-rendu.jpg'),
+      before: AB('/avant-apres/interieur-croquis.webp'),
+      after: AB('/avant-apres/interieur-rendu.webp'),
     },
     steps: {
       fr: [
