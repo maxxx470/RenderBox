@@ -23,7 +23,11 @@ describe('computeInsights', () => {
         { profession: 'architect', _count: { _all: 6 } },
         { profession: null, _count: { _all: 4 } },
       ] as never)
-      .mockResolvedValueOnce([{ country: 'Sénégal', _count: { _all: 7 } }] as never)
+      .mockResolvedValueOnce([
+        { country: 'Sénégal', _count: { _all: 7 } },
+        { country: 'Myanmar', _count: { _all: 5 } },
+        { country: 'Myanmar (Burma)', _count: { _all: 4 } },
+      ] as never)
       .mockResolvedValueOnce([] as never);
     prismaMock.renderNode.count.mockResolvedValueOnce(40).mockResolvedValueOnce(300);
     mock(prismaMock.renderNode.groupBy).mockResolvedValueOnce([
@@ -80,6 +84,11 @@ describe('computeInsights', () => {
     expect(i.creditsLeft).toBe(9000);
     // Unanswered onboarding questions are not a category.
     expect(i.professions).toEqual([{ key: 'architect', count: 6 }]);
+    // Two spellings, one country.
+    expect(i.countries).toEqual([
+      { key: 'MM', count: 9 },
+      { key: 'SN', count: 7 },
+    ]);
     expect(i.signups30d).toHaveLength(30);
     expect(i.signups30d.at(-1)).toEqual({ key: '2026-10-15', count: 0 });
     expect(i.signups30d.find((d) => d.key === '2026-10-14')?.count).toBe(2);

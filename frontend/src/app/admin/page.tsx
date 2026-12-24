@@ -78,6 +78,11 @@ export default function AdminOverviewPage() {
     const s = t(k);
     return s === k ? key : s;
   };
+  // Countries come as ISO codes; an unrecognised one stays as typed.
+  const countryName = (key: string) =>
+    /^[A-Z]{2}$/.test(key)
+      ? (new Intl.DisplayNames([locale], { type: 'region' }).of(key) ?? key).replace(/ \(.*\)$/, '')
+      : key;
   const tierName = (k: string) => (k in TIER_NAME_KEY ? t(TIER_NAME_KEY[k as PricingTierId]) : k);
 
   if (error) return <p className="text-sm text-[#B8710B]">{t('admin.overview.loadError')}</p>;
@@ -182,38 +187,32 @@ export default function AdminOverviewPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-3">
-        <Card title={t('admin.ov.professions')}>
-          {data && (
-            <Bars
+      {/* Who they are, in three short lists: the first three, the rest on a
+          click (owner, 2026-12-24: « simplifier ceci »). */}
+      <Card title={t('admin.ov.who')}>
+        {data && (
+          <div className="grid grid-cols-1 gap-6 min-[760px]:grid-cols-3 min-[760px]:gap-8">
+            <Shares
+              title={t('admin.ov.professions')}
               rows={data.professions.map((p) => ({
                 ...p,
                 label: label('onboarding.profession.', p.key),
               }))}
-              empty={t('admin.ov.none')}
             />
-          )}
-        </Card>
-        <Card title={t('admin.ov.countries')}>
-          {data && (
-            <Bars
-              rows={data.countries.map((c) => ({ ...c, label: c.key }))}
-              empty={t('admin.ov.none')}
+            <Shares
+              title={t('admin.ov.countries')}
+              rows={data.countries.map((c) => ({ ...c, label: countryName(c.key) }))}
             />
-          )}
-        </Card>
-        <Card title={t('admin.ov.referrals')}>
-          {data && (
-            <Bars
+            <Shares
+              title={t('admin.ov.referrals')}
               rows={data.referrals.map((r) => ({
                 ...r,
                 label: label('onboarding.referral.', r.key),
               }))}
-              empty={t('admin.ov.none')}
             />
-          )}
-        </Card>
-      </div>
+          </div>
+        )}
+      </Card>
 
       <Card
         title={t('admin.ov.latest')}
@@ -360,6 +359,51 @@ function Bars({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** One question of the onboarding: the first three answers with their share,
+ *  the rest behind a button. */
+function Shares({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: { key: string; count: number; label: string }[];
+}) {
+  const { t } = useLocale();
+  const [all, setAll] = useState(false);
+  const total = rows.reduce((s, r) => s + r.count, 0);
+  const rest = rows.length - 3;
+  return (
+    <div>
+      <h3 className="mb-2 text-[12.5px] text-[#6B6878]">{title}</h3>
+      {rows.length === 0 && <p className="text-[13px] text-[#8A8896]">{t('admin.ov.none')}</p>}
+      <ul className="divide-y divide-[#ECECF2]">
+        {(all ? rows : rows.slice(0, 3)).map((r) => (
+          <li
+            key={r.key}
+            title={`${r.label} : ${r.count}`}
+            className="flex items-baseline justify-between gap-3 py-2 text-[14px] text-[#17161F]"
+          >
+            <span className="min-w-0 truncate">{r.label}</span>
+            <span className="font-semibold tabular-nums">
+              {Math.round((r.count / total) * 100)}&nbsp;%
+            </span>
+          </li>
+        ))}
+      </ul>
+      {rest > 0 && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="mt-1 py-1.5 text-[12.5px] font-semibold text-[#2948FC] hover:underline"
+        >
+          {all ? t('admin.ov.less') : t('admin.ov.more', { n: String(rest) })}
+        </button>
+      )}
+    </div>
   );
 }
 

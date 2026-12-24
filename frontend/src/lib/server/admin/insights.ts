@@ -4,6 +4,7 @@
 // time from aggregate queries — admin traffic is tiny.
 import 'server-only';
 import type { PrismaClient } from '@prisma/client';
+import { countryKey } from './country';
 
 const DAY = 24 * 60 * 60 * 1000;
 // A plan lasts 30 days from tierPeriodStart (tier-quota.ts).
@@ -35,6 +36,7 @@ export interface AdminInsights {
   /** Sign-ups per day over the last 30 days, oldest first (ISO date keys). */
   signups30d: Count[];
   professions: Count[];
+  /** Keyed by ISO code, or the text as typed when it is not recognised. */
   countries: Count[];
   referrals: Count[];
   recentUsers: {
@@ -54,13 +56,17 @@ const byCount = (a: Count, b: Count) => b.count - a.count || a.key.localeCompare
 function counts<K extends string>(
   rows: ({ _count: { _all: number } } & Record<K, string | null>)[] | undefined,
   key: K,
-  top?: number,
+  /** Brings several spellings of one value to a single key. */
+  same: (value: string) => string = (v) => v,
 ): Count[] {
-  const out = (rows ?? [])
-    .filter((r) => r[key])
-    .map((r) => ({ key: r[key] as string, count: r._count._all }))
-    .sort(byCount);
-  return top ? out.slice(0, top) : out;
+  const sums = new Map<string, number>();
+  for (const r of rows ?? []) {
+    const value = r[key]?.trim();
+    if (!value) continue;
+    const k = same(value);
+    sums.set(k, (sums.get(k) ?? 0) + r._count._all);
+  }
+  return [...sums].map(([k, count]) => ({ key: k, count })).sort(byCount);
 }
 
 export async function computeInsights(
@@ -200,7 +206,7 @@ export async function computeInsights(
     creditsLeft: credits?._sum.creditsBalance ?? 0,
     signups30d: [...perDay].map(([key, count]) => ({ key, count })),
     professions: counts(professions as never, 'profession'),
-    countries: counts(countries as never, 'country', 10),
+    countries: counts(countries as never, 'country', countryKey),
     referrals: counts(referrals as never, 'referralSource'),
     recentUsers: recentUsers ?? [],
   };
