@@ -1169,6 +1169,11 @@ const fr = {
   'paiement.phone': 'Téléphone',
   'paiement.phoneOptional': 'Téléphone (facultatif)',
   'paiement.country': 'Pays',
+  'paiement.promo': 'Code promo (facultatif)',
+  'paiement.promoApply': 'Appliquer',
+  'paiement.promoOk': 'Réduction de {percent} % : {amount} FCFA au lieu de {full} FCFA.',
+  'paiement.promoInvalid': "Ce code promo n'existe pas. Vérifiez-le ou retirez-le.",
+  'paiement.promoUsed': 'Ce code est réservé au premier achat. Retirez-le pour continuer.',
   'paiement.detailsCta': 'Continuer vers le paiement',
   'paiement.detailsBusy': 'Ouverture du paiement…',
   'paiement.detailsError':

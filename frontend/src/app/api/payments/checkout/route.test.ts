@@ -204,6 +204,61 @@ describe('POST /api/payments/checkout — Maketou', () => {
     }
   });
 
+  it('a promo code takes 20 % off a first purchase, on the cart and on the Order', async () => {
+    withUserAndOrder();
+    prismaMock.user.update.mockResolvedValueOnce({} as never);
+    prismaMock.order.count.mockResolvedValueOnce(0 as never);
+    const fetchMock = vi.fn(async () => cartReply());
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await POST(
+      makeReq({ tier: 'decouverte', customer: CUSTOMER, promoCode: ' cyrille20 ' }),
+    );
+    expect(res.status).toBe(201);
+    expect(sentBody(fetchMock).customerPrice).toBe(4800);
+    expect(prismaMock.order.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          amount: 4800,
+          metadata: { tier: 'decouverte', promoCode: 'CYRILLE20', fullAmount: 6000 },
+        }),
+      }),
+    );
+  });
+
+  it('refuses the code to an account that already bought — no Order, no cart', async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      id: 'user-1',
+      email: 'me@example.com',
+      name: 'Me',
+      phone: null,
+    } as never);
+    prismaMock.order.count.mockResolvedValueOnce(1 as never);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await POST(
+      makeReq({ tier: 'standard', customer: CUSTOMER, promoCode: 'CYRILLE20' }),
+    );
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { code: string }).code).toBe('PROMO_NOT_FIRST_PURCHASE');
+    expect(prismaMock.order.create).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unknown code rather than charge the full price', async () => {
+    for (const promoCode of ['NOPE', 'constructor']) {
+      prismaMock.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        email: 'me@example.com',
+        name: 'Me',
+        phone: null,
+      } as never);
+      const res = await POST(makeReq({ tier: 'standard', customer: CUSTOMER, promoCode }));
+      expect(res.status).toBe(422);
+      expect(((await res.json()) as { code: string }).code).toBe('PROMO_INVALID');
+    }
+    expect(prismaMock.order.create).not.toHaveBeenCalled();
+  });
+
   it('the phone is optional: none typed, none sent', async () => {
     withUserAndOrder();
     const fetchMock = vi.fn(async () => cartReply());

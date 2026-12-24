@@ -23,6 +23,7 @@ import { requireAuth } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { enforceUserLimit } from '@/lib/server/rate-limit-db-store';
 import { getTierAmount, withFailureReason } from '@/lib/server/payments/order-helpers';
+import { applyPromo } from '@/lib/server/payments/promo';
 import { getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
 import { createLogger } from '@/lib/server/logger';
 import {
@@ -44,6 +45,7 @@ const DEFAULT_APP_URL = 'https://www.renderpro.app';
 
 const Body = z.object({
   tier: z.enum(['decouverte', 'standard', 'pro']),
+  promoCode: z.string().trim().max(40).optional(),
   // Sent by the dialog once the server has answered
   // CUSTOMER_DETAILS_REQUIRED with what the account already knows.
   customer: z
@@ -101,7 +103,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       );
     }
 
-    return maketouCheckoutResponse(req, ctx.requestId, user, tier, parsed.data.customer);
+    return maketouCheckoutResponse(
+      req,
+      ctx.requestId,
+      user,
+      tier,
+      parsed.data.customer,
+      parsed.data.promoCode,
+    );
   });
 }
 
@@ -116,6 +125,7 @@ async function maketouCheckoutResponse(
   user: { id: string; email: string; name: string | null; phone: string | null },
   tier: PricingTierId,
   given: GivenCustomer | undefined,
+  promoCode: string | undefined,
 ): Promise<NextResponse> {
   const headers = { 'x-request-id': requestId };
   const country = (given?.country ?? req.headers.get('x-vercel-ip-country') ?? 'TG').toUpperCase();
@@ -151,7 +161,20 @@ async function maketouCheckoutResponse(
     ...(phone ? { phone } : {}),
   };
 
-  const amount = getTierAmount(tier);
+  // Checked here again, whatever the dialog showed: a refused code stops the
+  // checkout rather than silently charge the full price.
+  const promo = promoCode ? await applyPromo(prisma, user.id, tier, promoCode) : null;
+  if (promo && !promo.ok) {
+    return NextResponse.json(
+      { code: promo.reason, message: 'Promo code refused' },
+      { status: 422, headers },
+    );
+  }
+  const amount = promo ? promo.amount : getTierAmount(tier);
+  const metadata = {
+    tier,
+    ...(promo ? { promoCode: promo.code, fullAmount: promo.fullAmount } : {}),
+  };
   const order = await prisma.order.create({
     data: {
       userId: user.id,
@@ -162,7 +185,7 @@ async function maketouCheckoutResponse(
       customerName: `${customer.firstName} ${customer.lastName}`.trim(),
       ...(phone ? { customerPhone: phone } : {}),
       provider: 'maketou',
-      metadata: { tier },
+      metadata,
       expiresAt: new Date(Date.now() + ORDER_EXPIRY_MS),
     },
     select: { id: true },
@@ -177,6 +200,7 @@ async function maketouCheckoutResponse(
   try {
     const result = await maketouCheckout({
       tier,
+      amount,
       email: user.email,
       customer,
       orderId: order.id,
@@ -219,7 +243,7 @@ async function maketouCheckoutResponse(
         data: {
           status: 'FAILED',
           metadata: withFailureReason(
-            { tier },
+            metadata,
             `maketou:checkout_${(e as MaketouApiError).code ?? (e as MaketouApiError).status}`,
           ),
         },

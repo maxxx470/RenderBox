@@ -39,11 +39,19 @@ export interface CustomerDetails {
   country: string;
 }
 
+type PromoRefusal = 'PROMO_INVALID' | 'PROMO_NOT_FIRST_PURCHASE';
+
+/** The server's refusal of a promo code, or null for any other failure. */
+function promoRefusal(e: unknown): PromoRefusal | null {
+  const code = e instanceof ApiError ? e.body.code : null;
+  return code === 'PROMO_INVALID' || code === 'PROMO_NOT_FIRST_PURCHASE' ? code : null;
+}
+
 interface DetailsStep {
   kind: 'details';
   tier: PricingTierId;
   defaults: CustomerDetails;
-  submit: (details: CustomerDetails) => Promise<boolean>;
+  submit: (details: CustomerDetails, promoCode: string) => Promise<boolean | PromoRefusal>;
 }
 
 export function usePlanCheckout() {
@@ -51,11 +59,16 @@ export function usePlanCheckout() {
   const [startingTier, setStartingTier] = useState<PricingTierId | null>(null);
 
   const request = useCallback(
-    async (tier: PricingTierId, customer?: CustomerDetails): Promise<boolean> => {
+    async (
+      tier: PricingTierId,
+      customer?: CustomerDetails,
+      promoCode?: string,
+    ): Promise<boolean | PromoRefusal> => {
       setStartingTier(tier);
       try {
         const body: Record<string, unknown> = { tier };
         if (customer) body.customer = customer;
+        if (promoCode) body.promoCode = promoCode;
         const res = await api<CheckoutSession>('/api/payments/checkout', {
           method: 'POST',
           body,
@@ -80,11 +93,11 @@ export function usePlanCheckout() {
               phone: d.phone ?? '',
               country: d.country ?? 'TG',
             },
-            submit: (details) => request(tier, details),
+            submit: (details, promo) => request(tier, details, promo),
           });
           return true;
         }
-        return false;
+        return promoRefusal(e) ?? false;
       } finally {
         setStartingTier(null);
       }
@@ -92,7 +105,10 @@ export function usePlanCheckout() {
     [],
   );
 
-  const start = useCallback((tier: PricingTierId) => request(tier), [request]);
+  const start = useCallback(
+    async (tier: PricingTierId) => (await request(tier)) === true,
+    [request],
+  );
   const close = useCallback(() => setSession(null), []);
 
   return { session, startingTier, start, close };
@@ -116,6 +132,11 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
   const [form, setForm] = useState<CustomerDetails>(step.defaults);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [promo, setPromo] = useState('');
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoState, setPromoState] = useState<
+    PromoRefusal | { percent: number; fullAmount: number; amount: number } | null
+  >(null);
 
   const countries = PHONE_COUNTRIES.some((c) => c.code === form.country)
     ? PHONE_COUNTRIES
@@ -147,13 +168,36 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
     if (!valid || busy) return;
     setBusy(true);
     setError(false);
-    const ok = await step.submit({ ...form, phone });
+    const ok = await step.submit({ ...form, phone }, promo.trim());
     // On success the page is already leaving for the payment.
-    if (!ok) {
-      setError(true);
+    if (ok !== true) {
+      if (ok) setPromoState(ok);
+      else setError(true);
       setBusy(false);
     }
   };
+
+  const applyCode = async () => {
+    const code = promo.trim();
+    if (!code || promoBusy || busy) return;
+    setPromoBusy(true);
+    setError(false);
+    try {
+      setPromoState(
+        await api<{ percent: number; fullAmount: number; amount: number }>('/api/payments/promo', {
+          method: 'POST',
+          body: { tier: step.tier, code },
+        }),
+      );
+    } catch (e) {
+      const refusal = promoRefusal(e);
+      setPromoState(refusal);
+      if (!refusal) setError(true);
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+  const fcfa = (n: number) => n.toLocaleString(locale === 'fr' ? 'fr-FR' : 'en-US');
 
   const field =
     'w-full rounded-xl border border-[#ECECF2] bg-white px-3.5 py-3 text-[15px] text-[#17161F] outline-none transition-colors focus:border-[#2948FC]';
@@ -242,6 +286,55 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
             />
           </span>
         </label>
+        <div className="flex flex-col gap-1.5 text-[13px] font-semibold text-[#3D3B49]">
+          <label htmlFor="checkout-promo">{t('paiement.promo')}</label>
+          <span className="flex gap-2">
+            <input
+              id="checkout-promo"
+              className={`${field.replace('w-full', 'min-w-0 flex-1')} uppercase`}
+              value={promo}
+              maxLength={40}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              disabled={promoBusy || busy}
+              onChange={(e) => {
+                setPromo(e.target.value);
+                setPromoState(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && promo.trim() && !promoState) {
+                  e.preventDefault();
+                  void applyCode();
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => void applyCode()}
+              disabled={!promo.trim() || promoBusy || busy}
+              className="flex-shrink-0 rounded-xl border border-[#ECECF2] px-4 text-[14px] font-semibold text-[#2948FC] transition-colors hover:bg-[#F2F2F5] disabled:opacity-50"
+            >
+              {t('paiement.promoApply')}
+            </button>
+          </span>
+          <span role="status" className="font-medium">
+            {promoState && typeof promoState === 'object' && (
+              <span className="text-[#0A7A3D]">
+                {t('paiement.promoOk', {
+                  percent: promoState.percent,
+                  amount: fcfa(promoState.amount),
+                  full: fcfa(promoState.fullAmount),
+                })}
+              </span>
+            )}
+            {typeof promoState === 'string' && (
+              <span className="text-[#C21F33]">
+                {t(promoState === 'PROMO_INVALID' ? 'paiement.promoInvalid' : 'paiement.promoUsed')}
+              </span>
+            )}
+          </span>
+        </div>
         {error && (
           <p className="rounded-xl bg-[#FFE4E7] px-4 py-3 text-[13px] text-[#C21F33]">
             {t('paiement.detailsError')}

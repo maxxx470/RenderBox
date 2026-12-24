@@ -121,6 +121,8 @@ export function splitAccountName(name: string | null | undefined): {
 
 export interface MaketouCheckoutInput {
   tier: PricingTierId;
+  /** The reduced price of a promo code (promo.ts); the plan's price without it. */
+  amount?: number;
   email: string;
   customer: MaketouCustomer;
   orderId: string;
@@ -157,8 +159,9 @@ export function maketouCheckoutBody(
     webhookUrl: input.webhookUrl,
     meta: { orderId: input.orderId, tier: input.tier, userId: input.userId },
     // The one product is « Prix libre »: the plan's price is set here, from
-    // pricing-tiers.ts, never from anything the client sent.
-    customerPrice: getTierAmount(input.tier),
+    // pricing-tiers.ts (less a promo code checked by our server), never from
+    // anything the client sent.
+    customerPrice: input.amount ?? getTierAmount(input.tier),
   };
 }
 
