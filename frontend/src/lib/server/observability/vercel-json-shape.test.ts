@@ -98,15 +98,16 @@ describe('vercel.json schema (CRON-07, D-20)', () => {
     }
   });
 
-  it('the 5 sub-daily cron routes still exist for external-scheduler invocation', () => {
-    // maketou-reconcile was the fifth until 2026-11-03, when Maketou was
-    // deleted: it had no payable order left (4 failed, 5 expired, none
-    // pending), so there was nothing for it to reconcile.
+  it('the 6 sub-daily cron routes still exist for external-scheduler invocation', () => {
+    // maketou-reconcile was dropped with Maketou on 2026-11-03 and came back
+    // on 2026-12-25: without it, a lost webhook meant a paid order without
+    // its credits.
     const externallyScheduled = [
       'outbox-drain',
       'email-queue-drain',
       'verification-cleanup',
       'order-expiration',
+      'maketou-reconcile',
       // 2026-11-07 — the video sweeper. Hobby allows a declared cron only
       // once a day, and a daily sweep of a thirty-minute deadline would
       // leave a user waiting half a day for credits they are already owed.
