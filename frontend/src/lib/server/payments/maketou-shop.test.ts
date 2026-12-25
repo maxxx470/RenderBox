@@ -25,6 +25,7 @@ beforeEach(() => {
   prismaMock.$transaction.mockImplementation(((cb: (tx: unknown) => unknown) =>
     cb(prismaMock)) as never);
   prismaMock.order.findUnique.mockResolvedValue(null);
+  prismaMock.order.count.mockResolvedValue(0);
   prismaMock.user.findFirst.mockResolvedValue({ id: 'u1', name: 'Ama', email: 'Ama@b.c' } as never);
   prismaMock.user.findMany.mockResolvedValue([{ id: 'admin' }] as never);
   prismaMock.order.create.mockResolvedValue({ id: 'ord-9' } as never);
@@ -59,6 +60,14 @@ describe('creditShopCart', () => {
     );
     expect(await creditShopCart(prismaMock as never, cart())).toBe('already_done');
     expect(activateTier).not.toHaveBeenCalled();
+  });
+
+  it('gives the reduced price once: a second purchase waits for the owner', async () => {
+    prismaMock.order.count.mockResolvedValue(1);
+    expect(await creditShopCart(prismaMock as never, cart())).toBe('to_check');
+    expect(activateTier).not.toHaveBeenCalled();
+    expect(prismaMock.order.create).not.toHaveBeenCalled();
+    expect(createNotification).toHaveBeenCalledTimes(1);
   });
 
   it('gives nothing without a matching account, and tells the owner', async () => {

@@ -13,6 +13,10 @@
  * The product's minimum is the promo price of Découverte, so that plan is
  * always covered and is the only one given; the owner is told of every such
  * sale and completes it by hand if the customer paid for a bigger one.
+ *
+ * That minimum IS the promo price, and the shop asks for no code. The reduced
+ * price is for a first purchase only (promo.ts), so a customer who already
+ * bought is not credited here: the owner checks the amount and decides.
  */
 import 'server-only';
 import { Prisma, type PrismaClient } from '@prisma/client';
@@ -26,7 +30,7 @@ const SHOP_TIER = 'decouverte' as const;
 /** The minimum price of the « Formule RenderPro » product, in FCFA. */
 const SHOP_MIN_AMOUNT = 4_800;
 
-export type ShopCartOutcome = 'ignored' | 'already_done' | 'credited' | 'no_account';
+export type ShopCartOutcome = 'ignored' | 'already_done' | 'credited' | 'no_account' | 'to_check';
 
 async function tellAdmins(
   prisma: PrismaClient,
@@ -79,6 +83,20 @@ export async function creditShopCart(
       `Un client a payé directement dans la boutique Maketou avec l'adresse ${cart.email ?? 'inconnue'}, qui n'a pas de compte RenderPro. Aucun crédit n'a été donné : contactez-le pour connaître son compte.`,
     );
     return 'no_account';
+  }
+
+  const bought = await prisma.order.count({
+    where: { userId: user.id, status: { in: ['PAID', 'REFUNDED'] } },
+  });
+  if (bought > 0) {
+    log.warn('maketou shop sale: not a first purchase', { cartId: cart.id });
+    await tellAdmins(
+      prisma,
+      cart.id,
+      'Vente Maketou à vérifier',
+      `${user.name ?? user.email} a payé directement dans la boutique Maketou, mais ce n'est pas son premier achat : le prix réduit ne vaut qu'une fois. Aucun crédit n'a été ajouté. Vérifiez le montant payé dans Maketou, puis ajoutez les crédits à la main.`,
+    );
+    return 'to_check';
   }
 
   const now = new Date();

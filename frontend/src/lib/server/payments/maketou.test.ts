@@ -221,6 +221,17 @@ describe('reconcileMaketouOrder', () => {
     });
   });
 
+  it.each(['decouverte', 'standard', 'pro'])(
+    'a promo code never changes the plan given: %s',
+    async (tier) => {
+      stubCart(completed);
+      const prisma = db(vi.fn().mockResolvedValue({ count: 1 }));
+      const metadata = { tier, promoCode: 'CYRILLE20', fullAmount: 1 };
+      await reconcileMaketouOrder(prisma, { ...row, metadata });
+      expect(activateTier).toHaveBeenCalledExactlyOnceWith(prisma, 'u1', tier);
+    },
+  );
+
   it('a late `completed` still settles a FAILED or EXPIRED order', async () => {
     for (const status of ['FAILED', 'EXPIRED'] as const) {
       stubCart(completed);
