@@ -230,6 +230,8 @@ export interface MaketouCart {
   id: string;
   status: MaketouCartStatus | null;
   paymentId: string | null;
+  /** The buyer's e-mail as typed on Maketou, lower case. */
+  email?: string | null;
   meta: Record<string, unknown>;
 }
 
@@ -245,6 +247,7 @@ export function parseMaketouCart(raw: unknown): MaketouCart | null {
     id,
     status: status && STATUSES.includes(status) ? (status as MaketouCartStatus) : null,
     paymentId: str(c.paymentId),
+    email: str(obj(c.customerInfo)?.email)?.trim().toLowerCase() ?? null,
     meta: obj(c.meta) ?? {},
   };
 }

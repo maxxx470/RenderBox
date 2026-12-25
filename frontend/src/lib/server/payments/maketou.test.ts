@@ -115,7 +115,13 @@ describe('parseMaketouCart', () => {
         customerInfo: { lang: 'fr-FR' },
         meta: { orderId: 'o1' },
       }),
-    ).toEqual({ id: 'fd2d', status: 'completed', paymentId: '4d72', meta: { orderId: 'o1' } });
+    ).toEqual({
+      id: 'fd2d',
+      status: 'completed',
+      paymentId: '4d72',
+      email: null,
+      meta: { orderId: 'o1' },
+    });
   });
 
   it('an unknown status reads as null (waits), a missing id as unreadable', () => {
