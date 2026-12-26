@@ -584,26 +584,26 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'rendu-interieur',
     preset: 'jour_int',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-26',
     seo: {
       fr: {
-        title: 'Rendu intérieur par IA',
+        title: 'Rendu intérieur IA : salon, cuisine, chambre',
         description:
-          'Salon, chambre, cuisine, bureau : un rendu intérieur photoréaliste depuis un croquis, une capture 3D ou une photo, avec vos volumes et vos ouvertures.',
+          'Transformez un croquis, une vue SketchUp ou une photo en rendu intérieur réaliste avec l’IA. Salon, cuisine, chambre, bureau, de jour comme de nuit.',
       },
       en: {
-        title: 'AI interior rendering',
+        title: 'AI Interior Render from a Sketch, 3D View or Photo',
         description:
-          'Living room, bedroom, kitchen, office: a photorealistic interior render from a sketch, a 3D capture or a photo, with your volumes and your openings.',
+          'Turn a sketch, a SketchUp view or a room photo into a realistic AI interior render. Living room, kitchen, bedroom or office, by day or by night.',
       },
     },
     h1: {
-      fr: 'Rendu intérieur par IA',
-      en: 'AI interior rendering',
+      fr: 'Rendu intérieur par IA, à partir de votre dessin',
+      en: 'AI interior render, from your own drawing',
     },
     lede: {
-      fr: 'La lumière intérieure est le cas le plus difficile à régler dans un moteur classique : équilibrer la fenêtre et la pièce. Ici elle est décrite une fois et tenue sur toute l’image.',
-      en: 'Interior light is the hardest thing to balance in a traditional engine: the window against the room. Here it is described once and held across the whole image.',
+      fr: 'Déposez un croquis, une capture SketchUp ou une photo de la pièce. Vous recevez un rendu intérieur réaliste en quelques minutes, sans moteur de rendu à régler.',
+      en: 'Drop in a sketch, a SketchUp capture or a photo of the room. You get a realistic interior render in a few minutes, with no render engine to set up.',
     },
     queries: {
       fr: [
@@ -625,79 +625,110 @@ export const USE_CASES: readonly UseCase[] = [
     },
     steps: {
       fr: [
-        'Attachez votre perspective intérieure : croquis, capture 3D ou photo de la pièce.',
-        'Choisissez Jour intérieur ou Nuit intérieur.',
-        'Décrivez les finitions si le dessin ne les montre pas — sol, murs, mobilier.',
-        'Lancez, puis changez une seule chose à la fois pour comparer.',
+        'Déposez votre vue intérieure : croquis, capture 3D ou photo.',
+        'Choisissez l’ambiance : Jour intérieur ou Nuit intérieur.',
+        'Décrivez ce que l’image ne montre pas : sol, murs, meubles, couleurs.',
+        'Lancez le rendu, puis changez une seule chose à la fois pour comparer.',
       ],
       en: [
-        'Attach your interior perspective: sketch, 3D capture or photo of the room.',
-        'Pick Interior day or Interior night.',
-        'Describe the finishes if the drawing does not show them — floor, walls, furniture.',
-        'Send, then change one thing at a time to compare.',
+        'Drop in your interior view: a sketch, a 3D capture or a photo.',
+        'Pick the ambiance: Interior day or Interior night.',
+        'Describe what the image does not show: floor, walls, furniture, colours.',
+        'Run the render, then change one thing at a time to compare.',
       ],
     },
     sections: [
       {
         heading: {
-          fr: 'La fenêtre et la pièce, ensemble',
-          en: 'The window and the room, together',
+          fr: 'Salon, cuisine, chambre, bureau : quoi préciser',
+          en: 'Living room, kitchen, bedroom, office: what to describe',
         },
         body: {
-          fr: 'Le réflexe des générateurs généralistes est de brûler la fenêtre ou de noyer la pièce. L’ambiance Jour intérieur porte des valeurs de contraste et d’exposition écrites pour ce cas précis, de sorte que l’extérieur reste lisible derrière la baie et que les angles de la pièce ne tombent pas dans le noir. Pour une pièce peu éclairée, l’option Pièce sombre d’Améliorer existe.',
-          en: 'The reflex of general-purpose generators is to burn out the window or drown the room. The Interior day ambiance carries contrast and exposure values written for that exact case, so the outside stays legible behind the glazing and the corners of the room do not fall into black. For a poorly lit room, Enhance has a Dark room option.',
+          fr: 'Chaque pièce a ses détails importants. Pour un salon : le canapé, le tapis et la vue par la fenêtre. Pour une cuisine : le plan de travail, les façades et la crédence. Pour une chambre : la tête de lit, les tissus et une lumière douce. Pour un bureau : les postes de travail et l’éclairage du plafond. Plus votre demande est précise, moins l’IA doit deviner.',
+          en: 'Every room has details that matter. For a living room: the sofa, the rug and the view outside. For a kitchen: the worktop, the cabinet fronts and the splashback. For a bedroom: the headboard, the fabrics and a soft light. For an office: the workstations and the ceiling lighting. The more precise your request, the less the AI has to guess.',
         },
       },
       {
         heading: {
-          fr: 'Garder la pièce, changer la matière',
-          en: 'Keep the room, change the material',
+          fr: 'Depuis SketchUp, Revit ou un simple croquis',
+          en: 'From SketchUp, Revit or a simple sketch',
         },
         body: {
-          fr: 'Les murs, les ouvertures et les hauteurs de votre dessin ne bougent pas. Ce que vous pouvez faire varier : le sol, les finitions, le mobilier, la palette, l’ambiance. Deux rendus du même croquis avec deux demandes différentes donnent deux propositions comparables — c’est la bonne manière de présenter un choix à un client plutôt que de lui décrire deux options à l’oral.',
-          en: 'The walls, the openings and the heights of your drawing do not move. What you can vary: the floor, the finishes, the furniture, the palette, the ambiance. Two renders of the same sketch with two different requests give two comparable proposals — the right way to present a choice to a client rather than describing two options out loud.',
+          fr: 'RenderPro part d’une image. Une capture d’écran de votre logiciel suffit : aucun plugin à installer, aucun fichier à exporter. Placez la caméra à hauteur des yeux, gardez les murs bien droits et cadrez toute la pièce. Un croquis à la main marche aussi, si les traits sont nets.',
+          en: 'RenderPro starts from an image. A screenshot of your software is enough: no plugin to install, no file to export. Set the camera at eye level, keep the walls vertical and frame the whole room. A hand sketch works too, as long as the lines are clear.',
         },
       },
       {
         heading: {
-          fr: 'Une référence pour la matière exacte',
-          en: 'A reference for the exact material',
+          fr: 'Une lumière équilibrée entre la fenêtre et la pièce',
+          en: 'Balanced light between the window and the room',
         },
         body: {
-          fr: 'Quand le client a déjà choisi un parquet, un carrelage ou un tissu, décrire ne suffit pas. Ajoutez la photographie du matériau comme image de référence : le moteur en reprend la matière, pas la géométrie. Jusqu’à six références, qui restent épinglées tant que vous ne les retirez pas.',
-          en: 'When the client has already chosen a floor, a tile or a fabric, describing it is not enough. Add the photograph of the material as a reference image: the engine takes its material, not its geometry. Up to six references, which stay pinned until you remove them.',
+          fr: 'C’est la grande difficulté d’un rendu intérieur : la fenêtre devient toute blanche, ou la pièce reste trop sombre. L’ambiance Jour intérieur est écrite pour ce cas : garder l’extérieur visible et les coins de la pièce lisibles. Si votre image de départ est sombre, l’outil Améliorer a une option Pièce sombre.',
+          en: 'This is the hard part of interior rendering: the window burns out, or the room stays too dark. The Interior day ambiance is written for that case: keep the outside visible and the corners of the room readable. If your starting image is dark, the Enhance tool has a Dark room option.',
+        },
+      },
+      {
+        heading: {
+          fr: 'Gardez la pièce, changez les matériaux',
+          en: 'Keep the room, change the materials',
+        },
+        body: {
+          fr: 'L’IA reçoit la consigne de garder vos murs, vos ouvertures et vos hauteurs. Vous faites varier le sol, les finitions, les meubles ou les couleurs. Votre client compare alors deux propositions de la même pièce. Il a déjà choisi son parquet ou son carrelage ? Ajoutez la photo du matériau : vous pouvez joindre jusqu’à six images de référence.',
+          en: 'The AI is told to keep your walls, openings and heights. You vary the floor, the finishes, the furniture or the colours, and your client compares two proposals of the same room. Has the client already picked a floor or a tile? Add a photo of the material: you can attach up to six reference images.',
         },
       },
     ],
     faq: [
       {
         q: {
+          fr: 'Comment faire un rendu intérieur avec l’IA ?',
+          en: 'How do I make an interior render with AI?',
+        },
+        a: {
+          fr: 'Déposez une image de la pièce, choisissez une ambiance, décrivez les matériaux et lancez. Vous pouvez ensuite corriger un point à la fois.',
+          en: 'Drop in an image of the room, pick an ambiance, describe the materials and run it. You can then correct one point at a time.',
+        },
+      },
+      {
+        q: { fr: 'Est-ce que ça marche avec SketchUp ?', en: 'Does it work with SketchUp?' },
+        a: {
+          fr: 'Oui. Faites une capture de votre vue et déposez-la. Il n’y a rien à installer dans SketchUp.',
+          en: 'Yes. Take a screenshot of your view and drop it in. There is nothing to install in SketchUp.',
+        },
+      },
+      {
+        q: {
           fr: 'Puis-je partir d’une photo de la pièce existante ?',
-          en: 'Can I start from a photo of the existing room?',
+          en: 'Can I start from a photo of an existing room?',
         },
         a: {
-          fr: 'Oui. Une photographie est une image comme une autre, et c’est le cas type d’une rénovation : même pièce, autres finitions.',
-          en: 'Yes. A photograph is an image like any other, and that is the typical refurbishment case: same room, different finishes.',
+          fr: 'Oui, c’est idéal pour une rénovation : la même pièce, avec d’autres finitions.',
+          en: 'Yes, it is ideal for a refurbishment: the same room, with different finishes.',
+        },
+      },
+      {
+        q: { fr: 'Et si le rendu change ma pièce ?', en: 'What if the render changes my room?' },
+        a: {
+          fr: 'Relancez-le : deux rendus de la même image ne sont jamais identiques. Une image de départ nette aide l’IA à rester fidèle.',
+          en: 'Run it again: two renders of the same image are never identical. A clear starting image helps the AI stay faithful.',
         },
       },
       {
         q: {
-          fr: 'Le mobilier est-il réaliste ?',
-          en: 'Is the furniture realistic?',
+          fr: 'Puis-je choisir un meuble précis ?',
+          en: 'Can I choose a specific piece of furniture?',
         },
         a: {
-          fr: 'Il est plausible, pas catalogué : ce ne sont pas des références de fabricants. Pour un meuble précis, passez par une image de référence.',
-          en: 'It is plausible, not catalogued: these are not manufacturer references. For a specific piece, use a reference image.',
+          fr: 'Oui, ajoutez sa photo comme image de référence. Sans référence, l’IA propose des meubles crédibles, mais qui ne viennent pas d’un catalogue.',
+          en: 'Yes, add its photo as a reference image. Without one, the AI suggests believable furniture that does not come from a catalogue.',
         },
       },
       {
-        q: {
-          fr: 'Et un rendu de nuit à l’intérieur ?',
-          en: 'What about an interior at night?',
-        },
+        q: { fr: 'Peut-on faire un intérieur de nuit ?', en: 'Can I render an interior at night?' },
         a: {
-          fr: 'C’est l’ambiance Nuit intérieur, avec son propre éclairage artificiel.',
-          en: 'That is the Interior night ambiance, with its own artificial lighting.',
+          fr: 'Oui, avec l’ambiance Nuit intérieur et son éclairage artificiel.',
+          en: 'Yes, with the Interior night ambiance and its artificial lighting.',
         },
       },
     ],
