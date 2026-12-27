@@ -89,6 +89,187 @@ const P = (src: string): GalleryImage => ({ src, w: 760, h: 1013 });
 const E = (src: string): GalleryImage => ({ src, w: 660, h: 884 });
 
 export const USE_CASES: readonly UseCase[] = [
+  // The buying-intent page (2026-12-27, owner: « des gens qui vont acheter »):
+  // someone comparing tools before choosing one. It names what each family of
+  // tools is good at, RenderPro's limits included, and ranks nobody — a
+  // « best of » written by one of the contenders would not be believed. No
+  // year in the address, so the page can be brought up to date every year.
+  {
+    slug: 'logiciel-rendu-ia-architecte',
+    lastModified: '2026-12-27',
+    seo: {
+      fr: {
+        title: 'Logiciel de rendu IA pour architectes : guide 2027',
+        description:
+          'Moteur de rendu, plugin ou outil en ligne : comment choisir son logiciel de rendu IA en 2027, selon votre maquette, votre ordinateur et vos délais.',
+      },
+      en: {
+        title: 'AI Rendering Software for Architects: 2027 Guide',
+        description:
+          'Render engine, plugin or online tool: how to choose AI rendering software in 2027, based on your model, your computer and your deadlines.',
+      },
+    },
+    h1: {
+      fr: 'Quel logiciel de rendu IA choisir en 2027 ?',
+      en: 'Which AI rendering software should you choose in 2027?',
+    },
+    lede: {
+      fr: 'Pour un rendu rapide à partir d’une capture ou d’un croquis, prenez un outil IA en ligne. Pour une visite en temps réel ou une scène réglée au détail près, gardez un moteur de rendu classique. Voici comment décider, sans vous tromper d’outil.',
+      en: 'For a quick render from a screenshot or a sketch, take an online AI tool. For a real-time walkthrough or a scene tuned to the last detail, keep a classic render engine. Here is how to decide without picking the wrong tool.',
+    },
+    queries: {
+      fr: [
+        'logiciel de rendu IA architecture',
+        'meilleur logiciel rendu architecture 2027',
+        'IA pour architecte rendu',
+        'alternative Lumion Enscape IA',
+      ],
+      en: [
+        'AI rendering software for architects',
+        'best AI rendering tools for architects 2027',
+        'AI architecture rendering software',
+        'Lumion Enscape alternative AI',
+      ],
+    },
+    hero: {
+      before: AB('/avant-apres/exterieur-maquette-v2.webp'),
+      after: AB('/avant-apres/exterieur-rendu-v2.webp'),
+    },
+    steps: {
+      fr: [
+        'Regardez votre point de départ : un croquis, une capture SketchUp, ou une maquette complète.',
+        'Notez votre besoin : une image pour demain, une vidéo, ou une visite en temps réel.',
+        'Vérifiez votre ordinateur : un moteur classique demande souvent une bonne carte graphique.',
+        'Testez l’outil sur un vrai projet, puis comparez les volumes et les ouvertures avec votre maquette.',
+      ],
+      en: [
+        'Look at your starting point: a sketch, a SketchUp capture or a complete model.',
+        'Write down what you need: an image for tomorrow, a video, or a real-time walkthrough.',
+        'Check your computer: a classic engine often needs a good graphics card.',
+        'Test the tool on a real project, then compare volumes and openings with your model.',
+      ],
+    },
+    sections: [
+      {
+        heading: {
+          fr: 'Les trois familles d’outils',
+          en: 'The three families of tools',
+        },
+        body: {
+          fr: 'Les moteurs de rendu, comme Lumion, Enscape, D5 Render, Twinmotion ou V-Ray, calculent l’image à partir de votre scène 3D. Les plugins IA, comme Veras, travaillent à l’intérieur de votre logiciel de modélisation. Les outils en ligne, comme RenderPro, partent d’une simple image : une capture, un croquis ou une photo. Chaque famille répond à un besoin différent, et beaucoup d’architectes en utilisent deux.',
+          en: 'Render engines such as Lumion, Enscape, D5 Render, Twinmotion or V-Ray compute the image from your 3D scene. AI plugins such as Veras work inside your modelling software. Online tools such as RenderPro start from a simple image: a screenshot, a sketch or a photo. Each family answers a different need, and many architects use two of them.',
+        },
+      },
+      {
+        heading: {
+          fr: 'Quand garder un moteur de rendu classique',
+          en: 'When to keep a classic render engine',
+        },
+        body: {
+          fr: 'Gardez-le si votre client veut se déplacer dans le projet en temps réel, si vous avez besoin de nombreuses vues strictement identiques dans les moindres détails, ou si chaque lampe doit être réglée à la main. L’IA interprète votre image : elle va vite, mais elle ne remplace pas une scène entièrement contrôlée.',
+          en: 'Keep it if your client wants to move through the project in real time, if you need many views that match in every small detail, or if each light has to be set by hand. AI interprets your image: it is fast, but it does not replace a fully controlled scene.',
+        },
+      },
+      {
+        heading: {
+          fr: 'Quand choisir un outil IA en ligne',
+          en: 'When to choose an online AI tool',
+        },
+        body: {
+          fr: 'Choisissez-le quand le délai est court, quand le projet change encore, ou quand votre ordinateur est trop lent pour un moteur classique. Tout se passe dans le navigateur : rien à installer, et pas besoin de carte graphique. Vous montrez une image réaliste dès l’esquisse, au moment où le client hésite encore.',
+          en: 'Choose it when the deadline is short, when the project is still changing, or when your computer is too slow for a classic engine. Everything happens in the browser: nothing to install and no graphics card needed. You show a realistic image from the sketch stage, while the client is still hesitating.',
+        },
+      },
+      {
+        heading: {
+          fr: 'Le critère qui compte : respecter votre projet',
+          en: 'The criterion that matters: respecting your project',
+        },
+        body: {
+          fr: 'Une belle image ne sert à rien si le bâtiment a changé. Avant de choisir, comparez le nombre d’étages, les ouvertures, la toiture et le cadrage avec votre maquette. RenderPro donne à l’IA la consigne de garder votre géométrie, mais aucune IA n’est parfaite : relisez toujours l’image avant de l’envoyer.',
+          en: 'A beautiful image is useless if the building has changed. Before choosing, compare the number of floors, the openings, the roof and the framing with your model. RenderPro tells the AI to keep your geometry, but no AI is perfect: always check the image before sending it.',
+        },
+      },
+      {
+        heading: {
+          fr: 'Le client veut une modification : que se passe-t-il ?',
+          en: 'The client wants a change: what happens?',
+        },
+        body: {
+          fr: 'Posez cette question à chaque outil. Avec RenderPro, vous ouvrez Commenter, vous cliquez sur la façade et vous écrivez « remplacer par du bois ». L’IA reçoit la consigne de changer ce point et de garder le reste. Vous pouvez aussi améliorer un rendu fait ailleurs, ou transformer une image en courte vidéo.',
+          en: 'Ask this about every tool. With RenderPro, you open Comment, click on the façade and write “replace with wood”. The AI is told to change that point and keep the rest. You can also enhance a render made elsewhere, or turn an image into a short video.',
+        },
+      },
+      {
+        heading: {
+          fr: 'Abonnement ou paiement unique',
+          en: 'Subscription or one-time payment',
+        },
+        body: {
+          fr: 'Regardez comment l’outil se paie, pas seulement son prix. Beaucoup de logiciels se renouvellent chaque mois ou chaque année, même quand vous n’avez pas de projet. Sur RenderPro, une formule se paie une seule fois, par carte bancaire, mobile money ou crypto, et vos crédits n’ont pas de date d’expiration.',
+          en: 'Look at how the tool is paid for, not only at its price. Many programs renew every month or every year, even when you have no project. On RenderPro, a plan is paid once, by bank card, mobile money or crypto, and your credits have no expiry date.',
+        },
+      },
+    ],
+    faq: [
+      {
+        q: {
+          fr: 'Quel est le meilleur logiciel de rendu IA pour un architecte ?',
+          en: 'What is the best AI rendering software for an architect?',
+        },
+        a: {
+          fr: 'Celui qui part de ce que vous avez déjà. Avec une capture ou un croquis, un outil en ligne comme RenderPro convient bien. Pour une visite en temps réel, un moteur comme Enscape, D5 Render ou Twinmotion est plus adapté.',
+          en: 'The one that starts from what you already have. With a screenshot or a sketch, an online tool such as RenderPro fits well. For a real-time walkthrough, an engine such as Enscape, D5 Render or Twinmotion is a better match.',
+        },
+      },
+      {
+        q: {
+          fr: 'L’IA peut-elle remplacer Lumion ou Enscape ?',
+          en: 'Can AI replace Lumion or Enscape?',
+        },
+        a: {
+          fr: 'Pour des images fixes et de courtes vidéos, souvent oui. Pour une visite en temps réel ou une scène contrôlée en détail, non.',
+          en: 'For still images and short videos, often yes. For a real-time walkthrough or a scene controlled in detail, no.',
+        },
+      },
+      {
+        q: {
+          fr: 'Faut-il un ordinateur puissant ?',
+          en: 'Do I need a powerful computer?',
+        },
+        a: {
+          fr: 'Pas pour un outil en ligne : le calcul ne se fait pas sur votre machine. Un navigateur et une connexion internet suffisent.',
+          en: 'Not for an online tool: the computing does not happen on your machine. A browser and an internet connection are enough.',
+        },
+      },
+      {
+        q: {
+          fr: 'Est-ce que RenderPro marche avec SketchUp, Revit et Archicad ?',
+          en: 'Does RenderPro work with SketchUp, Revit and Archicad?',
+        },
+        a: {
+          fr: 'Oui, avec une simple capture d’écran ou une image exportée. Il n’y a aucun plugin à installer.',
+          en: 'Yes, with a simple screenshot or an exported image. There is no plugin to install.',
+        },
+      },
+      {
+        q: {
+          fr: 'Puis-je utiliser les images pour mes clients ?',
+          en: 'Can I use the images for my clients?',
+        },
+        a: {
+          fr: 'Oui. Les rendus faits sur RenderPro vous appartiennent, y compris pour un usage commercial.',
+          en: 'Yes. The renders you make on RenderPro belong to you, commercial use included.',
+        },
+      },
+    ],
+    gallery: [
+      L('/vitrine/residence-abidjan.webp'),
+      L('/vitrine/immeuble-nuit.webp'),
+      L('/vitrine/esquisse-rendu.webp'),
+      L('/vitrine/sejour-lin.webp'),
+    ],
+  },
   {
     slug: 'croquis-en-rendu',
     lastModified: '2026-10-28',
