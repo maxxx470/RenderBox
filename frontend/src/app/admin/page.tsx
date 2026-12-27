@@ -108,6 +108,8 @@ export default function AdminOverviewPage() {
           label={t('admin.ov.users')}
           value={data ? num(data.users.total) : '—'}
           note={data ? t('admin.ov.usersNote', { n: num(data.users.new7d) }) : ''}
+          href="/admin/utilisateurs/inscrits"
+          hrefLabel={t('admin.signups.open')}
         />
         <Figure
           label={t('admin.ov.plans')}
@@ -273,15 +275,22 @@ function Figure({
   value,
   note,
   accent = false,
+  href,
+  hrefLabel,
 }: {
   label: string;
   value: string;
   note: string;
   accent?: boolean;
+  /** Makes the whole card a button to the page behind the figure. */
+  href?: string;
+  hrefLabel?: string;
 }) {
+  const Box = href ? Link : 'div';
   return (
-    <div
-      className={`flex min-h-[112px] flex-col justify-between rounded-[18px] p-4 min-[640px]:p-5 ${
+    <Box
+      href={href as string}
+      className={`${href ? 'transition-shadow hover:shadow-[0_0_0_2px_#2948FC]' : ''} flex min-h-[112px] flex-col justify-between rounded-[18px] p-4 min-[640px]:p-5 ${
         accent
           ? 'bg-gradient-to-br from-[#435CFE] via-[#2948FC] to-[#1E36D6] text-white'
           : 'bg-white text-[#17161F]'
@@ -298,7 +307,10 @@ function Figure({
       >
         {note}
       </span>
-    </div>
+      {href && (
+        <span className="mt-2 text-[12.5px] font-semibold text-[#2948FC]">{hrefLabel} →</span>
+      )}
+    </Box>
   );
 }
 

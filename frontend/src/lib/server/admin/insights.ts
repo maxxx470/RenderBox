@@ -83,8 +83,9 @@ export async function computeInsights(
     status: 'PAID',
     OR: [{ paidAt: { gte: from } }, { paidAt: null, createdAt: { gte: from } }],
   });
-  const since7 = new Date(now.getTime() - 7 * DAY);
-  const since30 = new Date(now.getTime() - 30 * DAY);
+  // Whole days, today included, as on /admin/utilisateurs/inscrits.
+  const since7 = new Date(startOfDay.getTime() - 6 * DAY);
+  const since30 = new Date(startOfDay.getTime() - 29 * DAY);
   const live = { deletedAt: null };
 
   const [
