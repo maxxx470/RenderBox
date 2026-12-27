@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { prismaMock } from '@/test-utils/prisma-mock';
 
 const { mockAccounting } = vi.hoisted(() => ({ mockAccounting: vi.fn() }));
-vi.mock('./accounting', () => ({ computeAccounting: mockAccounting }));
+vi.mock('./accounting', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./accounting')>()),
+  computeAccounting: mockAccounting,
+}));
 
 import {
   computeKieStock,
@@ -141,5 +144,12 @@ describe('the room in the stock', () => {
     expect(stockRefusal(known, -500, 5_000)).toBeNull();
     expect(stockRoom(known, 5_000)).toBe(-4_000);
     expect(stockRoom(known, 4_500)).toBe(-3_500);
+  });
+
+  it('the history shows the purchases read on kie.ai, newest first', async () => {
+    const stock = await computeKieStock(prismaMock, async () => 2000, true);
+    expect(stock.topUps).toHaveLength(7);
+    expect(stock.topUps[0]).toMatchObject({ createdAt: '2026-12-16T12:20:37.000Z', amountUsd: 5 });
+    expect(stock.topUps.at(-1)?.createdAt).toBe('2026-10-17T18:58:00.000Z');
   });
 });
