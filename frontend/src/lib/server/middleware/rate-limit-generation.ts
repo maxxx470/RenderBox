@@ -17,9 +17,17 @@ const PREFIX = 'rl:generation:userid:';
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const dbStore = new DbRateLimitStore({ prefix: PREFIX, windowMs: WINDOW_MS });
 
+/** No daily cap before this date (owner, 2026-12-27: « on va enlever la limite,
+ *  mais la limite ne sera active qu'à partir du 1er »). Credits are still
+ *  debited as usual. Midnight UTC is midnight in Lomé. */
+export const DAILY_CAP_STARTS_AT = Date.UTC(2027, 0, 1);
+
+const capIsOff = (): boolean => Date.now() < DAILY_CAP_STARTS_AT;
+
 /** Gives back the units of a render the engine did not make. Database only:
  *  with Redis an attempt counts whatever happens, as before. */
 export async function releaseGenerationUnits(userId: string, count = 1): Promise<void> {
+  if (capIsOff()) return;
   if (redis || process.env.NODE_ENV !== 'production' || count <= 0) return;
   await dbStore.decrement(userId, count);
 }
@@ -36,6 +44,7 @@ export async function enforceGenerationRateLimit(
   userId: string,
   count = 1,
 ): Promise<NextResponse | null> {
+  if (capIsOff()) return null;
   const max = Number(process.env.GENERATION_RATE_LIMIT_MAX_PER_DAY ?? 20);
 
   if (!redis) {

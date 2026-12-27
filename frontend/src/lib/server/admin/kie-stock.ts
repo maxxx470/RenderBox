@@ -12,7 +12,7 @@ import {
   type OfferedPrice,
 } from '@/lib/provider-cost';
 import { AUTH_DISABLED_USER_ID } from '@/lib/server/auth-disabled';
-import { computeAccounting } from './accounting';
+import { KIE_PURCHASES, KIE_PURCHASES_UNTIL, computeAccounting } from './accounting';
 
 // « Stock Kie » in /admin (2026-10-22, owner — Phase 2): since a site credit IS
 // a Kie credit, the Kie balance and the credits the accounts hold are in the
@@ -166,6 +166,7 @@ export async function computeKieStock(
     }),
     computeAccounting(prisma),
     prisma.kieTopUp.findMany({
+      where: { createdAt: { gte: KIE_PURCHASES_UNTIL } },
       orderBy: { createdAt: 'desc' },
       take: 50,
       select: {
@@ -213,14 +214,25 @@ export async function computeKieStock(
       credits: tier.creditsPerMonth,
       ...planMargin(tier),
     })),
-    topUps: topUps.map((r) => ({
-      id: r.id,
-      createdAt: r.createdAt.toISOString(),
-      amountUsd: r.amountUsd,
-      credits: r.credits,
-      note: r.note,
-      adminEmail: r.admin?.email ?? null,
-    })),
+    topUps: [
+      ...topUps.map((r) => ({
+        id: r.id,
+        createdAt: r.createdAt.toISOString(),
+        amountUsd: r.amountUsd,
+        credits: r.credits,
+        note: r.note,
+        adminEmail: r.admin?.email ?? null,
+      })),
+      // The purchases read on kie.ai itself, newest first.
+      ...[...KIE_PURCHASES].reverse().map((p) => ({
+        id: p.at,
+        createdAt: p.at,
+        amountUsd: p.usd,
+        credits: p.credits,
+        note: null,
+        adminEmail: null,
+      })),
+    ],
     constants: {
       usdPerCredit: KIE_USD_PER_CREDIT,
       xofPerUsd: XOF_PER_USD,

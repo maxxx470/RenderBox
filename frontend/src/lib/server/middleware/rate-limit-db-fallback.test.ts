@@ -17,7 +17,11 @@ vi.mock('@/lib/server/prisma', () => ({
 }));
 
 import { enforceUploadRateLimit } from './rate-limit-upload';
-import { enforceGenerationRateLimit, releaseGenerationUnits } from './rate-limit-generation';
+import {
+  DAILY_CAP_STARTS_AT,
+  enforceGenerationRateLimit,
+  releaseGenerationUnits,
+} from './rate-limit-generation';
 
 const req = () =>
   new NextRequest('http://localhost/api/projects/p1/upload', {
@@ -26,6 +30,7 @@ const req = () =>
   });
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: DAILY_CAP_STARTS_AT });
   count.mockReset();
   queryRaw.mockReset();
   updateMany.mockReset().mockResolvedValue({ count: 1 });
@@ -33,7 +38,10 @@ beforeEach(() => {
   vi.stubEnv('UPLOAD_RATE_LIMIT_MAX_PER_HOUR', '3');
   vi.stubEnv('GENERATION_RATE_LIMIT_MAX_PER_DAY', '5');
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe('without Redis in production', () => {
   it('lets an upload through under the hourly max, counting the account’s uploads', async () => {

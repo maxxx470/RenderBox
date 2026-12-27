@@ -839,7 +839,7 @@ const en: Record<keyof typeof fr, string> = {
     '{n} images made on your Google / OpenAI keys: those accounts bill them and they are not counted here.',
   'admin.acc.fixedHint': 'No fixed cost (domain, hosting, subscriptions) is counted yet.',
   'admin.acc.kieSince':
-    'Your {count} Kie purchases made before tracking (${usd} = {xof}) count in “This year” and “Since the start”. Each new purchase is recorded in Kie stock, on the day you make it.',
+    'Each Kie purchase counts on the day it was made. After a new purchase, record it in Kie stock.',
   'admin.acc.kieUsed':
     'The credits the images and videos used are not an extra expense: they come from the Kie purchases already counted.',
   'admin.acc.rate':

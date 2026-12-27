@@ -1,7 +1,7 @@
 // Phase 5 — the `count` parameter lets a multi-variant edit charge N units
 // in one call, and a rejection must roll back every increment it made (no
 // partial charge left behind).
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const { store, mockRedis } = vi.hoisted(() => {
   const store = new Map<string, number>();
@@ -23,16 +23,29 @@ const { store, mockRedis } = vi.hoisted(() => {
 
 vi.mock('@/lib/server/redis', () => ({ redis: mockRedis }));
 
-import { enforceGenerationRateLimit } from './rate-limit-generation';
+import { DAILY_CAP_STARTS_AT, enforceGenerationRateLimit } from './rate-limit-generation';
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: DAILY_CAP_STARTS_AT });
   store.clear();
   mockRedis.incr.mockClear();
   mockRedis.decr.mockClear();
   process.env.GENERATION_RATE_LIMIT_MAX_PER_DAY = '5';
 });
 
+afterEach(() => vi.useRealTimers());
+
 describe('enforceGenerationRateLimit', () => {
+  it('has no cap and counts nothing before 1 January 2027', async () => {
+    vi.setSystemTime(DAILY_CAP_STARTS_AT - 1);
+    expect(await enforceGenerationRateLimit('user-1', 50)).toBeNull();
+    expect(mockRedis.incr).not.toHaveBeenCalled();
+  });
+
+  it('is back from 1 January 2027 at midnight', async () => {
+    expect((await enforceGenerationRateLimit('user-1', 50))?.status).toBe(429);
+  });
+
   it('defaults to charging 1 unit per call', async () => {
     const res = await enforceGenerationRateLimit('user-1');
     expect(res).toBeNull();

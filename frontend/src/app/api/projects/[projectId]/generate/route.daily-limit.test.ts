@@ -5,7 +5,7 @@
 // in their own file. Everything else (engine, storage, quota, detector) is
 // mocked as in route.test.ts. A simulation: it says nothing of real Redis
 // under real concurrency — INCR / DECR are atomic there by contract.
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { prismaMock } from '@/test-utils/prisma-mock';
 import { mockNextCookies, __cookieStore } from '@/test-utils/mock-cookies';
@@ -65,6 +65,7 @@ vi.mock('@/lib/server/materials/detect-and-merge', () => ({
 }));
 
 import { verifyToken } from '@/lib/server/auth';
+import { DAILY_CAP_STARTS_AT } from '@/lib/server/middleware/rate-limit-generation';
 import { POST } from './route';
 
 const USER_ID = 'user-1';
@@ -102,7 +103,11 @@ function signIn(user: string) {
   prismaMock.project.findUnique.mockResolvedValue({ userId: user } as never);
 }
 
+afterEach(() => vi.useRealTimers());
+
 beforeEach(() => {
+  // The cap is off before this date (owner, 2026-12-27).
+  vi.useFakeTimers({ toFake: ['Date'], now: DAILY_CAP_STARTS_AT });
   __cookieStore.clear();
   counters.clear();
   fakeRedis.incr.mockClear();

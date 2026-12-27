@@ -56,19 +56,26 @@ export const FEE_RATES: Readonly<Record<string, number>> = {
 };
 
 /**
- * Kie purchases made before the back-office recorded them (owner, 2026-12-09:
- * « En tout, je crois que j'ai seulement fait 3 achats » — 5 $ each, all for
- * RenderPro). Their dates are not known, only the year: they count in
- * « Cette année » and « Depuis le début », never in a month. A purchase
- * recorded in « Stock Kie » before `until` is one of these three, not a
- * fourth; every purchase after it is recorded there, on the day it is made.
+ * Every Kie purchase up to 2026-12-27, on its real day, copied from the
+ * transactions of kie.ai/billing (owner, 2026-12-27: « tu n'as pas
+ * comptabilisé les achats de crédit »): until then the page only knew what
+ * was typed in « Stock Kie », and nothing had been since October. The two
+ * purchases of March 2026 are left out: older than RenderPro (the owner
+ * declared three on 2026-12-09, and these are the first three below).
  */
-export const KIE_PURCHASES_BEFORE_TRACKING = {
-  count: 3,
-  usdEach: KIE_PACK_USD,
-  year: '2026',
-  until: new Date('2026-12-10T00:00:00.000Z'),
-} as const;
+export const KIE_PURCHASES: readonly { at: string; usd: number; credits: number }[] = [
+  '2026-10-17T18:58:00.000Z',
+  '2026-11-23T18:51:16.000Z',
+  '2026-12-04T08:41:01.000Z',
+  '2026-12-15T12:10:53.000Z',
+  '2026-12-16T12:20:21.000Z',
+  '2026-12-16T12:20:31.000Z',
+  '2026-12-16T12:20:37.000Z',
+].map((at) => ({ at, usd: KIE_PACK_USD, credits: KIE_PACK_CREDITS }));
+
+/** A purchase typed in « Stock Kie » before this moment is one of the list
+ *  above, not one more; from here on, « Stock Kie » is what counts. */
+export const KIE_PURCHASES_UNTIL = new Date('2026-12-27T10:00:00.000Z');
 
 /** What the owner pays every month whatever the sales (hosting, domain,
  *  tools), in dollars, from the month it started (YYYY-MM). Empty until the
@@ -105,8 +112,6 @@ export interface Accounting {
   /** Chariow's whole cut, for the page's caption. */
   feeRate: number;
   kiePack: { usd: number; credits: number; xof: number };
-  /** The purchases made before they were recorded, as counted here. */
-  kieBeforeTracking: { count: number; usd: number; xof: number };
   fixedCosts: { label: string; xofPerMonth: number }[];
 }
 
@@ -219,21 +224,19 @@ export async function computeAccounting(
     l.kieUsedXof += v.providerCredits * XOF_PER_CREDIT;
   }
 
-  // The Kie purchases recorded in « Stock Kie », on the day they were made.
-  let recordedBeforeUsd = 0;
-  for (const t of topUps ?? []) {
-    const l = at(monthKey(t.createdAt));
-    l.kieXof += t.amountUsd * XOF_PER_USD;
+  // The Kie purchases, on the day they were made: the known ones, then what
+  // « Stock Kie » recorded since.
+  const purchases = [
+    ...KIE_PURCHASES.map((p) => ({ at: new Date(p.at), usd: p.usd })),
+    ...(topUps ?? [])
+      .filter((t) => t.createdAt >= KIE_PURCHASES_UNTIL)
+      .map((t) => ({ at: t.createdAt, usd: t.amountUsd })),
+  ];
+  for (const p of purchases) {
+    const l = at(monthKey(p.at));
+    l.kieXof += p.usd * XOF_PER_USD;
     l.kiePurchases++;
-    if (t.createdAt < KIE_PURCHASES_BEFORE_TRACKING.until) recordedBeforeUsd += t.amountUsd;
   }
-  // The purchases made before they were recorded: what the owner declared,
-  // less what was recorded before that day (the same purchases).
-  const declared = KIE_PURCHASES_BEFORE_TRACKING;
-  const beforeUsd = Math.max(0, declared.count * declared.usdEach - recordedBeforeUsd);
-  const before = emptyLedger();
-  before.kieXof = beforeUsd * XOF_PER_USD;
-  before.kiePurchases = Math.round(beforeUsd / declared.usdEach);
 
   // The last 12 months always exist, even empty, for the chart.
   const thisMonth = monthKey(now);
@@ -254,19 +257,18 @@ export async function computeAccounting(
 
   const lastMonth = chartKeys[10] ?? thisMonth;
   const year = thisMonth.slice(0, 4);
-  const sum = (keep: (k: string) => boolean, withBefore: boolean) => {
+  const sum = (keep: (k: string) => boolean) => {
     const total = emptyLedger();
     for (const [k, l] of byMonth) if (k <= thisMonth && keep(k)) add(total, l);
-    if (withBefore) add(total, before);
     return settle(total);
   };
 
   return {
     periods: {
-      month: sum((k) => k === thisMonth, false),
-      lastMonth: sum((k) => k === lastMonth, false),
-      year: sum((k) => k.startsWith(year), year === declared.year),
-      all: sum(() => true, true),
+      month: sum((k) => k === thisMonth),
+      lastMonth: sum((k) => k === lastMonth),
+      year: sum((k) => k.startsWith(year)),
+      all: sum(() => true),
     },
     months: chartKeys.map((key) => ({ key, ...settle({ ...at(key) }) })),
     xofPerUsd: Math.round(XOF_PER_USD * 100) / 100,
@@ -277,11 +279,6 @@ export async function computeAccounting(
       usd: KIE_PACK_USD,
       credits: KIE_PACK_CREDITS,
       xof: Math.round(KIE_PACK_USD * XOF_PER_USD),
-    },
-    kieBeforeTracking: {
-      count: before.kiePurchases,
-      usd: beforeUsd,
-      xof: Math.round(before.kieXof),
     },
     fixedCosts: fixedCosts.map((c) => ({
       label: c.label,

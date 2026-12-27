@@ -251,15 +251,7 @@ export function AccountingCard() {
             <li className="text-[#B8710B]">{t('admin.acc.direct', { n: num(l.directImages) })}</li>
           )}
           {data.fixedCosts.length === 0 && <li>{t('admin.acc.fixedHint')}</li>}
-          {data.kieBeforeTracking.count > 0 && (
-            <li>
-              {t('admin.acc.kieSince', {
-                count: num(data.kieBeforeTracking.count),
-                usd: num(data.kieBeforeTracking.usd),
-                xof: fcfa(data.kieBeforeTracking.xof),
-              })}
-            </li>
-          )}
+          <li>{t('admin.acc.kieSince')}</li>
           <li>{t('admin.acc.kieUsed')}</li>
           <li>{t('admin.acc.rate', { rate: num(data.xofPerUsd) })}</li>
         </ul>

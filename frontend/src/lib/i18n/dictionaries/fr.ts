@@ -867,7 +867,7 @@ const fr = {
   'admin.acc.fixedHint':
     'Aucune charge fixe (domaine, hébergement, abonnements) n’est encore comptée.',
   'admin.acc.kieSince':
-    'Vos {count} achats Kie faits avant le suivi ({usd} $ = {xof}) sont comptés dans « Cette année » et « Depuis le début ». Chaque nouvel achat s’enregistre dans Stock Kie, le jour où vous le faites.',
+    'Chaque achat Kie est compté le jour où il a été fait. Après un nouvel achat, enregistrez-le dans Stock Kie.',
   'admin.acc.kieUsed':
     'Les crédits utilisés par les images et les vidéos ne sont pas une dépense de plus : ils viennent des achats Kie déjà comptés.',
   'admin.acc.rate':
