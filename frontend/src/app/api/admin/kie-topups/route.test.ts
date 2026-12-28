@@ -51,6 +51,13 @@ describe('POST /api/admin/kie-topups', () => {
     expect(prismaMock.user.updateMany).not.toHaveBeenCalled();
   });
 
+  it('refuses to count twice a purchase already found on its own', async () => {
+    prismaMock.kieTopUp.findFirst.mockResolvedValue({ id: 'auto' } as never);
+    const res = await call({ amountUsd: 50, credits: 10_000 });
+    expect(res.status).toBe(409);
+    expect(prismaMock.kieTopUp.create).not.toHaveBeenCalled();
+  });
+
   it('refuses a zero or negative amount', async () => {
     expect((await call({ amountUsd: 0, credits: 1000 })).status).toBe(400);
     expect((await call({ amountUsd: 5, credits: -1 })).status).toBe(400);

@@ -10,7 +10,7 @@ import {
   orderFeeXof,
 } from './accounting';
 
-const NOW = new Date('2026-12-28T12:00:00.000Z');
+const NOW = new Date('2026-12-30T12:00:00.000Z');
 const order = (
   iso: string,
   amount: number,
@@ -31,9 +31,9 @@ const node = (iso: string, engineVersion: string | null, providerCredits: number
 });
 const topUp = (iso: string, amountUsd = 5) => ({ amountUsd, createdAt: new Date(iso) });
 const PACK = 5 * XOF_PER_USD; // one 5 $ purchase: 3 000 FCFA
-/** The seven purchases read on kie.ai: one in October, one in November, five
- *  in December. */
-const KNOWN_XOF = 7 * PACK;
+/** The known purchases: one in October, one in November, five in December read
+ *  on kie.ai, then 50 $ (ten packs) on 2026-12-28. */
+const KNOWN_XOF = 17 * PACK;
 
 describe('orderFeeXof — what the payment provider really keeps', () => {
   it('Chariow keeps 15 % on its Starter plan: 8 % payment fee + 7 % service fee', () => {
@@ -72,19 +72,19 @@ describe('computeAccounting — the accounts in /admin', () => {
       node('2026-12-05T10:00:00Z', null, null), // direct engine: cost not recorded
     ] as never);
     prismaMock.kieTopUp.findMany.mockResolvedValueOnce([
-      topUp('2026-12-28T09:00:00Z'), // recorded in « Stock Kie » after the known list
+      topUp('2026-12-29T09:00:00Z'), // recorded after the known list
     ] as never);
 
     const a = await computeAccounting(prismaMock, NOW, []);
 
     const fee = 900 + 2_250; // 15 % of 6 000 and of 15 000
-    const kie = 6 * PACK; // the five known in December, and that one
+    const kie = 16 * PACK; // the fifteen packs known in December, and that one
     expect(a.periods.month).toMatchObject({
       revenueXof: 21_000,
       orders: 2,
       providerFeeXof: fee,
       kieXof: kie,
-      kiePurchases: 6,
+      kiePurchases: 7,
       // The 10 credits used are shown, worth 30 FCFA, and NOT added to the expenses.
       kieCredits: 10,
       kieUsedXof: 30,
@@ -101,7 +101,7 @@ describe('computeAccounting — the accounts in /admin', () => {
     expect(a.periods.year).toMatchObject({
       revenueXof: 57_000,
       kieXof: KNOWN_XOF + PACK,
-      kiePurchases: 8,
+      kiePurchases: 9,
     });
     expect(a.periods.all.kieXof).toBe(KNOWN_XOF + PACK);
     expect(a.periods.all.resultXof).toBe(57_000 - fee - 1_800 - KNOWN_XOF - PACK);
@@ -119,9 +119,9 @@ describe('computeAccounting — the accounts in /admin', () => {
 
     const a = await computeAccounting(prismaMock, NOW, []);
 
-    expect(KIE_PURCHASES).toHaveLength(7);
-    expect(a.periods.all).toMatchObject({ kieXof: KNOWN_XOF, kiePurchases: 7 });
-    expect(a.periods.month).toMatchObject({ kieXof: 5 * PACK, kiePurchases: 5 });
+    expect(KIE_PURCHASES).toHaveLength(8);
+    expect(a.periods.all).toMatchObject({ kieXof: KNOWN_XOF, kiePurchases: 8 });
+    expect(a.periods.month).toMatchObject({ kieXof: 15 * PACK, kiePurchases: 6 });
     expect(a.periods.lastMonth.kieXof).toBe(PACK);
   });
 
@@ -136,7 +136,7 @@ describe('computeAccounting — the accounts in /admin', () => {
     const monthly = Math.round(10 * XOF_PER_USD);
 
     expect(a.periods.month.fixedXof).toBe(monthly);
-    expect(a.periods.month.resultXof).toBe(-monthly - 5 * PACK);
+    expect(a.periods.month.resultXof).toBe(-monthly - 15 * PACK);
     expect(a.periods.all.fixedXof).toBe(2 * monthly);
     expect(a.periods.all.resultXof).toBe(-2 * monthly - KNOWN_XOF);
     expect(a.months.at(-3)?.fixedXof).toBe(0); // October: before it started

@@ -778,6 +778,9 @@ const fr = {
   'admin.stock.formSave': 'Enregistrer',
   'admin.stock.formInvalid': 'Indiquez un montant et des crédits supérieurs à zéro.',
   'admin.stock.formSaved': 'Recharge enregistrée.',
+  'admin.stock.formKnown': 'Cette recharge est déjà comptée automatiquement.',
+  'admin.stock.topUpsAuto':
+    'Les recharges faites sur Kie sont ajoutées automatiquement. Le formulaire ne sert qu’à corriger un oubli.',
   'admin.stock.formFailed': 'La recharge n’a pas pu être enregistrée.',
   'admin.navRenders': 'Rendus',
   'admin.sectionLabel': 'Administration',
@@ -867,7 +870,7 @@ const fr = {
   'admin.acc.fixedHint':
     'Aucune charge fixe (domaine, hébergement, abonnements) n’est encore comptée.',
   'admin.acc.kieSince':
-    'Chaque achat Kie est compté le jour où il a été fait. Après un nouvel achat, enregistrez-le dans Stock Kie.',
+    'Chaque recharge Kie est repérée et comptée automatiquement : rien à saisir.',
   'admin.acc.kieUsed':
     'Les crédits utilisés par les images et les vidéos ne sont pas une dépense de plus : ils viennent des achats Kie déjà comptés.',
   'admin.acc.rate':

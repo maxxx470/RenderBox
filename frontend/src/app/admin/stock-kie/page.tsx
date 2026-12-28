@@ -6,7 +6,7 @@
 // are only the history the admins record. Data: GET /api/admin/kie-stock
 // (lib/server/admin/kie-stock.ts); a top-up: POST /api/admin/kie-topups.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import type { TranslationKey } from '@/lib/i18n/dictionaries';
 import { useToast } from '@/contexts/ToastContext';
@@ -95,8 +95,9 @@ export default function AdminKieStockPage() {
       setCredits('');
       setNote('');
       load();
-    } catch {
-      toast(t('admin.stock.formFailed'), 'error');
+    } catch (err) {
+      const known = err instanceof ApiError && err.status === 409;
+      toast(t(known ? 'admin.stock.formKnown' : 'admin.stock.formFailed'), 'error');
     } finally {
       setSaving(false);
     }
@@ -292,6 +293,7 @@ export default function AdminKieStockPage() {
             {t('admin.stock.topUpOnKie')}
           </a>
         </div>
+        <p className="text-[12px] text-[#8A8896]">{t('admin.stock.topUpsAuto')}</p>
         <form
           className="grid grid-cols-1 gap-3 min-[720px]:grid-cols-[1fr_1fr_2fr_auto] min-[720px]:items-end"
           onSubmit={(e) => {

@@ -11,6 +11,7 @@ import { verifyCsrf } from '@/lib/server/auth';
 import { requireAdmin } from '@/lib/server/middleware';
 import { prisma } from '@/lib/server/prisma';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { AUTO_NOTE } from '@/lib/server/admin/kie-topup-watch';
 import { auditRequestInfo } from '@/lib/server/admin/request-info';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
@@ -37,6 +38,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: 'VALIDATION_FAILED' }, { status: 400, headers });
     }
     const { amountUsd, credits, note } = parsed.data;
+
+    // A purchase is normally found on its own (kie-topup-watch.ts): typing it
+    // again within two days would count the same money twice.
+    const found = await prisma.kieTopUp.findFirst({
+      where: {
+        note: AUTO_NOTE,
+        credits,
+        createdAt: { gte: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+      },
+      select: { id: true },
+    });
+    if (found) return NextResponse.json({ error: 'ALREADY_RECORDED' }, { status: 409, headers });
 
     const row = await prisma.$transaction(async (tx) => {
       const created = await tx.kieTopUp.create({

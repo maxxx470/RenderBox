@@ -8,6 +8,8 @@ import { verifyCronSecret } from '@/lib/server/cron/auth';
 import { withLease } from '@/lib/server/leader-lease';
 import { prisma } from '@/lib/server/prisma';
 import { redis } from '@/lib/server/redis';
+import { isKieConfigured } from '@/lib/server/generation/engines/kie';
+import { readKieBalance } from '@/lib/server/admin/kie-topup-watch';
 import { createLogger } from '@/lib/server/logger';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 
@@ -35,6 +37,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       processed = result.count;
       log.info('webhook-log-purge tick', { processed, days, requestId: ctx.requestId });
     });
+
+    // Once a day even when nobody opens the back-office: a Kie purchase is
+    // recorded on the day it was made (kie-topup-watch.ts). Best effort.
+    if (isKieConfigured()) await readKieBalance(prisma).catch(() => null);
 
     return NextResponse.json(
       { ok: true, processed },

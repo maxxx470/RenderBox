@@ -148,8 +148,8 @@ describe('the room in the stock', () => {
 
   it('the history shows the purchases read on kie.ai, newest first', async () => {
     const stock = await computeKieStock(prismaMock, async () => 2000, true);
-    expect(stock.topUps).toHaveLength(7);
-    expect(stock.topUps[0]).toMatchObject({ createdAt: '2026-12-16T12:20:37.000Z', amountUsd: 5 });
+    expect(stock.topUps).toHaveLength(8);
+    expect(stock.topUps[0]).toMatchObject({ createdAt: '2026-12-28T15:59:00.000Z', amountUsd: 50 });
     expect(stock.topUps.at(-1)?.createdAt).toBe('2026-10-17T18:58:00.000Z');
   });
 });

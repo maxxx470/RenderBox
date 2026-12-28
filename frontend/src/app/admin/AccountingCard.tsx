@@ -36,11 +36,24 @@ export function AccountingCard() {
 
   useEffect(() => {
     let cancelled = false;
-    api<Accounting>('/api/admin/accounting')
-      .then((res) => !cancelled && setData(res))
-      .catch(() => !cancelled && setError(true));
+    const load = () =>
+      api<Accounting>('/api/admin/accounting')
+        .then((res) => {
+          if (cancelled) return;
+          setData(res);
+          setError(false);
+        })
+        .catch(() => !cancelled && setError(true));
+    // Again on coming back to the tab: after a purchase on kie.ai the figures
+    // are up to date without reloading the page.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    void load();
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 

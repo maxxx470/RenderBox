@@ -11,7 +11,8 @@ import { prisma } from '@/lib/server/prisma';
 import { enforceAdminRateLimit } from '@/lib/server/middleware/rate-limit-by-userid';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { computeKieStock } from '@/lib/server/admin/kie-stock';
-import { getKieBalance, isKieConfigured } from '@/lib/server/generation/engines/kie';
+import { readKieBalance } from '@/lib/server/admin/kie-topup-watch';
+import { isKieConfigured } from '@/lib/server/generation/engines/kie';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ctx = makeRequestContext(req.headers);
@@ -21,11 +22,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const limited = await enforceAdminRateLimit(auth.admin.id);
     if (limited) return limited;
 
-    const stock = await computeKieStock(
-      prisma,
-      () => getKieBalance(AbortSignal.timeout(10_000)),
-      isKieConfigured(),
-    );
+    // Read before the rest: a purchase it finds belongs in the same answer.
+    const balance = await readKieBalance(prisma).catch(() => null);
+    const stock = await computeKieStock(prisma, async () => balance, isKieConfigured());
     return NextResponse.json(stock, {
       headers: { 'x-request-id': ctx.requestId, 'cache-control': 'no-store' },
     });

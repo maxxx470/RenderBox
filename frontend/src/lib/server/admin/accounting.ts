@@ -64,18 +64,24 @@ export const FEE_RATES: Readonly<Record<string, number>> = {
  * declared three on 2026-12-09, and these are the first three below).
  */
 export const KIE_PURCHASES: readonly { at: string; usd: number; credits: number }[] = [
-  '2026-10-17T18:58:00.000Z',
-  '2026-11-23T18:51:16.000Z',
-  '2026-12-04T08:41:01.000Z',
-  '2026-12-15T12:10:53.000Z',
-  '2026-12-16T12:20:21.000Z',
-  '2026-12-16T12:20:31.000Z',
-  '2026-12-16T12:20:37.000Z',
-].map((at) => ({ at, usd: KIE_PACK_USD, credits: KIE_PACK_CREDITS }));
+  ...[
+    '2026-10-17T18:58:00.000Z',
+    '2026-11-23T18:51:16.000Z',
+    '2026-12-04T08:41:01.000Z',
+    '2026-12-15T12:10:53.000Z',
+    '2026-12-16T12:20:21.000Z',
+    '2026-12-16T12:20:31.000Z',
+    '2026-12-16T12:20:37.000Z',
+  ].map((at) => ({ at, usd: KIE_PACK_USD, credits: KIE_PACK_CREDITS })),
+  // Told by the owner the day it was made, just before the purchases started
+  // to be found on their own (kie-topup-watch.ts).
+  { at: '2026-12-28T15:59:00.000Z', usd: 50, credits: 10_000 },
+];
 
-/** A purchase typed in « Stock Kie » before this moment is one of the list
- *  above, not one more; from here on, « Stock Kie » is what counts. */
-export const KIE_PURCHASES_UNTIL = new Date('2026-12-27T10:00:00.000Z');
+/** A purchase recorded before this moment is one of the list above, not one
+ *  more; from here on the recorded ones count — found by kie-topup-watch.ts
+ *  when Kie's balance rises, or typed in « Stock Kie ». */
+export const KIE_PURCHASES_UNTIL = new Date('2026-12-28T15:59:00.000Z');
 
 /** What the owner pays every month whatever the sales (hosting, domain,
  *  tools), in dollars, from the month it started (YYYY-MM). Empty until the

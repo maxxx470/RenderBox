@@ -752,6 +752,9 @@ const en: Record<keyof typeof fr, string> = {
   'admin.stock.formSave': 'Save',
   'admin.stock.formInvalid': 'Enter an amount and credits above zero.',
   'admin.stock.formSaved': 'Top-up recorded.',
+  'admin.stock.formKnown': 'This top-up is already counted automatically.',
+  'admin.stock.topUpsAuto':
+    'Top-ups made on Kie are added automatically. The form is only there to fix a missed one.',
   'admin.stock.formFailed': 'The top-up could not be recorded.',
   'admin.navRenders': 'Renders',
   'admin.sectionLabel': 'Administration',
@@ -838,8 +841,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.acc.direct':
     '{n} images made on your Google / OpenAI keys: those accounts bill them and they are not counted here.',
   'admin.acc.fixedHint': 'No fixed cost (domain, hosting, subscriptions) is counted yet.',
-  'admin.acc.kieSince':
-    'Each Kie purchase counts on the day it was made. After a new purchase, record it in Kie stock.',
+  'admin.acc.kieSince': 'Each Kie top-up is found and counted automatically: nothing to type.',
   'admin.acc.kieUsed':
     'The credits the images and videos used are not an extra expense: they come from the Kie purchases already counted.',
   'admin.acc.rate':
