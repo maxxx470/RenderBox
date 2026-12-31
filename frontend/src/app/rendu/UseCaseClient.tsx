@@ -12,6 +12,10 @@ import { useLocale, useTranslations } from '@/lib/i18n/LocaleContext';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PRESETS } from '@/lib/server/generation/presets';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
+import { usePublicHref } from '@/lib/public-href';
+import { responsive } from '@/lib/responsive-image';
+import { imageAlt } from '@/lib/image-alts';
 import { rowColumns, type GalleryImage } from '@/app/exemple/gallery';
 import { UC } from './copy';
 import { getUseCase, relatedUseCases, useCasePath } from './use-cases';
@@ -29,6 +33,7 @@ function rows(images: readonly GalleryImage[]): readonly (readonly GalleryImage[
 }
 
 function Picture({ img, alt, eager = false }: { img: GalleryImage; alt: string; eager?: boolean }) {
+  const { locale } = useLocale();
   return (
     <div
       className="overflow-hidden rounded-[14px] bg-[#F7F7FA]"
@@ -36,7 +41,9 @@ function Picture({ img, alt, eager = false }: { img: GalleryImage; alt: string; 
     >
       <img
         src={img.src}
-        alt={alt}
+        {...responsive(img.src, '(min-width: 1100px) 520px, (min-width: 560px) 50vw, 90vw')}
+        alt={imageAlt(img.src, locale, alt)}
+        fetchPriority={eager ? 'high' : 'auto'}
         width={img.w}
         height={img.h}
         loading={eager ? 'eager' : 'lazy'}
@@ -50,6 +57,7 @@ function Picture({ img, alt, eager = false }: { img: GalleryImage; alt: string; 
 export function UseCaseClient({ slug, ctaHref }: { slug: string; ctaHref: '/app' | '/connexion' }) {
   const t = useTranslations();
   const { locale } = useLocale();
+  const to = usePublicHref();
   const uc = getUseCase(slug);
   // The route only ever renders a slug that exists (generateStaticParams +
   // notFound in the wrapper), so this is a type guard, not a code path.
@@ -64,18 +72,9 @@ export function UseCaseClient({ slug, ctaHref }: { slug: string; ctaHref: '/app'
       <div className="mx-auto max-w-[1100px] px-6 py-10 min-[640px]:py-14">
         {/* Breadcrumb — a reader uses it, and it is the page's own trail back
             to the hub, which is what keeps these pages out of orphan state. */}
-        <nav
-          aria-label={UC.related[locale]}
-          className={`mb-6 flex flex-wrap items-center gap-1.5 text-[11.5px] uppercase tracking-wide text-[#8A8896] ${MONO}`}
-        >
-          <Link href="/" className="transition-colors hover:text-[#2948FC]">
-            {UC.home[locale]}
-          </Link>
-          <span aria-hidden>/</span>
-          <Link href="/rendu" className="transition-colors hover:text-[#2948FC]">
-            {UC.backToHub[locale]}
-          </Link>
-        </nav>
+        <Breadcrumbs
+          trail={[{ label: UC.backToHub[locale], href: '/rendu' }, { label: uc.h1[locale] }]}
+        />
 
         <h1
           className={`max-w-[22ch] ${DISPLAY} text-[32px] font-black leading-[1.1] tracking-[-0.8px] text-[#17161F] min-[640px]:text-[40px]`}
@@ -84,6 +83,21 @@ export function UseCaseClient({ slug, ctaHref }: { slug: string; ctaHref: '/app'
         </h1>
         <p className="mt-4 max-w-[62ch] text-[16px] leading-[1.6] text-[#3D3B49]">
           {uc.lede[locale]}
+        </p>
+        <p className={`mt-3 text-[12px] text-[#6B6878] ${MONO}`}>
+          {UC.byTeam[locale]}{' '}
+          <Link href={to('/a-propos')} className="underline underline-offset-2">
+            {UC.team[locale]}
+          </Link>{' '}
+          · {UC.updated[locale]}{' '}
+          <time dateTime={uc.lastModified}>
+            {new Date(uc.lastModified).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'UTC',
+            })}
+          </time>
         </p>
 
         {uc.preset && (
@@ -196,7 +210,7 @@ export function UseCaseClient({ slug, ctaHref }: { slug: string; ctaHref: '/app'
         </section>
 
         {/* Call to action, then the siblings — a crawler leaves this page
-            towards three others rather than back where it came from. */}
+            towards six others rather than back where it came from. */}
         <section className="mt-14 rounded-[20px] bg-[linear-gradient(135deg,#2948FC_0%,#1E36D6_55%,#1A2BB0_100%)] px-6 py-10 text-center min-[640px]:px-10">
           <h2 className={`${DISPLAY} text-[22px] font-bold text-white`}>{UC.ctaTitle[locale]}</h2>
           <p className="mx-auto mt-3 max-w-[52ch] text-[14.5px] leading-[1.6] text-white/85">
@@ -210,7 +224,7 @@ export function UseCaseClient({ slug, ctaHref }: { slug: string; ctaHref: '/app'
               {UC.ctaButton[locale]}
             </Link>
             <Link
-              href="/#tarifs"
+              href={to('/#tarifs')}
               className="rounded-xl bg-white/15 px-6 py-3 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/25"
             >
               {UC.ctaPricing[locale]}
@@ -226,7 +240,7 @@ export function UseCaseClient({ slug, ctaHref }: { slug: string; ctaHref: '/app'
             {related.map((other) => (
               <Link
                 key={other.slug}
-                href={useCasePath(other.slug)}
+                href={to(useCasePath(other.slug))}
                 className="rounded-[14px] bg-[#F7F7FA] px-4 py-4 transition-colors hover:bg-[#EEF1FF]"
               >
                 <span className={`${DISPLAY} block text-[14.5px] font-bold text-[#17161F]`}>
@@ -239,7 +253,7 @@ export function UseCaseClient({ slug, ctaHref }: { slug: string; ctaHref: '/app'
             ))}
           </div>
           <Link
-            href="/rendu"
+            href={to('/rendu')}
             className={`mt-5 inline-block text-[12.5px] font-semibold text-[#2948FC] ${MONO}`}
           >
             {UC.allCases[locale]} →

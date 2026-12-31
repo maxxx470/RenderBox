@@ -15,6 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { VolumeUp } from 'react-iconly';
 import { useLocale, useTranslations } from '@/lib/i18n/LocaleContext';
+import { useInView } from './hooks/useInView';
 import { presentationFilm } from './motion-media';
 import { Reveal } from './Reveal';
 
@@ -24,6 +25,8 @@ export function PresentationVideo() {
   const film = presentationFilm(locale);
   const ref = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  // The poster and the film wait until the section is close (2026-12-31).
+  const [nearRef, near] = useInView<HTMLElement>({ threshold: 0, rootMargin: '400px' });
   const [straight, setStraight] = useState(false);
   const [muted, setMuted] = useState(true);
 
@@ -95,7 +98,7 @@ export function PresentationVideo() {
   }
 
   return (
-    <section className="pt-14 min-[860px]:pt-20" aria-labelledby="presentation-title">
+    <section ref={nearRef} className="pt-14 min-[860px]:pt-20" aria-labelledby="presentation-title">
       <div className="mx-auto mb-9 max-w-[640px] text-center">
         <Reveal>
           <p className="mb-3 inline-flex items-center gap-2 text-[13px] font-medium text-[#17161F]">
@@ -140,7 +143,7 @@ export function PresentationVideo() {
             <video
               ref={videoRef}
               key={locale}
-              poster={film.poster}
+              poster={near ? film.poster : undefined}
               muted
               controls
               playsInline
@@ -148,10 +151,10 @@ export function PresentationVideo() {
               aria-label={t('landing.videoLabel')}
               className="block aspect-video w-full bg-[#17161F] object-cover"
             >
-              {film.mobileSrc && (
+              {near && film.mobileSrc && (
                 <source src={film.mobileSrc} type="video/mp4" media="(max-width: 899px)" />
               )}
-              <source src={film.src} type="video/mp4" />
+              {near && <source src={film.src} type="video/mp4" />}
             </video>
             {muted && (
               <button

@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from '@/lib/i18n/LocaleContext';
 import { UC } from '@/app/rendu/copy';
 import { USE_CASES, useCasePath } from '@/app/rendu/use-cases';
+import { usePublicHref } from '@/lib/public-href';
 import { BrandMark, Wordmark } from '@/components/BrandMark';
 
 const BAND = 'bg-[linear-gradient(135deg,#2948FC_0%,#1E36D6_55%,#1A2BB0_100%)]';
@@ -27,6 +28,7 @@ const HEADING = 'mb-3.5 text-[13px] font-semibold text-white';
 export function SiteFooter({ ctaHref = '/app' }: { ctaHref?: string }) {
   const t = useTranslations();
   const { locale } = useLocale();
+  const to = usePublicHref();
 
   return (
     <footer className="mx-auto max-w-[1180px] px-4 pb-6 pt-6">
@@ -58,7 +60,7 @@ export function SiteFooter({ ctaHref = '/app' }: { ctaHref?: string }) {
 
           <div className="flex flex-wrap gap-14">
             <div>
-              <h2 className={HEADING}>{t('landing.footerProductHeading')}</h2>
+              <p className={HEADING}>{t('landing.footerProductHeading')}</p>
               <Link href="/#comment" className={LINK}>
                 {t('landing.navHow')}
               </Link>
@@ -68,33 +70,36 @@ export function SiteFooter({ ctaHref = '/app' }: { ctaHref?: string }) {
               <Link href="/#tarifs" className={LINK}>
                 {t('landing.navPricing')}
               </Link>
-              <Link href="/exemple" className={LINK}>
+              <Link href={to('/exemple')} className={LINK}>
                 {t('landing.navExamples')}
               </Link>
             </div>
             {/* The use-case pages (2026-10-28). Site-wide links: every public
                 page then points at them, which is how a crawler finds them
-                from wherever it lands. Five of eleven, then the hub. */}
+                from wherever it lands. The first six, then the hub. */}
             <div>
-              <h2 className={HEADING}>{UC.footerHeading[locale]}</h2>
-              {USE_CASES.slice(0, 5).map((uc) => (
-                <Link key={uc.slug} href={useCasePath(uc.slug)} className={LINK}>
+              <p className={HEADING}>{UC.footerHeading[locale]}</p>
+              {USE_CASES.slice(0, 6).map((uc) => (
+                <Link key={uc.slug} href={to(useCasePath(uc.slug))} className={LINK}>
                   {uc.h1[locale]}
                 </Link>
               ))}
-              <Link href="/rendu" className={LINK}>
+              <Link href={to('/rendu')} className={LINK}>
                 {UC.allCases[locale]}
               </Link>
             </div>
             <div>
-              <h2 className={HEADING}>{t('landing.footerResourcesHeading')}</h2>
-              <Link href="/info" className={LINK}>
+              <p className={HEADING}>{t('landing.footerResourcesHeading')}</p>
+              <Link href={to('/info')} className={LINK}>
                 {t('info.navLabel')}
               </Link>
               <Link href="/#faq" className={LINK}>
                 {t('landing.navFaq')}
               </Link>
-              <Link href="/legal" className={LINK}>
+              <Link href={to('/a-propos')} className={LINK}>
+                {locale === 'fr' ? 'À propos' : 'About'}
+              </Link>
+              <Link href={to('/legal')} className={LINK}>
                 {t('legal.title')}
               </Link>
             </div>
@@ -104,7 +109,7 @@ export function SiteFooter({ ctaHref = '/app' }: { ctaHref?: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-6 text-xs text-white/80">
           <span>{t('landing.footerCopyright', { year: new Date().getFullYear() })}</span>
           <div className="flex items-center gap-4">
-            <Link href="/legal" className="hover:text-white">
+            <Link href={to('/legal')} className="hover:text-white">
               {t('landing.footerLegalLinks')}
             </Link>
           </div>

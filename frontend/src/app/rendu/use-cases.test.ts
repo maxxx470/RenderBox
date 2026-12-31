@@ -74,8 +74,10 @@ describe('every use-case page', () => {
     for (const uc of USE_CASES) {
       for (const locale of LOCALES) {
         // Google cuts around 60 characters, and the root layout appends
-        // « · RenderPro » after this.
-        expect(uc.seo[locale].title.length, `${uc.slug} ${locale}`).toBeLessThanOrEqual(60);
+        // « · RenderPro » after this: 50 to 60 in all.
+        const shown = `${uc.seo[locale].title} · RenderPro`;
+        expect(shown.length, shown).toBeGreaterThanOrEqual(50);
+        expect(shown.length, shown).toBeLessThanOrEqual(60);
         // And a description past ~160 is truncated mid-sentence.
         expect(uc.seo[locale].description.length, `${uc.slug} ${locale}`).toBeLessThanOrEqual(170);
       }
@@ -119,15 +121,15 @@ describe('the use-case helpers', () => {
     expect(useCasePath('croquis-en-rendu')).toBe('/rendu/croquis-en-rendu');
   });
 
-  it('offers three other pages, never the page itself', () => {
+  it('offers six other pages, never the page itself', () => {
     for (const uc of USE_CASES) {
       const related = relatedUseCases(uc.slug);
-      expect(related, uc.slug).toHaveLength(3);
+      expect(related, uc.slug).toHaveLength(6);
       expect(
         related.map((r) => r.slug),
         uc.slug,
       ).not.toContain(uc.slug);
-      expect(new Set(related.map((r) => r.slug)).size, uc.slug).toBe(3);
+      expect(new Set(related.map((r) => r.slug)).size, uc.slug).toBe(6);
     }
   });
 

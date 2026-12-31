@@ -69,5 +69,7 @@ export const UC = {
     en: 'Each case has its own page: what to give, what you get, and examples.',
   },
   backToHub: { fr: 'Rendu architectural par IA', en: 'AI architectural rendering' },
-  home: { fr: 'Accueil', en: 'Home' },
+  byTeam: { fr: 'Écrit par', en: 'Written by' },
+  team: { fr: 'l’équipe RenderPro', en: 'the RenderPro team' },
+  updated: { fr: 'mis à jour le', en: 'updated' },
 } satisfies Record<string, Bi>;

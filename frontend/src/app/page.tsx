@@ -3,7 +3,7 @@ import { getAuthCta } from '@/lib/server/auth-disabled';
 import { requestLocale } from '@/lib/i18n/request-locale';
 import { dictionaries, type Locale } from '@/lib/i18n/dictionaries';
 import { PRICING_TIERS } from '@/lib/pricing-tiers';
-import { localizedPath, pageMetadata, SEO_COPY, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { indexUrl, pageMetadata, SEO_COPY, SITE_NAME, SITE_URL } from '@/lib/seo';
 import { LandingClient } from './LandingClient';
 
 // Thin server wrapper so getAuthCta() (reads the AUTH_DISABLED env var) can
@@ -56,7 +56,7 @@ function structuredData(locale: Locale) {
       {
         '@type': 'SoftwareApplication',
         name: SITE_NAME,
-        url: `${SITE_URL}${localizedPath('home', locale)}`,
+        url: indexUrl('/', locale),
         applicationCategory: 'DesignApplication',
         operatingSystem: 'Web',
         description,

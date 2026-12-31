@@ -9,6 +9,7 @@
 import { useTranslations } from '@/lib/i18n/LocaleContext';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { AnnouncementList } from './AnnouncementList';
 
 export default function InfoPage() {
@@ -18,6 +19,7 @@ export default function InfoPage() {
     <main className="min-h-screen">
       <SiteHeader links cta={{ href: '/app', label: t('landing.navStart') }} />
       <div className="mx-auto max-w-[720px] px-6 py-12">
+        <Breadcrumbs trail={[{ label: t('info.title') }]} />
         <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold tracking-[-0.5px] text-[#17161F]">
           {t('info.title')}
         </h1>

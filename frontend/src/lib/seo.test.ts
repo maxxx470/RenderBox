@@ -3,7 +3,6 @@ import {
   canonicalUrl,
   INDEXED_PAGES,
   LAST_MODIFIED,
-  localizedPath,
   OG_IMAGE,
   pageMetadata,
   SEO_COPY,
@@ -15,8 +14,8 @@ describe('pageMetadata', () => {
   it('names the page in the language it shows, and both languages as alternates', () => {
     const m = pageMetadata('info', 'fr');
     expect(m.alternates?.languages).toEqual({
-      fr: '/info?lang=fr',
-      en: '/info?lang=en',
+      fr: `${SITE_URL}/info?lang=fr`,
+      en: `${SITE_URL}/info`,
       'x-default': `${SITE_URL}/info`,
     });
     expect(m.title).toBe(SEO_COPY.info.fr.title);
@@ -37,34 +36,50 @@ describe('pageMetadata', () => {
       for (const locale of ['fr', 'en'] as const) {
         expect(SEO_COPY[page][locale].title.length).toBeGreaterThan(3);
         // Search engines cut descriptions around 160 characters.
-        expect(SEO_COPY[page][locale].description.length).toBeLessThanOrEqual(230);
+        expect(SEO_COPY[page][locale].description.length, page).toBeLessThanOrEqual(165);
+      }
+    }
+  });
+
+  it('shows a title of 50 to 60 characters for every indexed page', () => {
+    for (const page of INDEXED_PAGES) {
+      for (const locale of ['fr', 'en'] as const) {
+        const { title } = SEO_COPY[page][locale];
+        // The root layout adds « · RenderPro » to every title but the home's.
+        const shown = page === 'home' ? title : `${title} · RenderPro`;
+        expect(shown.length, shown).toBeGreaterThanOrEqual(50);
+        expect(shown.length, shown).toBeLessThanOrEqual(60);
       }
     }
   });
 });
 
-// Every address is canonical to itself (2026-10-26). Until then the bare
-// address — the one every link points at and the one a crawler fetches —
-// named a `?lang=` address as its canonical, and Search Console answered
-// « Page en double : Google n'a pas choisi la même URL canonique ».
+// Two addresses per page are meant to be found (2026-12-31): the bare one,
+// which a crawler reads in English, and `?lang=fr`. `?lang=en` is a copy of
+// the bare one and says so; Search Console had set all fifteen of them aside
+// as « Page en double ».
 describe('the canonical address', () => {
   it('is the bare address when the bare address was asked for', () => {
     expect(pageMetadata('home', 'fr').alternates?.canonical).toBe(`${SITE_URL}/`);
     expect(pageMetadata('info', 'en').alternates?.canonical).toBe(`${SITE_URL}/info`);
   });
 
-  it('is the language address when that language was asked for', () => {
-    expect(pageMetadata('home', 'fr', 'fr').alternates?.canonical).toBe('/?lang=fr');
-    expect(pageMetadata('info', 'en', 'en').alternates?.canonical).toBe('/info?lang=en');
+  it('is the French address when French was asked for', () => {
+    expect(pageMetadata('home', 'fr', 'fr').alternates?.canonical).toBe(`${SITE_URL}/?lang=fr`);
+    expect(pageMetadata('info', 'fr', 'fr').alternates?.canonical).toBe(`${SITE_URL}/info?lang=fr`);
   });
 
-  it('never points at another address: each one names itself', () => {
+  it('is the bare address when English was asked for: the two are one page', () => {
     for (const page of INDEXED_PAGES) {
-      expect(pageMetadata(page, 'fr').alternates?.canonical).toBe(canonicalUrl(page));
+      expect(pageMetadata(page, 'en', 'en').alternates?.canonical).toBe(canonicalUrl(page));
+    }
+  });
+
+  it('is always one of the addresses the hreflang group names', () => {
+    for (const page of INDEXED_PAGES) {
       for (const locale of ['fr', 'en'] as const) {
-        expect(pageMetadata(page, locale, locale).alternates?.canonical).toBe(
-          localizedPath(page, locale),
-        );
+        const { canonical, languages } = pageMetadata(page, locale, locale).alternates!;
+        expect(languages?.[locale]).toBe(canonical);
       }
     }
   });

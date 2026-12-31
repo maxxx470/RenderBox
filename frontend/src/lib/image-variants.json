@@ -1,0 +1,367 @@
+{
+  "/avant-apres/exterieur-croquis-rendu-v2.webp": {
+    "w": 1440,
+    "h": 900,
+    "widths": [480, 640, 800]
+  },
+  "/avant-apres/exterieur-croquis-v2.webp": {
+    "w": 1440,
+    "h": 900,
+    "widths": [480, 640, 800]
+  },
+  "/avant-apres/exterieur-maquette-v2.webp": {
+    "w": 1440,
+    "h": 900,
+    "widths": [480, 640, 800]
+  },
+  "/avant-apres/exterieur-rendu-v2.webp": {
+    "w": 1440,
+    "h": 900,
+    "widths": [480, 640, 800]
+  },
+  "/avant-apres/interieur-croquis.webp": {
+    "w": 1440,
+    "h": 900,
+    "widths": [480, 640, 800]
+  },
+  "/avant-apres/interieur-rendu.webp": {
+    "w": 1440,
+    "h": 900,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/analyse-1.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/analyse-2.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/croquis-maison.webp": {
+    "w": 900,
+    "h": 1205,
+    "widths": [480, 640]
+  },
+  "/galerie/croquis-salon.webp": {
+    "w": 1200,
+    "h": 670,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/eclate-1.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/eclate-2.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/esquisse-1.webp": {
+    "w": 1200,
+    "h": 670,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/esquisse-2.webp": {
+    "w": 900,
+    "h": 1205,
+    "widths": [480, 640]
+  },
+  "/galerie/isometrie-1.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/isometrie-2.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/jour-ext-1.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/jour-ext-2.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/jour-ext-3.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/jour-ext-4.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/jour-int-1.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/jour-int-2.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/jour-int-3.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/jour-int-4.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-ext-1.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-ext-2.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-ext-3.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-ext-4.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-int-1.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-int-2.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-int-3.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/nuit-int-4.webp": {
+    "w": 760,
+    "h": 1013,
+    "widths": [480, 640]
+  },
+  "/galerie/plan-3d-1.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/plan-3d-2.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/galerie/rendu-maison.webp": {
+    "w": 900,
+    "h": 1205,
+    "widths": [480, 640]
+  },
+  "/galerie/rendu-salon.webp": {
+    "w": 1200,
+    "h": 670,
+    "widths": [480, 640, 800]
+  },
+  "/hero/esquisse.webp": {
+    "w": 880,
+    "h": 1173,
+    "widths": [480, 640]
+  },
+  "/hero/jour-exterieur.webp": {
+    "w": 880,
+    "h": 1100,
+    "widths": [480, 640]
+  },
+  "/hero/jour-interieur.webp": {
+    "w": 880,
+    "h": 1100,
+    "widths": [480, 640]
+  },
+  "/hero/nuit-exterieur.webp": {
+    "w": 880,
+    "h": 1100,
+    "widths": [480, 640]
+  },
+  "/hero/nuit-interieur.webp": {
+    "w": 880,
+    "h": 1100,
+    "widths": [480, 640]
+  },
+  "/presets/esquisse.jpg": {
+    "w": 600,
+    "h": 400,
+    "widths": [480]
+  },
+  "/presets/jour-ext.jpg": {
+    "w": 600,
+    "h": 400,
+    "widths": [480]
+  },
+  "/presets/jour-int.jpg": {
+    "w": 600,
+    "h": 400,
+    "widths": [480]
+  },
+  "/presets/nuit-ext.jpg": {
+    "w": 600,
+    "h": 400,
+    "widths": [480]
+  },
+  "/presets/nuit-int.jpg": {
+    "w": 600,
+    "h": 400,
+    "widths": [480]
+  },
+  "/vitrine/ameliorer.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/vitrine/esquisse-rendu.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/vitrine/immeuble-nuit.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/vitrine/plan-3d.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/vitrine/possibles-v2/rendu-01.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-02.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-03.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-04.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-05.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-06.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-07.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-08.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-09.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-10.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-11.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-12.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-13.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-14.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-15.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-16.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-17-en.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-17-fr.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-18.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-19.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/possibles-v2/rendu-20.webp": {
+    "w": 896,
+    "h": 1200,
+    "widths": [480, 640]
+  },
+  "/vitrine/residence-abidjan.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  },
+  "/vitrine/sejour-lin.webp": {
+    "w": 1200,
+    "h": 896,
+    "widths": [480, 640, 800]
+  }
+}

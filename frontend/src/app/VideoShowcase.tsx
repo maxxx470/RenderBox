@@ -65,7 +65,7 @@ function Card({ clip }: { clip: ShowcaseClip }) {
     >
       <video
         ref={videoRef}
-        poster={poster}
+        poster={near ? poster : undefined}
         muted
         loop
         playsInline

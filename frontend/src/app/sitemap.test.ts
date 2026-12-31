@@ -10,9 +10,9 @@ import { USE_CASES, useCasePath } from '@/app/rendu/use-cases';
 const entries = sitemap();
 
 describe('the sitemap', () => {
-  it('names one entry per public page, and only those', () => {
-    // The four fixed pages, the /rendu hub, and one page per use case.
-    expect(entries).toHaveLength(INDEXED_PAGES.length + 1 + USE_CASES.length);
+  it('names two entries per public page, English and French, and only those', () => {
+    // The fixed pages, the /rendu hub, and one page per use case.
+    expect(entries).toHaveLength(2 * (INDEXED_PAGES.length + 1 + USE_CASES.length));
     expect(new Set(entries.map((e) => e.url)).size).toBe(entries.length);
   });
 
@@ -32,8 +32,8 @@ describe('the sitemap', () => {
     }
   });
 
-  it('lists the bare address, not a language one: that is what a crawler asks for', () => {
-    for (const e of entries) expect(e.url, e.url).not.toContain('?lang=');
+  it('never lists ?lang=en, which is a copy of the bare address', () => {
+    for (const e of entries) expect(e.url, e.url).not.toContain('?lang=en');
   });
 
   it('names both languages and the bare address as x-default', () => {
@@ -41,8 +41,8 @@ describe('the sitemap', () => {
       const langs = e.alternates?.languages ?? {};
       expect(Object.keys(langs).sort()).toEqual(['en', 'fr', 'x-default']);
       expect(langs['fr']).toContain('?lang=fr');
-      expect(langs['en']).toContain('?lang=en');
-      expect(langs['x-default']).toBe(e.url);
+      expect(langs['en']).toBe(langs['x-default']);
+      expect([langs['fr'], langs['en']]).toContain(e.url);
     }
   });
 

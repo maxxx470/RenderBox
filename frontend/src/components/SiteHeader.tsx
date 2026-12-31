@@ -15,6 +15,7 @@
 import Link from 'next/link';
 import { useTranslations } from '@/lib/i18n/LocaleContext';
 import { LanguageInlineSwitch } from '@/components/LanguageToggle';
+import { usePublicHref } from '@/lib/public-href';
 import { BrandMark, Wordmark } from '@/components/BrandMark';
 import { PublicMobileMenu } from '@/components/PublicMobileMenu';
 
@@ -37,11 +38,15 @@ export function SiteHeader({
   cta?: SiteHeaderCta | undefined;
 }) {
   const t = useTranslations();
+  const to = usePublicHref();
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur">
       <div className="relative mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-4 min-[640px]:px-6">
-        <Link href={homeHref} className="flex flex-shrink-0 items-center gap-2 text-[19px]">
+        <Link
+          href={homeHref === '/' ? to('/') : homeHref}
+          className="flex flex-shrink-0 items-center gap-2 text-[19px]"
+        >
           <BrandMark size="md" />
           <Wordmark />
         </Link>
@@ -49,37 +54,37 @@ export function SiteHeader({
         {links && (
           <nav className="hidden items-center gap-1 text-[13.5px] font-medium text-[#3D3B49] min-[860px]:flex">
             <Link
-              href="/#animation"
+              href={to('/#animation')}
               className="rounded-lg px-3 py-1.5 transition-colors hover:text-[#17161F]"
             >
               {t('landing.navVideo')}
             </Link>
             <Link
-              href="/#comment"
+              href={to('/#comment')}
               className="rounded-lg px-3 py-1.5 transition-colors hover:text-[#17161F]"
             >
               {t('landing.navHow')}
             </Link>
             <Link
-              href="/#fonctionnalites"
+              href={to('/#fonctionnalites')}
               className="rounded-lg px-3 py-1.5 transition-colors hover:text-[#17161F]"
             >
               {t('landing.navFeatures')}
             </Link>
             <Link
-              href="/#tarifs"
+              href={to('/#tarifs')}
               className="rounded-lg px-3 py-1.5 transition-colors hover:text-[#17161F]"
             >
               {t('landing.navPricing')}
             </Link>
             <Link
-              href="/exemple"
+              href={to('/exemple')}
               className="rounded-lg px-3 py-1.5 transition-colors hover:text-[#17161F]"
             >
               {t('landing.navExamples')}
             </Link>
             <Link
-              href="/info"
+              href={to('/info')}
               className="rounded-lg px-3 py-1.5 transition-colors hover:text-[#17161F]"
             >
               {t('info.navLabel')}
@@ -104,12 +109,12 @@ export function SiteHeader({
             <PublicMobileMenu
               className="min-[860px]:hidden"
               links={[
-                { href: '/#animation', label: t('landing.navVideo') },
-                { href: '/#comment', label: t('landing.navHow') },
-                { href: '/#fonctionnalites', label: t('landing.navFeatures') },
-                { href: '/#tarifs', label: t('landing.navPricing') },
-                { href: '/exemple', label: t('landing.navExamples') },
-                { href: '/info', label: t('info.navLabel') },
+                { href: to('/#animation'), label: t('landing.navVideo') },
+                { href: to('/#comment'), label: t('landing.navHow') },
+                { href: to('/#fonctionnalites'), label: t('landing.navFeatures') },
+                { href: to('/#tarifs'), label: t('landing.navPricing') },
+                { href: to('/exemple'), label: t('landing.navExamples') },
+                { href: to('/info'), label: t('info.navLabel') },
               ]}
               cta={cta}
             />

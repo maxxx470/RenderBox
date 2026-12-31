@@ -4,21 +4,17 @@ import {
   canonicalFor,
   canonicalUrl,
   INDEXED_PAGES,
-  langPath,
+  indexUrl,
   LAST_MODIFIED,
   SEO_PATHS,
-  SITE_URL,
 } from '@/lib/seo';
 import type { SeoPage } from '@/lib/seo';
 import { USE_CASES, useCasePath } from '@/app/rendu/use-cases';
 
 // /sitemap.xml (2026-10-18): the public pages, one entry each.
 //
-// Each entry is the page's BARE address — the one it names as its own
-// canonical — and names its two languages through hreflang, the bare address
-// being the group's `x-default` (2026-10-26; until then the sitemap listed
-// the two `?lang=` addresses and never the bare one, while the bare one was
-// what every link and every crawler actually asked for).
+// Each page has two entries, its bare address (English) and its French one,
+// both naming the same hreflang group, the bare address being `x-default`.
 //
 // `lastmod` is a real date, by hand in lib/seo.ts, except for /info, whose
 // newest announcement is its true date. It used to be the moment of the
@@ -38,8 +34,8 @@ function lastModified(page: SeoPage): string {
 function languages(path: string) {
   return {
     languages: {
-      fr: `${SITE_URL}${langPath(path, 'fr')}`,
-      en: `${SITE_URL}${langPath(path, 'en')}`,
+      fr: indexUrl(path, 'fr'),
+      en: indexUrl(path, 'en'),
       'x-default': canonicalFor(path),
     },
   };
@@ -76,5 +72,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     alternates: languages(useCasePath(uc.slug)),
   }));
 
-  return [...fixed, hub, ...cases];
+  // Each page twice: its bare address (English to a crawler) and its French
+  // one, which Google asks to be listed on its own line (2026-12-31).
+  return [...fixed, hub, ...cases].flatMap((entry) => [
+    entry,
+    { ...entry, url: entry.alternates.languages.fr },
+  ]);
 }

@@ -35,6 +35,8 @@ const plexMono = IBM_Plex_Mono({
   weight: ['400', '500', '600'],
   variable: '--font-mono',
   display: 'swap',
+  // Small labels only: not worth a place in the first requests.
+  preload: false,
 });
 
 // Browser chrome colour while the site is open (white, like the app's header).

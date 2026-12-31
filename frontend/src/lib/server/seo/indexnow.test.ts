@@ -39,16 +39,14 @@ describe('what gets submitted', () => {
     expect([...indexableUrls()].sort()).toEqual(fromSitemap);
   });
 
-  it('is nineteen absolute addresses on this host, with no duplicate', () => {
+  it('is forty absolute addresses on this host, with no duplicate', () => {
     const urls = indexableUrls();
-    expect(urls.length).toBe(19);
+    expect(urls.length).toBe(40);
     expect(new Set(urls).size).toBe(urls.length);
     for (const u of urls) expect(u.startsWith(`${SITE_URL}/`) || u === SITE_URL).toBe(true);
   });
 
-  it('submits the bare addresses, never the ?lang= variants', () => {
-    // Those are the hreflang group of these pages, not pages of their own:
-    // submitting both would ask the crawler to index the same page twice.
-    for (const u of indexableUrls()) expect(u).not.toContain('lang=');
+  it('never submits ?lang=en, a copy of the bare address', () => {
+    for (const u of indexableUrls()) expect(u).not.toContain('lang=en');
   });
 });

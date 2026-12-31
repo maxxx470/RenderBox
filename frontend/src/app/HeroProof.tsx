@@ -52,7 +52,13 @@ function ProfileStack() {
           style={{ zIndex: PROFILES.length - i }}
         >
           {p.src ? (
-            <img src={p.src} alt="" className="h-full w-full object-cover" draggable={false} />
+            <img
+              src={p.src}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover"
+              draggable={false}
+            />
           ) : (
             p.initials
           )}

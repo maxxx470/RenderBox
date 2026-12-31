@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from '@/lib/i18n/LocaleContext';
 import { SiteHeader } from '@/components/SiteHeader';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SiteFooter } from '@/components/SiteFooter';
 
 type Tab = 'terms' | 'privacy';
@@ -15,6 +16,7 @@ export default function LegalPage() {
     <main className="min-h-screen">
       <SiteHeader links cta={{ href: '/app', label: t('landing.navStart') }} />
       <div className="mx-auto max-w-2xl px-6 py-12">
+        <Breadcrumbs trail={[{ label: t('legal.title') }]} />
         <h1 className="mb-6 font-[family-name:var(--font-display)] text-2xl font-bold text-[#17161F]">
           {t('legal.title')}
         </h1>
@@ -36,9 +38,18 @@ export default function LegalPage() {
           ))}
         </div>
 
-        <p className="whitespace-pre-line text-[14px] leading-relaxed text-[#17161F]">
-          {tab === 'terms' ? t('legal.termsBody') : t('legal.privacyBody')}
-        </p>
+        {/* Both texts are in the page, the closed one hidden: a crawler does
+            not press the second tab (2026-12-31). */}
+        {(['terms', 'privacy'] as const).map((key) => (
+          <section key={key} hidden={tab !== key}>
+            <h2 className="mb-3 font-[family-name:var(--font-display)] text-[18px] font-bold text-[#17161F]">
+              {key === 'terms' ? t('legal.tabTerms') : t('legal.tabPrivacy')}
+            </h2>
+            <p className="whitespace-pre-line text-[14px] leading-relaxed text-[#17161F]">
+              {key === 'terms' ? t('legal.termsBody') : t('legal.privacyBody')}
+            </p>
+          </section>
+        ))}
       </div>
       <SiteFooter />
     </main>

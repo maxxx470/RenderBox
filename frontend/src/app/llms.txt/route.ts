@@ -32,7 +32,7 @@ function body(): string {
         `### ${en[`landing.faq${n}Q` as 'landing.faq1Q']}\n${en[`landing.faq${n}A` as 'landing.faq1A']}`,
     )
     .join('\n\n');
-  const page = (p: 'home' | 'info' | 'exemple' | 'legal', lang: 'en' | 'fr') =>
+  const page = (p: 'home' | 'info' | 'exemple' | 'apropos' | 'legal', lang: 'en' | 'fr') =>
     `${SITE_URL}${localizedPath(p, lang)}`;
   // The use-case pages (2026-10-28): an assistant asked « how do I turn a
   // SketchUp capture into a render » should be able to name the page that
@@ -67,6 +67,7 @@ ${plans}
 - [Home](${page('home', 'en')}): features, examples, pricing and FAQ ([en français](${page('home', 'fr')}))
 - [Render examples](${page('exemple', 'en')}): renders across several projects ([en français](${page('exemple', 'fr')}))
 - [What's new](${page('info', 'en')}): changelog and feature videos ([en français](${page('info', 'fr')}))
+- [About](${page('apropos', 'en')}): who the site is for, the AI engines it uses, what an AI render does not guarantee ([en français](${page('apropos', 'fr')}))
 - [Legal notice and privacy](${page('legal', 'en')})
 
 ## What RenderPro does, case by case

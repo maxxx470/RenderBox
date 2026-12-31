@@ -9,6 +9,10 @@
 // cookie): every page names both as alternates, plus the bare path as
 // `x-default`.
 //
+// (2026-12-31: `?lang=en` is now canonical to the bare address, see indexPath
+// below. The paragraph that follows still holds for the bare address and
+// `?lang=fr`.)
+//
 // **A page is canonical to the address it was asked for** (2026-10-26, after
 // Search Console reported « Page en double : Google n'a pas choisi la même URL
 // canonique que l'utilisateur »). Until then every rendering named a
@@ -36,18 +40,19 @@ export const OG_IMAGE = {
   alt: 'RenderPro — rendus architecturaux photoréalistes par IA',
 };
 
-export type SeoPage = 'home' | 'info' | 'legal' | 'exemple' | 'connexion';
+export type SeoPage = 'home' | 'info' | 'legal' | 'exemple' | 'apropos' | 'connexion';
 
 export const SEO_PATHS: Record<SeoPage, string> = {
   home: '/',
   info: '/info',
   legal: '/legal',
   exemple: '/exemple',
+  apropos: '/a-propos',
   connexion: '/connexion',
 };
 
 /** Pages a search engine should list (the sign-in page is not one). */
-export const INDEXED_PAGES: readonly SeoPage[] = ['home', 'info', 'exemple', 'legal'];
+export const INDEXED_PAGES: readonly SeoPage[] = ['home', 'info', 'exemple', 'apropos', 'legal'];
 
 export const SEO_COPY: Record<SeoPage, Record<Locale, { title: string; description: string }>> = {
   // The home description names the video animation since 2026-11-07 (owner:
@@ -61,47 +66,60 @@ export const SEO_COPY: Record<SeoPage, Record<Locale, { title: string; descripti
     fr: {
       title: 'RenderPro — Rendus architecturaux photoréalistes par IA',
       description:
-        'Transformez vos plans, esquisses et captures 3D en rendus architecturaux photoréalistes par IA, puis animez-les en courtes vidéos d’architecture. Retouches, ajout d’éléments, amélioration. Formules en FCFA.',
+        'Transformez vos plans, croquis et captures 3D en rendus d’architecture photoréalistes par IA, puis animez-les en vidéo. Formules en FCFA, sans abonnement.',
     },
     en: {
       title: 'RenderPro — Photorealistic AI architectural renders',
       description:
-        'Turn plans, sketches and 3D screenshots into photorealistic architectural renders with AI, then animate them into short architectural videos. Edits, added elements, enhancement.',
+        'Turn plans, sketches and 3D screenshots into photorealistic architectural renders with AI, then animate them into short videos. No subscription.',
     },
   },
   info: {
     fr: {
-      title: 'Nouveautés',
+      title: 'Nouveautés : fonctions de rendu IA ajoutées',
       description:
-        'Ce qui a changé dans RenderPro, du plus récent au plus ancien, et ses fonctionnalités en vidéo : générer, commenter, ajouter, améliorer.',
+        'Ce qui a changé dans RenderPro, du plus récent au plus ancien, avec la date de chaque nouveauté : moteurs de rendu, commentaires, amélioration, vidéo.',
     },
     en: {
-      title: 'What’s new',
+      title: 'What’s New: AI Rendering Features and Updates',
       description:
-        'What changed in RenderPro, newest first, and its features on video: generating, commenting, adding, enhancing.',
+        'What changed in RenderPro, newest first, with a date for each update: rendering engines, comments, reference images, enhancement and video.',
     },
   },
   legal: {
     fr: {
-      title: 'Mentions légales et confidentialité',
+      title: 'Mentions légales, conditions, confidentialité',
       description:
-        'Mentions légales, conditions d’utilisation et politique de confidentialité de RenderPro.',
+        'Les conditions d’utilisation de RenderPro et sa politique de confidentialité : vos images, votre adresse e-mail, la suppression de votre compte.',
     },
     en: {
-      title: 'Legal notice and privacy',
-      description: 'RenderPro’s legal notice, terms of use and privacy policy.',
+      title: 'Legal Notice, Terms of Use and Privacy Policy',
+      description:
+        'RenderPro’s terms of use and privacy policy: what happens to the images you upload, to your e-mail address, and how to delete your account.',
     },
   },
   exemple: {
     fr: {
-      title: 'Exemples de rendus',
+      title: 'Exemples de rendus d’architecture par IA',
       description:
-        'Des rendus RenderPro sur plusieurs projets : plans 3D aménagés, axonométries éclatées, planches d’analyse, maquettes, esquisses, du croquis au rendu, de jour comme de nuit.',
+        'Exemples de rendus par IA : plans 3D, axonométries éclatées, planches d’analyse, maquettes, croquis transformés en rendu, façades et intérieurs, jour et nuit.',
     },
     en: {
-      title: 'Render examples',
+      title: 'AI Render Examples: Architecture Gallery',
       description:
-        'RenderPro renders across several projects: furnished 3D plans, exploded axonometrics, concept boards, models, sketches, from sketch to render, by day and by night.',
+        'AI render examples: furnished 3D plans, exploded axonometrics, concept boards, models, sketches turned into renders, façades and interiors, day and night.',
+    },
+  },
+  apropos: {
+    fr: {
+      title: 'À propos : le rendu d’architecture par IA',
+      description:
+        'Ce qu’est RenderPro : pour qui le site est fait, quels moteurs d’IA il utilise, ce qu’un rendu par IA ne garantit pas, et comment nous écrire.',
+    },
+    en: {
+      title: 'About Us: AI Rendering for Architecture',
+      description:
+        'What RenderPro is: who the site is made for, which AI engines it uses, what an AI render does not guarantee, and how to write to the team.',
     },
   },
   connexion: {
@@ -121,6 +139,25 @@ export const SEO_COPY: Record<SeoPage, Record<Locale, { title: string; descripti
  *  /rendu alike (see app/rendu/use-cases.ts). */
 export function langPath(path: string, locale: Locale): string {
   return `${path}?lang=${locale}`;
+}
+
+/**
+ * The address search engines should keep for a page in one language
+ * (2026-12-31). French has its own, `?lang=fr`; ENGLISH IS THE BARE ADDRESS.
+ *
+ * Why: Google crawls from the United States with no cookie, so the bare
+ * address answers it in English, word for word the `?lang=en` page. Search
+ * Console listed all fifteen `?lang=en` addresses it knew under « Page en
+ * double : Google n'a pas choisi la même URL canonique »: it kept the bare
+ * one each time. We now say what it had already decided. `?lang=en` still
+ * works, for people and shared links; it names the bare address as canonical.
+ */
+export function indexPath(path: string, locale: Locale): string {
+  return locale === 'fr' ? langPath(path, 'fr') : path;
+}
+
+export function indexUrl(path: string, locale: Locale): string {
+  return `${SITE_URL}${indexPath(path, locale)}`;
 }
 
 /** The address of a page in one language. */
@@ -145,8 +182,9 @@ export function canonicalUrl(page: SeoPage): string {
  *  date of a page when you change what it says; `info` carries no date here,
  *  its newest announcement being the real one (see sitemap.ts). */
 export const LAST_MODIFIED: Record<Exclude<SeoPage, 'info' | 'connexion'>, string> = {
-  home: '2026-10-25',
-  exemple: '2026-10-19',
+  home: '2026-12-31',
+  exemple: '2026-12-31',
+  apropos: '2026-12-31',
   legal: '2026-10-13',
 };
 
@@ -171,8 +209,8 @@ export interface SeoDocument {
  *
  * `explicitLang` is the `?lang=` the visitor actually asked for, or null when
  * the bare address was fetched (the proxy reports it — see request-locale.ts).
- * The canonical follows it, so no address ever points its canonical at
- * another one.
+ * `?lang=fr` is canonical to itself; the bare address and `?lang=en` to the
+ * bare address (see indexPath).
  */
 export function documentMetadata(
   doc: SeoDocument,
@@ -180,15 +218,15 @@ export function documentMetadata(
   explicitLang: Locale | null = null,
 ): Metadata {
   const { path, title, description } = doc;
-  const url = explicitLang ? langPath(path, explicitLang) : canonicalFor(path);
+  const url = indexUrl(path, explicitLang ?? 'en');
   return {
     title: doc.absoluteTitle ? { absolute: title } : title,
     description,
     alternates: {
       canonical: url,
       languages: {
-        fr: langPath(path, 'fr'),
-        en: langPath(path, 'en'),
+        fr: indexUrl(path, 'fr'),
+        en: indexUrl(path, 'en'),
         'x-default': canonicalFor(path),
       },
     },

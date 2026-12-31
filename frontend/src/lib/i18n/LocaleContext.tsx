@@ -31,6 +31,13 @@ export function LocaleProvider({
     // avoid a flash of the wrong language (same readability posture as the
     // CSRF cookie elsewhere in this codebase). 1 year, path-wide.
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    // On `?lang=fr`, the address would bring the old language back at the next
+    // reload: it follows the switch.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.set('lang', next);
+      window.history.replaceState(window.history.state, '', url);
+    }
   }, []);
 
   const t = useCallback(

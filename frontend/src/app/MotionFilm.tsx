@@ -36,6 +36,9 @@ export function MotionFilm({
   expandLabel?: string;
 }) {
   const [ref, inView] = useInView<HTMLVideoElement>({ threshold: 0.45, once: false });
+  // Nothing of the film, poster included, is asked for before it is close:
+  // seven posters used to load with the first screen (2026-12-31).
+  const [nearRef, near] = useInView<HTMLDivElement>({ threshold: 0, rootMargin: '600px' });
   const reducedMotion = usePrefersReducedMotion();
 
   // <source> elements are read once: a change of language has to reload the
@@ -74,7 +77,7 @@ export function MotionFilm({
   const film = (
     <video
       ref={ref}
-      poster={poster}
+      poster={near ? poster : undefined}
       muted
       loop
       playsInline
@@ -83,13 +86,13 @@ export function MotionFilm({
       aria-label={label}
       className={`block aspect-video w-full bg-[#F7F7FA] object-cover ${className}`}
     >
-      {mobileSrc && <source src={mobileSrc} type="video/mp4" media="(max-width: 899px)" />}
-      <source src={src} type="video/mp4" />
+      {near && mobileSrc && <source src={mobileSrc} type="video/mp4" media="(max-width: 899px)" />}
+      {near && <source src={src} type="video/mp4" />}
     </video>
   );
-  if (!expandLabel) return film;
+  if (!expandLabel) return <div ref={nearRef}>{film}</div>;
   return (
-    <div className="relative">
+    <div ref={nearRef} className="relative">
       {film}
       <button
         type="button"

@@ -96,10 +96,10 @@ export const USE_CASES: readonly UseCase[] = [
   // year in the address, so the page can be brought up to date every year.
   {
     slug: 'logiciel-rendu-ia-architecte',
-    lastModified: '2026-12-27',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
-        title: 'Logiciel de rendu IA pour architectes : guide 2027',
+        title: 'Logiciel de rendu IA pour architecte : 2027',
         description:
           'Moteur de rendu, plugin ou outil en ligne : comment choisir son logiciel de rendu IA en 2027, selon votre maquette, votre ordinateur et vos délais.',
       },
@@ -641,15 +641,15 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'rendu-exterieur-jour',
     preset: 'jour_ext',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
-        title: 'Rendu extérieur de jour par IA',
+        title: 'Rendu extérieur IA de jour : villa, façade',
         description:
           'Perspective extérieure en lumière de jour : ciel, ombres portées, végétation et matériaux de façade, sur votre géométrie. Exemples de rendus extérieurs.',
       },
       en: {
-        title: 'AI exterior daylight rendering',
+        title: 'AI Exterior Rendering: Daylight House Views',
         description:
           'Exterior perspective in daylight: sky, cast shadows, planting and façade materials, on your own geometry. Exterior render examples.',
       },
@@ -765,7 +765,7 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'rendu-interieur',
     preset: 'jour_int',
-    lastModified: '2026-12-26',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
         title: 'Rendu intérieur IA : salon, cuisine, chambre',
@@ -773,7 +773,7 @@ export const USE_CASES: readonly UseCase[] = [
           'Transformez un croquis, une vue SketchUp ou une photo en rendu intérieur réaliste avec l’IA. Salon, cuisine, chambre, bureau, de jour comme de nuit.',
       },
       en: {
-        title: 'AI Interior Render from a Sketch, 3D View or Photo',
+        title: 'AI Interior Render from a Sketch or Photo',
         description:
           'Turn a sketch, a SketchUp view or a room photo into a realistic AI interior render. Living room, kitchen, bedroom or office, by day or by night.',
       },
@@ -923,17 +923,17 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'rendu-nuit',
     preset: 'nuit_ext',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
-        title: 'Rendu de nuit par IA',
+        title: 'Rendu de nuit par IA : façade et éclairage',
         description:
           'Façade de nuit, fenêtres allumées, éclairage de voirie, ciel sombre : un rendu nocturne depuis le même croquis que votre vue de jour.',
       },
       en: {
-        title: 'AI night rendering',
+        title: 'AI Night Rendering: Façades and Lighting',
         description:
-          'Façade at night, lit windows, street lighting, dark sky: a night render from the same sketch as your daytime view.',
+          'Façade at night, lit windows, street lighting, dark sky: an AI night render from the same sketch or 3D capture as your daytime view.',
       },
     },
     h1: { fr: 'Rendu de nuit par IA', en: 'AI night rendering' },
@@ -1034,15 +1034,15 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'axonometrie-eclatee',
     preset: 'eclate',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
-        title: 'Axonométrie éclatée générée par IA',
+        title: 'Axonométrie éclatée par IA, depuis un plan',
         description:
           'Décomposer un bâtiment en couches — structure, enveloppe, niveaux — en une axonométrie éclatée lisible, depuis un plan ou une vue 3D.',
       },
       en: {
-        title: 'AI-generated exploded axonometric',
+        title: 'AI Exploded Axonometric from a Plan or 3D',
         description:
           'Break a building into layers — structure, envelope, floors — as a legible exploded axonometric, from a plan or a 3D view.',
       },
@@ -1143,7 +1143,7 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'planche-analyse',
     preset: 'analyse',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
         title: 'Planche d’analyse architecturale par IA',
@@ -1151,7 +1151,7 @@ export const USE_CASES: readonly UseCase[] = [
           'Site, orientation, flux, intentions : une planche d’analyse lisible générée depuis votre plan, pour un dossier de concours ou un rendu d’école.',
       },
       en: {
-        title: 'AI architectural concept board',
+        title: 'AI Architecture Concept and Analysis Board',
         description:
           'Site, orientation, flows, intentions: a legible analysis board generated from your plan, for a competition file or a studio submission.',
       },
@@ -1252,17 +1252,17 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'maquette-isometrique',
     preset: 'isometrie',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
-        title: 'Maquette isométrique générée par IA',
+        title: 'Maquette isométrique par IA, depuis un plan',
         description:
           'Transformer un plan ou une vue 3D en maquette isométrique propre, à la manière d’une maquette physique photographiée en studio.',
       },
       en: {
-        title: 'AI-generated isometric model',
+        title: 'AI Isometric Architecture Model from a Plan',
         description:
-          'Turn a plan or a 3D view into a clean isometric model, like a physical model photographed in a studio.',
+          'Turn a floor plan or a 3D view into a clean isometric architecture model, like a physical model photographed in a studio. See examples.',
       },
     },
     h1: {
@@ -1361,7 +1361,7 @@ export const USE_CASES: readonly UseCase[] = [
   {
     slug: 'schema-acces',
     preset: 'esquisse',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
         title: 'Schéma d’accès et de circulation par IA',
@@ -1369,7 +1369,7 @@ export const USE_CASES: readonly UseCase[] = [
           'Un diagramme blanc annoté qui montre les entrées, les circulations et les niveaux de votre projet, généré depuis votre plan ou votre vue 3D.',
       },
       en: {
-        title: 'AI access and circulation diagram',
+        title: 'AI Access and Circulation Diagram from a Plan',
         description:
           'A white annotated diagram showing the entrances, circulation and levels of your project, generated from your plan or 3D view.',
       },
@@ -1472,15 +1472,15 @@ export const USE_CASES: readonly UseCase[] = [
   },
   {
     slug: 'ameliorer-un-rendu',
-    lastModified: '2026-10-28',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
-        title: 'Améliorer la qualité d’un rendu 3D',
+        title: 'Améliorer un rendu 3D flou ou plat avec l’IA',
         description:
           'Netteté, détails, lumière, matériaux, ciel, végétation : reprendre un rendu flou ou plat et le rendre présentable, sans refaire la scène.',
       },
       en: {
-        title: 'Improve the quality of a 3D render',
+        title: 'Improve a 3D Render with AI: Sharper, Richer',
         description:
           'Sharpness, detail, light, materials, sky, planting: take a blurry or flat render and make it presentable, without rebuilding the scene.',
       },
@@ -1606,17 +1606,17 @@ export const USE_CASES: readonly UseCase[] = [
   // the camera and the surroundings.
   {
     slug: 'animer-un-rendu',
-    lastModified: '2026-11-07',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
         title: 'Transformer un rendu en vidéo d’architecture',
         description:
-          'Animez un rendu que vous avez déjà : la caméra bouge, le feuillage et le ciel vivent, le bâtiment ne change pas. Depuis Corona, V-Ray, Lumion, Enscape, D5 ou un croquis.',
+          'Animation d’architecture depuis une image de synthèse : la caméra bouge, le ciel vit, le bâtiment ne change pas. Depuis V-Ray, Lumion, Enscape ou D5.',
       },
       en: {
         title: 'Turn a render into an architectural video',
         description:
-          'Animate a render you already have: the camera moves, foliage and sky come alive, the building does not change. From Corona, V-Ray, Lumion, Enscape, D5 or a sketch.',
+          'Animate a render you already have: the camera moves, the sky comes alive, the building does not change. From V-Ray, Lumion, Enscape, D5 or a sketch.',
       },
     },
     h1: {
@@ -1734,7 +1734,7 @@ export const USE_CASES: readonly UseCase[] = [
   },
   {
     slug: 'video-presentation-projet',
-    lastModified: '2026-11-07',
+    lastModified: '2026-12-31',
     seo: {
       fr: {
         title: 'Vidéo de présentation d’un projet d’architecture',
@@ -1744,7 +1744,7 @@ export const USE_CASES: readonly UseCase[] = [
       en: {
         title: 'Video presentation for an architecture project',
         description:
-          'Present a project in motion rather than on a flat board: an orbit of the facade, a flyover of the site, an interior walkthrough, from the renders you already have.',
+          'Present a project in motion, not on a flat board: an orbit of the facade, a flyover of the site, an interior walkthrough, from your existing renders.',
       },
     },
     h1: {
@@ -1878,7 +1878,7 @@ export function useCasePath(slug: string): string {
  * round, so every page is reachable from every other in a few hops and none
  * ends up an orphan.
  */
-export function relatedUseCases(slug: string, count = 3): readonly UseCase[] {
+export function relatedUseCases(slug: string, count = 6): readonly UseCase[] {
   const i = USE_CASES.findIndex((u) => u.slug === slug);
   if (i < 0) return USE_CASES.slice(0, count);
   return Array.from({ length: Math.min(count, USE_CASES.length - 1) }, (_, k) => {

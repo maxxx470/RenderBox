@@ -55,6 +55,9 @@ import { BeforeAfterSlider } from './BeforeAfterSlider';
 import { FaqAccordion } from './FaqAccordion';
 import { FaqIllustration } from './FaqIllustration';
 import { HeroProof } from './HeroProof';
+import { responsive, pixelSize } from '@/lib/responsive-image';
+import { imageAlt } from '@/lib/image-alts';
+import { usePublicHref } from '@/lib/public-href';
 import { SiteFooter } from '@/components/SiteFooter';
 import { AudienceCards, type AudienceCardData } from './AudienceCards';
 import { MotionFilm } from './MotionFilm';
@@ -203,6 +206,15 @@ function SectionHeader({
 // The crop of each was checked by eye: all five keep their subject in the
 // middle band, which is why a centre crop is safe here and would not be for
 // an arbitrary image.
+// Slide 17 is the site board (empty plot / building / result), remade
+// 2026-12-09 (owner) with labels in the visitor's language.
+const possibles = (locale: 'fr' | 'en') =>
+  Array.from({ length: 20 }, (_, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    return `/vitrine/possibles-v2/rendu-${i === 16 ? `17-${locale}` : n}.webp`;
+  });
+const POSSIBLES = { fr: possibles('fr'), en: possibles('en') };
+
 const AMBIANCE_IMAGE = {
   jourExt: '/presets/jour-ext.jpg',
   nuitExt: '/presets/nuit-ext.jpg',
@@ -229,6 +241,8 @@ function PresetCard({
       <div className="aspect-[3/2] w-full overflow-hidden bg-[#F1F0F4]">
         <img
           src={AMBIANCE_IMAGE[ambiance]}
+          {...pixelSize(AMBIANCE_IMAGE[ambiance])}
+          {...responsive(AMBIANCE_IMAGE[ambiance], '(min-width: 1000px) 270px, 90vw')}
           alt={alt}
           loading="lazy"
           decoding="async"
@@ -236,7 +250,7 @@ function PresetCard({
         />
       </div>
       <div className="flex flex-1 flex-col p-5.5">
-        <h4 className="mb-2 text-[15px] font-semibold text-[#17161F]">{title}</h4>
+        <h3 className="mb-2 text-[15px] font-semibold text-[#17161F]">{title}</h3>
         <p className="text-[13px] leading-[1.55] text-[#6B6878]">{body}</p>
       </div>
     </div>
@@ -313,6 +327,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
   const startHref = ctaHref === '/connexion' ? '/connexion?mode=signup' : ctaHref;
   const t = useTranslations();
   const { locale } = useLocale();
+  const to = usePublicHref();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [checkoutTier, setCheckoutTier] = useState<PricingTierId | null>(null);
@@ -423,7 +438,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
             <a href="#tarifs" className={NAV_LINK}>
               {t('landing.navPricing')}
             </a>
-            <Link href="/exemple" className={NAV_LINK}>
+            <Link href={to('/exemple')} className={NAV_LINK}>
               {t('landing.navExamples')}
             </Link>
             <a href="#faq" className={NAV_LINK}>
@@ -456,7 +471,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
                 { href: '#comment', label: t('landing.navHow') },
                 { href: '#fonctionnalites', label: t('landing.navFeatures') },
                 { href: '#tarifs', label: t('landing.navPricing') },
-                { href: '/exemple', label: t('landing.navExamples') },
+                { href: to('/exemple'), label: t('landing.navExamples') },
                 { href: '#faq', label: t('landing.navFaq') },
               ]}
               cta={{ href: ctaHref, label: t('landing.navLogin') }}
@@ -600,6 +615,8 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
                       pair.before ? (
                         <img
                           src={pair.before}
+                          {...pixelSize(pair.before)}
+                          {...responsive(pair.before, '(min-width: 860px) 560px, 90vw')}
                           alt={t(
                             exterior
                               ? 'landing.beforeAfterAltBefore'
@@ -617,6 +634,8 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
                       pair.after ? (
                         <img
                           src={pair.after}
+                          {...pixelSize(pair.after)}
+                          {...responsive(pair.after, '(min-width: 860px) 560px, 90vw')}
                           alt={t(
                             exterior
                               ? 'landing.beforeAfterAltAfter'
@@ -658,17 +677,12 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
               prevLabel={t('landing.carouselPrev')}
               nextLabel={t('landing.carouselNext')}
             >
-              {Array.from({ length: 20 }, (_, i) => (
+              {POSSIBLES[locale].map((src, i) => (
                 <li key={i} className={LANDING_SLIDE}>
                   <img
-                    src={
-                      // Slide 17 is the site board (empty plot / building / result),
-                      // remade 2026-12-09 (owner) with labels in the visitor's language.
-                      i === 16
-                        ? `/vitrine/possibles-v2/rendu-17-${locale}.webp`
-                        : `/vitrine/possibles-v2/rendu-${String(i + 1).padStart(2, '0')}.webp`
-                    }
-                    alt={t('landing.possiblesAlt')}
+                    src={src}
+                    {...responsive(src, '(min-width: 1024px) 270px, (min-width: 640px) 40vw, 72vw')}
+                    alt={imageAlt(src, locale, t('landing.possiblesAlt'))}
                     width={896}
                     height={1200}
                     loading="lazy"
@@ -1003,7 +1017,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
               {USE_CASES.map((uc) => (
                 <Link
                   key={uc.slug}
-                  href={useCasePath(uc.slug)}
+                  href={to(useCasePath(uc.slug))}
                   className="rounded-xl bg-[#F2F2F5] px-4 py-2.5 text-[13.5px] font-medium text-[#3D3B49] transition-colors hover:bg-[#EEF1FF] hover:text-[#1E36D6]"
                 >
                   {uc.h1[locale]}
@@ -1013,7 +1027,7 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
           </Reveal>
           <Reveal delayMs={160} className="mt-8 flex justify-center">
             <Link
-              href="/rendu"
+              href={to('/rendu')}
               className={`inline-flex items-center rounded-xl ${GRADIENT} px-6 py-3.5 text-sm font-semibold text-white transition-transform duration-150 ease-out active:scale-[0.97]`}
             >
               {UC.allCases[locale]}
@@ -1081,9 +1095,9 @@ export function LandingClient({ ctaHref }: { ctaHref: '/app' | '/connexion' }) {
                 <p className={`mb-1.5 text-[11px] uppercase tracking-wide text-[#8A8896] ${MONO}`}>
                   {t('landing.presetsSketchLabel')}
                 </p>
-                <h4 className="mb-2 text-[15px] font-semibold text-[#17161F]">
+                <h3 className="mb-2 text-[15px] font-semibold text-[#17161F]">
                   {t('landing.presetsSketchTitle')}
-                </h4>
+                </h3>
                 <p className="max-w-[62ch] text-[13px] leading-[1.55] text-[#6B6878]">
                   {t('landing.presetsSketchBody')}
                 </p>

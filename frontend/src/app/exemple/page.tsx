@@ -14,6 +14,12 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PRESETS } from '@/lib/server/generation/presets';
 import { useLocale } from '@/lib/i18n/LocaleContext';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
+import { usePublicHref } from '@/lib/public-href';
+import { responsive } from '@/lib/responsive-image';
+import { imageAlt } from '@/lib/image-alts';
+import { useCasePath } from '@/app/rendu/use-cases';
+import { BATCH_COPY } from './copy';
 import { GALLERY, rowColumns } from './gallery';
 
 const MONO = 'font-[family-name:var(--font-mono)]';
@@ -21,12 +27,14 @@ const MONO = 'font-[family-name:var(--font-mono)]';
 export default function ExemplePage() {
   const t = useTranslations();
   const { locale } = useLocale();
+  const to = usePublicHref();
 
   return (
     <main className="min-h-screen bg-white">
       <SiteHeader links cta={{ href: '/app', label: t('landing.navStart') }} />
 
       <div className="mx-auto max-w-[1100px] px-6 py-12">
+        <Breadcrumbs trail={[{ label: t('exemple.title') }]} />
         <h1 className="font-[family-name:var(--font-display)] text-[30px] font-bold tracking-[-0.5px] text-[#17161F]">
           {t('exemple.title')}
         </h1>
@@ -41,18 +49,30 @@ export default function ExemplePage() {
           const count = batch.rows.reduce((n, row) => n + row.length, 0);
           const title =
             batch.key === 'croquis' ? batch.label?.[locale] : PRESETS[batch.key].label[locale];
+          const copy = BATCH_COPY[batch.key];
           return (
             <section key={batch.key} className="mt-12">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#ECECF2] pb-2.5">
                 <h2 className="font-[family-name:var(--font-display)] text-[19px] font-bold text-[#17161F]">
                   {title}
                 </h2>
-                <span className={`text-[11px] uppercase tracking-wide text-[#8A8896] ${MONO}`}>
+                <span className={`text-[11px] uppercase tracking-wide text-[#6B6878] ${MONO}`}>
                   {count === 1
                     ? t('exemple.batchCountOne')
                     : t('exemple.batchCount', { n: String(count) })}
                 </span>
               </div>
+              {copy && (
+                <p className="mb-5 max-w-[68ch] text-[14.5px] leading-[1.6] text-[#3D3B49]">
+                  {copy.text[locale]}{' '}
+                  <Link
+                    href={to(useCasePath(copy.slug))}
+                    className="font-semibold text-[#2948FC] underline-offset-2 hover:underline"
+                  >
+                    {locale === 'fr' ? 'Comment faire' : 'How it works'} : {title}
+                  </Link>
+                </p>
+              )}
               <div className="flex flex-col gap-3.5">
                 {batch.rows.map((row, rowIndex) => (
                   // One row, one height: each column is as wide as its image's
@@ -71,13 +91,20 @@ export default function ExemplePage() {
                       >
                         <img
                           src={img.src}
-                          alt=""
+                          {...responsive(
+                            img.src,
+                            row.length > 2
+                              ? '(min-width: 560px) 25vw, 90vw'
+                              : '(min-width: 560px) 50vw, 90vw',
+                          )}
+                          alt={imageAlt(img.src, locale, title ?? '')}
                           width={img.w}
                           height={img.h}
                           // Only the first batch is above the fold; the rest cost
                           // nothing until scrolled to. Without this the page would
                           // pull every image on load.
-                          loading={batchIndex === 0 ? 'eager' : 'lazy'}
+                          loading={batchIndex === 0 && rowIndex === 0 ? 'eager' : 'lazy'}
+                          fetchPriority={batchIndex === 0 ? 'high' : 'auto'}
                           decoding="async"
                           className="h-full w-full object-cover"
                         />

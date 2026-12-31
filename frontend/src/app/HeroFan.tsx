@@ -22,6 +22,8 @@ import Link from 'next/link';
 import { ArrowRight, Image as ImageIcon } from 'react-iconly';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import { PRESETS } from '@/lib/server/generation/presets';
+import { imageAlt } from '@/lib/image-alts';
+import { responsive } from '@/lib/responsive-image';
 import { HERO_CARDS, HERO_CARD_GRADIENT, type HeroCard } from './hero-cards';
 
 // Tilt per position. The middle card stays upright and on top — it is the one
@@ -51,12 +53,18 @@ function HeroCardFace({
   label,
   tag,
   className,
+  first = false,
 }: {
   card: HeroCard;
   label: string;
   tag: string;
   className: string;
+  /** The phone's first card: the biggest picture of the first screen, so it
+   *  is asked for at once. Every other one waits until it is near — the fan
+   *  and the slider are both in the page, and only one of them shows. */
+  first?: boolean;
 }) {
+  const { locale } = useLocale();
   return (
     <div
       className={`relative overflow-hidden rounded-[22px] shadow-[0_24px_48px_-24px_rgba(23,22,31,0.45)] ${
@@ -66,7 +74,10 @@ function HeroCardFace({
       {card.src ? (
         <img
           src={card.src}
-          alt=""
+          {...responsive(card.src, '236px')}
+          alt={imageAlt(card.src, locale, label)}
+          loading={first ? 'eager' : 'lazy'}
+          fetchPriority={first ? 'high' : 'auto'}
           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
         />
       ) : (
@@ -229,6 +240,7 @@ function HeroSlider({ tag }: { tag: string }) {
               label={PRESETS[card.preset].label[locale]}
               tag={tag}
               className="h-[316px] w-[236px]"
+              first={i === 0}
             />
           </div>
         ))}

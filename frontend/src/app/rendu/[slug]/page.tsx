@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getAuthCta } from '@/lib/server/auth-disabled';
 import { requestLocale } from '@/lib/i18n/request-locale';
-import { canonicalFor, documentMetadata, SITE_URL } from '@/lib/seo';
+import { documentMetadata, SITE_URL } from '@/lib/seo';
+import { breadcrumbList, graph, webPage } from '@/lib/structured-data';
+import { imageAlt } from '@/lib/image-alts';
+import { JsonLd } from '@/components/JsonLd';
 import { getUseCase, USE_CASES, useCasePath } from '../use-cases';
 import { UseCaseClient } from '../UseCaseClient';
 import { UC } from '../copy';
@@ -41,56 +44,35 @@ export default async function UseCasePage({ params }: { params: Promise<{ slug: 
 
   // The trail back to the hub, and the page's own questions — the same ones
   // the page shows, so the answers published here stay true by construction.
-  const graph = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: UC.home[locale], item: `${SITE_URL}/` },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: UC.backToHub[locale],
-            item: canonicalFor('/rendu'),
-          },
-          { '@type': 'ListItem', position: 3, name: uc.h1[locale] },
-        ],
+  const path = useCasePath(slug);
+  const data = graph(
+    breadcrumbList(locale, [
+      { name: UC.backToHub[locale], path: '/rendu' },
+      { name: uc.h1[locale] },
+    ]),
+    webPage({ path, ...uc.seo[locale], dateModified: uc.lastModified }, locale, {
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}${uc.hero.after.src}`,
+        width: uc.hero.after.w,
+        height: uc.hero.after.h,
+        caption: imageAlt(uc.hero.after.src, locale, uc.h1[locale]),
       },
-      {
-        '@type': 'WebPage',
-        '@id': canonicalFor(useCasePath(slug)),
-        url: canonicalFor(useCasePath(slug)),
-        name: uc.seo[locale].title,
-        description: uc.seo[locale].description,
-        inLanguage: locale,
-        isPartOf: { '@id': `${SITE_URL}/#website` },
-        primaryImageOfPage: {
-          '@type': 'ImageObject',
-          url: `${SITE_URL}${uc.hero.after.src}`,
-          width: uc.hero.after.w,
-          height: uc.hero.after.h,
-        },
-      },
-      {
-        '@type': 'FAQPage',
-        inLanguage: locale,
-        mainEntity: uc.faq.map((item) => ({
-          '@type': 'Question',
-          name: item.q[locale],
-          acceptedAnswer: { '@type': 'Answer', text: item.a[locale] },
-        })),
-      },
-    ],
-  };
+    }),
+    {
+      '@type': 'FAQPage',
+      inLanguage: locale,
+      mainEntity: uc.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q[locale],
+        acceptedAnswer: { '@type': 'Answer', text: item.a[locale] },
+      })),
+    },
+  );
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        // JSON, not code: `<` escaped so no text in it can close the tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}
-      />
+      <JsonLd data={data} />
       <UseCaseClient slug={slug} ctaHref={getAuthCta()} />
     </>
   );

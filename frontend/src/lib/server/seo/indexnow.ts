@@ -21,21 +21,20 @@
  * the crawler sooner.
  */
 import 'server-only';
-import { canonicalFor, canonicalUrl, INDEXED_PAGES, SITE_URL } from '@/lib/seo';
+import { INDEXED_PAGES, indexUrl, SEO_PATHS, SITE_URL } from '@/lib/seo';
 import { USE_CASES, useCasePath } from '@/app/rendu/use-cases';
 
 /**
  * Every address worth indexing — the same list the sitemap publishes, built
  * from the same sources so the two cannot drift (a test compares them).
- * Only the bare addresses: the `?lang=` variants are the hreflang group of
- * these, not pages of their own.
+ * The bare address and the French one; `?lang=en` is a copy of the bare one.
  */
 export function indexableUrls(): string[] {
   return [
-    ...INDEXED_PAGES.map((page) => canonicalUrl(page)),
-    canonicalFor('/rendu'),
-    ...USE_CASES.map((uc) => canonicalFor(useCasePath(uc.slug))),
-  ];
+    ...INDEXED_PAGES.map((page) => SEO_PATHS[page]),
+    '/rendu',
+    ...USE_CASES.map((uc) => useCasePath(uc.slug)),
+  ].flatMap((path) => [indexUrl(path, 'en'), indexUrl(path, 'fr')]);
 }
 
 /** Matches `public/<key>.txt`. Public on purpose — it proves ownership. */

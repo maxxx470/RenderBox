@@ -15,6 +15,8 @@
 // studio grounds were lifted to pure white and the picture is multiplied onto
 // the card, so white becomes the card's own grey; the red one was colour-matched
 // to the card and its edges fade out. 4:3 WebP in /public/metiers.
+import { useLocale } from '@/lib/i18n/LocaleContext';
+import { imageAlt } from '@/lib/image-alts';
 import { Reveal } from './Reveal';
 
 /** The lifted card: the brand red with its pink glow, as on the dashboard's red card. */
@@ -30,6 +32,7 @@ export interface AudienceCardData {
 }
 
 export function AudienceCards({ cards }: { cards: AudienceCardData[] }) {
+  const { locale } = useLocale();
   return (
     <div className="grid grid-cols-1 gap-5 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4">
       {cards.map((card, i) => {
@@ -62,8 +65,7 @@ export function AudienceCards({ cards }: { cards: AudienceCardData[] }) {
               <div>
                 <img
                   src={card.image}
-                  alt=""
-                  aria-hidden
+                  alt={imageAlt(card.image, locale, card.title)}
                   loading="lazy"
                   draggable={false}
                   className={`aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.04] ${lead ? '[mask-image:radial-gradient(ellipse_68%_62%_at_50%_40%,#000_52%,transparent_100%)]' : 'mix-blend-multiply [mask-image:linear-gradient(90deg,transparent_0%,#000_14%,#000_86%,transparent_100%)]'}`}
