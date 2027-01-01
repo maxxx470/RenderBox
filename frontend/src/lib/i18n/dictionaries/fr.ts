@@ -1306,7 +1306,7 @@ const fr = {
   'landing.beforeAfterLabelBefore': 'Esquisse',
   'landing.beforeAfterLabelAfter': 'Rendu RenderPro',
   'landing.possiblesEyebrow': 'Galerie',
-  'landing.possiblesTitle': 'Ce que tu peux faire avec RenderPro',
+  'landing.possiblesTitle': 'Ce que vous pouvez faire avec RenderPro',
   'landing.possiblesBody':
     'Rendus, coupes, planches de présentation, axonométries : quelques exemples réalisés avec RenderPro.',
   'landing.possiblesAlt': 'Rendu architectural réalisé avec RenderPro',
