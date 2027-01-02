@@ -12,12 +12,16 @@
 // (`paymentUrl`), where they pay by card, mobile money or crypto. The
 // customer comes back to /paiement/retour, which asks our server — never the
 // browser — whether the order is paid.
+// In the few countries Maketou covers badly the server opens Chariow's page
+// instead (2027-01-02, CHARIOW_COUNTRIES); the phone is then required. The
+// customer is never told of the choice.
 import { useCallback, useEffect, useState } from 'react';
 import { CloseSquare } from 'react-iconly';
 import { BrandMark } from '@/components/BrandMark';
 import { api, ApiError } from '@/lib/api';
 import type { PricingTierId } from '@/lib/pricing-tiers';
 import { useLocale } from '@/lib/i18n/LocaleContext';
+import { paysOnChariow } from '@/lib/payment-methods';
 import { localPhone, PHONE_COUNTRIES } from '@/lib/phone-countries';
 
 /** What the checkout route answers. */
@@ -159,9 +163,12 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
 
   const phone = localPhone(form.phone, form.country);
   // The phone is optional (Maketou asks only for the names), but one that
-  // was typed must at least look like a number.
+  // was typed must at least look like a number. Chariow cannot do without it.
+  const phoneRequired = paysOnChariow(form.country, promo);
   const valid =
-    !!form.firstName.trim() && !!form.lastName.trim() && (phone.length === 0 || phone.length >= 6);
+    !!form.firstName.trim() &&
+    !!form.lastName.trim() &&
+    (phone.length >= 6 || (phone.length === 0 && !phoneRequired));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -262,7 +269,7 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
           </label>
         </div>
         <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-[#3D3B49]">
-          {t('paiement.phoneOptional')}
+          {t(phoneRequired ? 'paiement.phone' : 'paiement.phoneOptional')}
           <span className="flex gap-2">
             <select
               aria-label={t('paiement.country')}
@@ -282,6 +289,7 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
               inputMode="tel"
               autoComplete="tel-national"
               maxLength={30}
+              required={phoneRequired}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </span>

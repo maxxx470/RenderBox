@@ -65,7 +65,7 @@ describe('POST /api/payments/checkout — guards', () => {
     expect(prismaMock.order.create).not.toHaveBeenCalled();
   });
 
-  it('never opens a Chariow checkout any more, even with its keys set', async () => {
+  it('503 without Maketou even with Chariow’s keys: it covers a few countries only', async () => {
     vi.stubEnv('MAKETOU_API_KEY', '');
     vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
     vi.stubEnv('CHARIOW_WEBHOOK_SECRET', 'whsec_x');
@@ -338,5 +338,131 @@ describe('POST /api/payments/checkout — Maketou', () => {
     expect(res.status).toBe(503);
     expect(((await res.json()) as { code: string }).code).toBe('PAYMENT_RESULT_UNKNOWN');
     expect(prismaMock.order.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/payments/checkout — Chariow for the countries Maketou covers badly', () => {
+  const MOROCCO = {
+    firstName: 'Sara',
+    lastName: 'Alami',
+    phone: '+212 612 345 678',
+    country: 'MA',
+  };
+
+  const chariowReply = (data: unknown, status = 200) =>
+    new Response(JSON.stringify({ data }), { status });
+  const PAYMENT = {
+    step: 'payment',
+    purchase: { id: 'SALE1', status: 'awaiting_payment' },
+    payment: { checkout_url: 'https://checkout.example/cs_1' },
+  };
+  const maketouReply = () =>
+    new Response(
+      JSON.stringify({
+        cart: { id: 'cart-1', status: 'waiting_payment', customerInfo: {} },
+        redirectUrl: 'https://checkout.example/py_1',
+      }),
+      { status: 201 },
+    );
+  const urls = (f: ReturnType<typeof vi.fn>) =>
+    f.mock.calls.map((c) => new URL(String((c as unknown[])[0])).host);
+
+  beforeEach(() => {
+    vi.stubEnv('CHARIOW_API_KEY', 'sk_live_x');
+    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', 'whsec_x');
+    prismaMock.user.findUnique.mockResolvedValue({
+      id: 'user-1',
+      email: 'me@example.com',
+      name: 'Me',
+      phone: null,
+    } as never);
+    prismaMock.user.update.mockResolvedValue({} as never);
+    prismaMock.order.create.mockResolvedValue({ id: 'order-1' } as never);
+    prismaMock.order.update.mockResolvedValue({} as never);
+  });
+
+  it('opens Chariow for MA, TD, CF and MG', async () => {
+    for (const country of ['MA', 'TD', 'CF', 'MG']) {
+      prismaMock.order.create.mockClear();
+      const f = vi.fn(async () => chariowReply(PAYMENT));
+      vi.stubGlobal('fetch', f);
+      const res = await POST(
+        makeReq({ tier: 'decouverte', customer: { ...MOROCCO, phone: '612345678', country } }),
+      );
+      expect(res.status).toBe(201);
+      expect(await res.json()).toMatchObject({
+        orderId: 'order-1',
+        sessionId: 'SALE1',
+        paymentUrl: 'https://checkout.example/cs_1',
+        amount: 6000,
+      });
+      expect(urls(f)).toEqual(['api.chariow.com']);
+      expect(prismaMock.order.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ provider: 'chariow', amount: 6000, currency: 'XOF' }),
+        }),
+      );
+    }
+  });
+
+  it('sends the phone without its dial code, and the order id', async () => {
+    const f = vi.fn(async () => chariowReply(PAYMENT));
+    vi.stubGlobal('fetch', f);
+    await POST(makeReq({ tier: 'pro', customer: MOROCCO }));
+    const init = (f.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      product_id: 'prd_hhzu7a9q',
+      phone: { number: '612345678', country_code: 'MA' },
+      redirect_url: 'https://www.renderpro.app/paiement/retour?orderId=order-1',
+      custom_metadata: { order_id: 'order-1', tier: 'pro' },
+    });
+  });
+
+  it('every other country stays on Maketou', async () => {
+    for (const country of ['TG', 'CM', 'FR', 'NE']) {
+      const f = vi.fn(async () => maketouReply());
+      vi.stubGlobal('fetch', f);
+      await POST(makeReq({ tier: 'standard', customer: { ...MOROCCO, country } }));
+      expect(urls(f)).toEqual(['api.maketou.net']);
+    }
+  });
+
+  it('a promo code keeps the customer on Maketou, at the reduced price', async () => {
+    prismaMock.order.count.mockResolvedValueOnce(0 as never);
+    const f = vi.fn(async () => maketouReply());
+    vi.stubGlobal('fetch', f);
+    await POST(makeReq({ tier: 'decouverte', customer: MOROCCO, promoCode: 'CYRILLE20' }));
+    expect(urls(f)).toEqual(['api.maketou.net']);
+    const init = (f.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toMatchObject({ customerPrice: 4800 });
+  });
+
+  it('goes to Maketou without Chariow’s keys, or without a phone', async () => {
+    const f = vi.fn(async () => maketouReply());
+    vi.stubGlobal('fetch', f);
+    await POST(makeReq({ tier: 'standard', customer: { ...MOROCCO, phone: '' } }));
+    vi.stubEnv('CHARIOW_API_KEY', '');
+    await POST(makeReq({ tier: 'standard', customer: MOROCCO }));
+    expect(urls(f)).toEqual(['api.maketou.net', 'api.maketou.net']);
+  });
+
+  it.each([
+    ['a refusal', () => chariowReply(null, 422), true],
+    ['a repeat purchase', () => chariowReply({ step: 'already_purchased' }), true],
+    ['an outage', () => chariowReply(null, 503), false],
+  ])('falls back to Maketou on %s', async (_name, reply, closed) => {
+    const f = vi.fn().mockImplementationOnce(async () => reply());
+    f.mockImplementation(async () => maketouReply());
+    vi.stubGlobal('fetch', f);
+    const res = await POST(makeReq({ tier: 'standard', customer: MOROCCO }));
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { paymentUrl: string }).paymentUrl).toBe(
+      'https://checkout.example/py_1',
+    );
+    expect(urls(f)).toEqual(['api.chariow.com', 'api.maketou.net']);
+    const failed = prismaMock.order.update.mock.calls.filter(
+      (c) => (c[0] as { data: { status?: string } }).data.status === 'FAILED',
+    );
+    expect(failed).toHaveLength(closed ? 1 : 0);
   });
 });

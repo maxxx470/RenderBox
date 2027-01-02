@@ -18,6 +18,8 @@ export const PHONE_COUNTRIES: readonly { code: string; dial: string }[] = [
   { code: 'GN', dial: '224' },
   { code: 'TD', dial: '235' },
   { code: 'MG', dial: '261' },
+  { code: 'CF', dial: '236' },
+  { code: 'MA', dial: '212' },
   { code: 'FR', dial: '33' },
   { code: 'BE', dial: '32' },
   { code: 'CH', dial: '41' },

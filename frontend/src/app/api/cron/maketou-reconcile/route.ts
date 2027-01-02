@@ -7,6 +7,9 @@
 //
 // It credits nothing itself: reconcileMaketouOrder is the single « credit at
 // most once » path, shared with the webhook and the return page.
+//
+// Since 2027-01-02 it re-reads the Chariow sales too (CHARIOW_COUNTRIES):
+// Cash Plus is often paid at an agency, long after the tab was closed.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -15,6 +18,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifyCronSecret } from '@/lib/server/cron/auth';
 import { withLease } from '@/lib/server/leader-lease';
+import { isChariowConfigured, reconcileChariowOrder } from '@/lib/server/payments/chariow';
 import {
   isMaketouApiConfigured,
   MaketouApiError,
@@ -34,6 +38,7 @@ const LOOKBACK_MS = 3 * 24 * 60 * 60 * 1000;
 const BATCH_SIZE = 20;
 /** Stop starting new reads here, well before maxDuration (a read may take 8 s). */
 const TIME_BUDGET_MS = 18_000;
+const CHARIOW_BUDGET_MS = 12_000;
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const fail = verifyCronSecret(req);
@@ -90,6 +95,51 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           });
           // Rate limited: every further read this tick would be refused too.
           if (e instanceof MaketouApiError && e.status === 429) break;
+        }
+      }
+
+      // Chariow: a handful of countries, so one short batch, newest first.
+      if (isChariowConfigured()) {
+        const sales = await prisma.order.findMany({
+          where: {
+            provider: 'chariow',
+            status: { in: ['PENDING', 'FAILED', 'EXPIRED'] },
+            providerChargeId: { not: null },
+            createdAt: { gte: new Date(startedAt - LOOKBACK_MS) },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: BATCH_SIZE,
+          select: {
+            id: true,
+            status: true,
+            providerChargeId: true,
+            userId: true,
+            metadata: true,
+            amount: true,
+            currency: true,
+          },
+        });
+        for (const order of sales) {
+          // Chariow's timeout is 15 s: never start a read past 12 s.
+          if (Date.now() - startedAt > CHARIOW_BUDGET_MS) break;
+          try {
+            const result = await reconcileChariowOrder(prisma, order);
+            checked++;
+            if (result.changed && result.status === 'PAID') {
+              paid++;
+              log.warn('maketou-reconcile: Chariow payment missed by the Pulse, now credited', {
+                orderId: order.id,
+                previousStatus: order.status,
+                requestId: ctx.requestId,
+              });
+            }
+          } catch (e) {
+            log.warn('maketou-reconcile: Chariow sale not read, next tick asks again', {
+              orderId: order.id,
+              err: String(e),
+              requestId: ctx.requestId,
+            });
+          }
         }
       }
       log.info('maketou-reconcile tick', {

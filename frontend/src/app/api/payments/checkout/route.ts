@@ -2,9 +2,12 @@
 // Creates a PENDING Order for that tier's fixed XOF amount and opens a
 // MAKETOU cart for it — every new checkout since 2026-12-13 (owner: the
 // whole checkout moves from Chariow to Maketou, whose hosted page offers
-// bank cards, mobile money and crypto). Chariow orders opened before still
-// settle through their own webhook and /api/payments/verify; no new Chariow
-// checkout is created here.
+// bank cards, mobile money and crypto).
+//
+// Except in the few countries Maketou covers badly (CHARIOW_COUNTRIES,
+// 2027-01-02): there the same click opens CHARIOW's page. Anything Chariow
+// cannot take — a promo code, no phone, a refusal, a repeat purchase, missing
+// keys — falls back to Maketou, so nobody is left without a payment page.
 //
 // Maketou needs a first and a last name (the phone is optional), so the
 // first call answers 422 CUSTOMER_DETAILS_REQUIRED with what the account
@@ -26,6 +29,13 @@ import { getTierAmount, withFailureReason } from '@/lib/server/payments/order-he
 import { applyPromo } from '@/lib/server/payments/promo';
 import { getPricingTier, type PricingTierId } from '@/lib/pricing-tiers';
 import { createLogger } from '@/lib/server/logger';
+import {
+  chariowCheckout,
+  isChariowCertainRefusal,
+  isChariowConfigured,
+  isCompleteCustomer,
+} from '@/lib/server/payments/chariow';
+import { paysOnChariow } from '@/lib/payment-methods';
 import {
   isMaketouCertainRefusal,
   isMaketouConfigured,
@@ -161,6 +171,16 @@ async function maketouCheckoutResponse(
     ...(phone ? { phone } : {}),
   };
 
+  if (paysOnChariow(country, promoCode) && isChariowConfigured()) {
+    const chariow = await chariowCheckoutResponse(req, requestId, user, tier, {
+      firstName: given.firstName,
+      lastName: given.lastName,
+      phone: local,
+      country,
+    });
+    if (chariow) return chariow;
+  }
+
   // Checked here again, whatever the dialog showed: a refused code stops the
   // checkout rather than silently charge the full price.
   const promo = promoCode ? await applyPromo(prisma, user.id, tier, promoCode) : null;
@@ -259,5 +279,102 @@ async function maketouCheckoutResponse(
       { code: 'PAYMENT_RESULT_UNKNOWN', message: 'Could not confirm the checkout — please retry' },
       { status: 503, headers },
     );
+  }
+}
+
+/**
+ * The Chariow path, for CHARIOW_COUNTRIES only. Returns null when Chariow
+ * certainly opened nothing payable: its Order is closed and the caller goes
+ * on with Maketou.
+ */
+async function chariowCheckoutResponse(
+  req: NextRequest,
+  requestId: string,
+  user: { id: string; email: string; phone: string | null },
+  tier: PricingTierId,
+  customer: { firstName: string; lastName: string; phone: string; country: string },
+): Promise<NextResponse | null> {
+  if (!isCompleteCustomer(customer)) return null;
+  const headers = { 'x-request-id': requestId };
+  const amount = getTierAmount(tier);
+  const phone = internationalPhone(customer.phone, customer.country) ?? customer.phone;
+  const metadata = { tier };
+  const order = await prisma.order.create({
+    data: {
+      userId: user.id,
+      amount,
+      currency: 'XOF',
+      status: 'PENDING',
+      customerEmail: user.email,
+      customerName: `${customer.firstName} ${customer.lastName}`.trim(),
+      customerPhone: phone,
+      provider: 'chariow',
+      metadata,
+      expiresAt: new Date(Date.now() + ORDER_EXPIRY_MS),
+    },
+    select: { id: true },
+  });
+  if (!user.phone) {
+    await prisma.user.update({ where: { id: user.id }, data: { phone } }).catch(() => undefined);
+  }
+  const giveUp = async (reason: string): Promise<null> => {
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: 'FAILED', metadata: withFailureReason(metadata, reason) },
+    });
+    return null;
+  };
+
+  const appUrl = (process.env.APP_URL ?? req.nextUrl.origin).replace(/\/+$/, '');
+  const returnUrl = `${appUrl}/paiement/retour?orderId=${order.id}`;
+  try {
+    const result = await chariowCheckout({
+      tier,
+      email: user.email,
+      customer,
+      orderId: order.id,
+      redirectUrl: returnUrl,
+    });
+    if (result.step === 'already_purchased') {
+      log.warn('chariow checkout: already_purchased, going to Maketou', {
+        orderId: order.id,
+        tier,
+        requestId,
+      });
+      return await giveUp('chariow:checkout_already_purchased');
+    }
+    // `completed` never happens for a paid product; the return page verifies
+    // the order either way.
+    const paymentUrl = result.step === 'payment' ? result.checkoutUrl : returnUrl;
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentUrl, ...(result.saleId ? { providerChargeId: result.saleId } : {}) },
+    });
+    return NextResponse.json(
+      {
+        orderId: order.id,
+        sessionId: result.saleId,
+        embedUrl: null,
+        embedToken: null,
+        paymentUrl,
+        integrationMode: 'redirect',
+        amount,
+        currency: 'XOF',
+        credits: getPricingTier(tier)?.creditsPerMonth ?? null,
+      },
+      { status: 201, headers },
+    );
+  } catch (e) {
+    log.warn('chariow checkout failed', {
+      orderId: order.id,
+      country: customer.country,
+      err: String(e),
+      requestId,
+    });
+    if (isChariowCertainRefusal(e)) return await giveUp('chariow:checkout_refused');
+    // A timeout, a network error, a 5xx: no page was given to the customer, so
+    // nothing can be paid on it. The Order stays PENDING and expires; the
+    // customer goes on with Maketou rather than see an error.
+    return null;
   }
 }

@@ -15,6 +15,13 @@ vi.mock('@/lib/server/payments/maketou', async () => ({
   )),
   reconcileMaketouOrder: reconcile,
 }));
+const reconcileChariow = vi.fn();
+vi.mock('@/lib/server/payments/chariow', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/server/payments/chariow')>(
+    '@/lib/server/payments/chariow',
+  )),
+  reconcileChariowOrder: reconcileChariow,
+}));
 
 const order = (id: string, status = 'PENDING') => ({
   id,
@@ -77,6 +84,18 @@ describe('POST /api/cron/maketou-reconcile', () => {
       await call();
     }
     expect(new Set(reconcile.mock.calls.map((c) => c[1].id)).size).toBe(45);
+  });
+
+  it('re-reads the Chariow sales too, and credits the one paid later at an agency', async () => {
+    vi.stubEnv('CHARIOW_API_KEY', 'sk');
+    vi.stubEnv('CHARIOW_WEBHOOK_SECRET', 'whsec');
+    findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([order('x'), order('y', 'EXPIRED')]);
+    reconcileChariow
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValueOnce({ changed: true, status: 'PAID' });
+    expect(await (await call()).json()).toEqual({ ok: true, checked: 1, paid: 1 });
+    expect(findMany.mock.calls[1]![0].where.provider).toBe('chariow');
+    expect(reconcile).not.toHaveBeenCalled();
   });
 
   it('checks nothing without the Maketou key', async () => {

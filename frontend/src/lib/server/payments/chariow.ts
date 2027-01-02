@@ -1,10 +1,10 @@
 /**
  * Chariow provider — RenderPro's payment integration from 2026-11-28
  * (owner: « on va remplacer Moneriz par Chariow ») to 2026-12-13, when every
- * NEW checkout moved to Maketou (maketou.ts). Kept so the orders already
- * opened on Chariow still settle: the Pulse (/api/webhooks/chariow) and
- * /api/payments/verify still call reconcileChariowOrder below;
- * `chariowCheckout` is no longer called by the checkout route.
+ * NEW checkout moved to Maketou (maketou.ts). Back since 2027-01-02 for the
+ * few countries Maketou covers badly (CHARIOW_COUNTRIES in
+ * lib/payment-methods.ts). The Pulse (/api/webhooks/chariow) and
+ * /api/payments/verify settle its orders through reconcileChariowOrder below.
  *
  * The contract (chariow.dev, read 2026-11-28):
  *   1. POST /v1/checkout { product_id, email, first_name, last_name,
