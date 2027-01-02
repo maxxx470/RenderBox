@@ -11,6 +11,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { Mailer } from '@/lib/server/email';
 import { localeForCountryText } from '@/lib/i18n/geo-locale';
 import { SITE_URL } from '@/lib/seo';
+import { splitImages } from './images';
 
 export const SUPPORT_SUBJECT_MAX = 150;
 
@@ -21,6 +22,10 @@ const COPY = {
     subject: 'RenderPro a répondu à votre message',
     hello: 'Bonjour',
     button: 'Répondre sur RenderPro',
+    images: (n: number) =>
+      n > 1
+        ? `📷 ${n} images accompagnent ce message : ouvrez-le sur RenderPro pour les voir.`
+        : '📷 Une image accompagne ce message : ouvrez-le sur RenderPro pour la voir.',
     yours: (d: string) => `Votre message du ${d} :`,
     footer:
       'Pour nous répondre, utilisez le bouton ci-dessus : votre réponse arrive directement dans notre messagerie.',
@@ -29,6 +34,10 @@ const COPY = {
     subject: 'RenderPro replied to your message',
     hello: 'Hello',
     button: 'Reply on RenderPro',
+    images: (n: number) =>
+      n > 1
+        ? `📷 ${n} pictures come with this message: open it on RenderPro to see them.`
+        : '📷 A picture comes with this message: open it on RenderPro to see it.',
     yours: (d: string) => `Your message of ${d}:`,
     footer: 'To answer us, use the button above: your reply goes straight to our inbox.',
   },
@@ -147,11 +156,15 @@ export async function emailSupportReply(
     select: { body: true, createdAt: true },
   });
   const locale = localeForCountryText(user.country) as Locale;
+  const lang: Locale = locale === 'fr' ? 'fr' : 'en';
+  const { body: text, stored } = splitImages({ body: reply.body, fromAdmin: true });
   const mail = buildSupportReplyEmail({
-    locale: locale === 'fr' ? 'fr' : 'en',
+    locale: lang,
     name: user.name,
     subject: input.subject,
-    body: reply.body,
+    body: [text, stored.length > 0 ? COPY[lang].images(stored.length) : '']
+      .filter(Boolean)
+      .join('\n\n'),
     quoted: quoted ?? [],
   });
   await mailer.send({ to: user.email, ...mail });

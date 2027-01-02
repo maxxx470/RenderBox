@@ -15,6 +15,9 @@ import 'server-only';
 import type { PrismaClient } from '@prisma/client';
 import { createNotification } from '@/lib/server/notifications';
 import { logAdminAction } from '@/lib/server/admin/audit';
+import { log } from '@/lib/server/observability/log';
+import { deleteBlobs } from '@/lib/server/upload/vercel-blob-client';
+import { splitImages, withImages } from './images';
 
 export const SUPPORT_MAX_LENGTH = 2000;
 /** A user may send this many messages per hour — enough to talk, not to flood. */
@@ -31,9 +34,17 @@ export interface SupportMessageView {
   body: string;
   createdAt: Date;
   readAt: Date | null;
+  /** How many pictures come with it (/api/support/images/[id]/[0…]). */
+  images: number;
 }
 
 const VIEW = { id: true, fromAdmin: true, body: true, createdAt: true, readAt: true } as const;
+
+/** A stored message as a client may see it: its pictures counted, not addressed. */
+function view(row: Omit<SupportMessageView, 'images'>): SupportMessageView {
+  const { body, stored } = splitImages(row);
+  return { ...row, body, images: stored.length };
+}
 
 async function conversation(prisma: PrismaClient, userId: string): Promise<SupportMessageView[]> {
   const rows = await prisma.supportMessage.findMany({
@@ -42,7 +53,7 @@ async function conversation(prisma: PrismaClient, userId: string): Promise<Suppo
     take: SHOWN,
     select: VIEW,
   });
-  return rows.reverse();
+  return rows.reverse().map(view);
 }
 
 /**
@@ -56,7 +67,12 @@ export async function purgeAnsweredMessages(
   now = new Date(),
 ): Promise<number> {
   const cut = new Date(now.getTime() - SUPPORT_KEEP_AFTER_ANSWER_MS);
-  return prisma.$executeRaw`
+  // The pictures of the answers about to go: the files go with them.
+  const withPictures =
+    (await prisma.$queryRaw<{ body: string }[]>`
+      SELECT "body" FROM "SupportMessage"
+      WHERE "fromAdmin" = true AND "createdAt" <= ${cut} AND "body" LIKE '%[[rp-image:%'`) ?? [];
+  const deleted = await prisma.$executeRaw`
     DELETE FROM "SupportMessage" m
     USING (
       SELECT "userId", MAX("createdAt") AS "until"
@@ -65,6 +81,13 @@ export async function purgeAnsweredMessages(
       GROUP BY "userId"
     ) a
     WHERE m."userId" = a."userId" AND m."createdAt" <= a."until"`;
+  const files = withPictures.flatMap((m) => splitImages({ body: m.body, fromAdmin: true }).stored);
+  if (files.length > 0) {
+    await deleteBlobs(files).catch((err: unknown) => {
+      log.warn('support pictures not deleted', { count: files.length, err: String(err) });
+    });
+  }
+  return deleted;
 }
 
 /** The user's conversation; the team's answers — and their bell notifications — become read. */
@@ -103,7 +126,7 @@ export async function postUserMessage(
     data: { userId, body, fromAdmin: false },
     select: VIEW,
   });
-  return { kind: 'OK', message };
+  return { kind: 'OK', message: view(message) };
 }
 
 export interface SupportThread {
@@ -147,7 +170,7 @@ export async function listThreads(
       userId: m.userId,
       name: m.user.name,
       email: m.user.email,
-      lastBody: m.body,
+      lastBody: splitImages(m).body || '📷',
       lastFromAdmin: m.fromAdmin,
       lastAt: m.createdAt,
       unread: unreadBy.get(m.userId) ?? 0,
@@ -193,11 +216,13 @@ export async function replyAsAdmin(
     adminId: string;
     userId: string;
     body: string;
+    /** Stored addresses of the pictures sent with it (support/images.ts). */
+    images?: string[];
     /** Where the admin answered from, for the audit log. */
     from?: { ip?: string; userAgent?: string };
   },
 ): Promise<SupportMessageView | null> {
-  const { adminId, userId, body } = input;
+  const { adminId, userId, body, images = [] } = input;
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
       where: { id: userId },
@@ -220,7 +245,7 @@ export async function replyAsAdmin(
       select: { createdAt: true },
     });
     const message = await tx.supportMessage.create({
-      data: { userId, body, fromAdmin: true, adminId },
+      data: { userId, body: withImages(body, images), fromAdmin: true, adminId },
       select: VIEW,
     });
     await createNotification(tx as unknown as PrismaClient, {
@@ -229,7 +254,7 @@ export async function replyAsAdmin(
       // The brand as the title: it reads the same in both languages, and the
       // answer itself (written in the user's language) is the body.
       title: 'RenderPro',
-      body: body.length > 140 ? `${body.slice(0, 139)}…` : body,
+      body: body.length > 140 ? `${body.slice(0, 139)}…` : body || '📷',
       data: { messageId: message.id },
       dedupeKey: `support-reply:${message.id}`,
     });
@@ -242,11 +267,12 @@ export async function replyAsAdmin(
       metadata: {
         messageId: message.id,
         length: body.length,
+        ...(images.length > 0 ? { images: images.length } : {}),
         from: user.email,
         answeredSentAt: (answered ?? []).map((m) => m.createdAt.toISOString()),
       },
     });
-    return message;
+    return view(message);
   });
 }
 

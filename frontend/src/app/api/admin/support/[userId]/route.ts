@@ -5,6 +5,7 @@
 export const runtime = 'nodejs';
 
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { verifyCsrf } from '@/lib/server/auth';
@@ -16,11 +17,18 @@ import { makeRequestContext, withRequestContext } from '@/lib/server/observabili
 import { SUPPORT_MAX_LENGTH, readThreadAsAdmin, replyAsAdmin } from '@/lib/server/support/messages';
 import { SUPPORT_SUBJECT_MAX, emailSupportReply } from '@/lib/server/support/reply-email';
 import { createMailer } from '@/lib/server/email';
+import { SUPPORT_MAX_IMAGES } from '@/lib/server/support/images';
+import { checkImageFile } from '@/lib/server/upload/check-image-file';
+import {
+  StorageNotConfiguredError,
+  deleteBlobs,
+  uploadBuffer,
+} from '@/lib/server/upload/vercel-blob-client';
 import { log } from '@/lib/server/observability/log';
 
 const Body = z
   .object({
-    body: z.string().trim().min(1).max(SUPPORT_MAX_LENGTH),
+    body: z.string().trim().max(SUPPORT_MAX_LENGTH),
     subject: z.string().trim().max(SUPPORT_SUBJECT_MAX).optional(),
   })
   .strict();
@@ -57,18 +65,77 @@ export async function POST(
     const limited = await enforceAdminRateLimit(auth.admin.id);
     if (limited) return limited;
 
-    const parsed = Body.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) {
+    // With pictures (2027-01-02) the answer comes as a form: body, subject,
+    // and up to SUPPORT_MAX_IMAGES files named « images ».
+    let raw: unknown;
+    let files: File[] = [];
+    if ((req.headers.get('content-type') ?? '').startsWith('multipart/form-data')) {
+      const form = await req.formData().catch(() => null);
+      const text = (k: string) => {
+        const v = form?.get(k);
+        return typeof v === 'string' ? v : undefined;
+      };
+      files = (form?.getAll('images') ?? []).filter((f): f is File => f instanceof File);
+      const subject = text('subject');
+      raw = form ? { body: text('body') ?? '', ...(subject ? { subject } : {}) } : null;
+    } else {
+      raw = await req.json().catch(() => null);
+    }
+    const parsed = Body.safeParse(raw);
+    if (
+      !parsed.success ||
+      files.length > SUPPORT_MAX_IMAGES ||
+      (!parsed.data.body && files.length === 0)
+    ) {
       return NextResponse.json({ error: 'VALIDATION_FAILED' }, { status: 400, headers });
     }
     const { userId } = await ctx.params;
+
+    // Every file is checked before any is stored. The team's own pictures, for
+    // one person: no moderation subscription needed, as for a render reference.
+    const checked: { buffer: Buffer; mimeType: string }[] = [];
+    for (const file of files) {
+      const check = await checkImageFile(
+        file,
+        reqCtx.requestId,
+        'support image',
+        'send-unmoderated',
+      );
+      if (!check.ok) return check.res;
+      checked.push(check);
+    }
+    const images: string[] = [];
+    const dropImages = () =>
+      images.length > 0 ? deleteBlobs(images).catch(() => undefined) : Promise.resolve();
+    try {
+      for (const c of checked) {
+        const ext = c.mimeType.replace('image/', '').replace('jpeg', 'jpg');
+        const { blobUrl } = await uploadBuffer(
+          `renderbox/support/${userId}/${randomUUID()}.${ext}`,
+          c.buffer,
+          c.mimeType,
+        );
+        images.push(blobUrl);
+      }
+    } catch (err) {
+      await dropImages();
+      if (err instanceof StorageNotConfiguredError) {
+        return NextResponse.json({ error: 'STORAGE_NOT_CONFIGURED' }, { status: 503, headers });
+      }
+      throw err;
+    }
+
     const message = await replyAsAdmin(prisma, {
       adminId: auth.admin.id,
       userId,
       body: parsed.data.body,
+      images,
       from: auditRequestInfo(req.headers),
     });
-    if (!message) return NextResponse.json({ error: 'USER_NOT_FOUND' }, { status: 404, headers });
+    if (!message) {
+      await dropImages();
+      return NextResponse.json({ error: 'USER_NOT_FOUND' }, { status: 404, headers });
+    }
 
     // The same answer by e-mail (2026-12-12). The answer is already stored and
     // notified: a mail that does not leave never undoes it, the page says so.

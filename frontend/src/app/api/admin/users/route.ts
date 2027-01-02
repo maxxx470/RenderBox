@@ -63,6 +63,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const q = (url.searchParams.get('q') ?? '').slice(0, Q_MAX).trim();
     const status = url.searchParams.get('status');
     const role = url.searchParams.get('role');
+    // ?paid=1 (2027-01-02, owner): only the accounts that paid RenderPro at
+    // least once, whatever the plan.
+    const paid = url.searchParams.get('paid') === '1';
     const cursor = decodeCursor(url.searchParams.get('cursor'));
 
     // Phase 6 — "DELETED" is a virtual status value layered over the
@@ -85,6 +88,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         ? { deletedAt: { not: null } }
         : { ...(status ? { status } : {}), deletedAt: null }),
       ...(role ? { role } : {}),
+      ...(paid ? { orders: { some: { status: 'PAID' } } } : {}),
       ...cursorWhere(cursor),
     };
 

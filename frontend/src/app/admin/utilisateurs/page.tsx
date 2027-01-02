@@ -51,10 +51,12 @@ interface UsersPage {
   nextCursor: string | null;
 }
 
-const STATUS_FILTERS = ['', 'ACTIVE', 'SUSPENDED', 'DELETED'] as const;
+// PAID is not a status: the accounts that bought at least one plan (?paid=1).
+const STATUS_FILTERS = ['', 'PAID', 'ACTIVE', 'SUSPENDED', 'DELETED'] as const;
 
 const FILTER_LABEL_KEY: Record<(typeof STATUS_FILTERS)[number], TranslationKey> = {
   '': 'admin.users.filterAll',
+  PAID: 'admin.users.filterPaid',
   ACTIVE: 'admin.users.filterActive',
   SUSPENDED: 'admin.users.filterSuspended',
   DELETED: 'admin.users.filterDeleted',
@@ -92,7 +94,8 @@ export default function AdminUsersPage() {
       try {
         const params = new URLSearchParams();
         if (q) params.set('q', q);
-        if (status) params.set('status', status);
+        if (status === 'PAID') params.set('paid', '1');
+        else if (status) params.set('status', status);
         if (opts.cursor) params.set('cursor', opts.cursor);
         const res = await api<UsersPage>(`/api/admin/users?${params.toString()}`);
         setItems((prev) => (opts.append ? [...prev, ...res.items] : res.items));

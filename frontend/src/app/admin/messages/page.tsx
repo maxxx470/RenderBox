@@ -9,9 +9,12 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Download, Send } from 'react-iconly';
+import { ArrowLeft, Download, Image as ImageIcon, Send } from 'react-iconly';
 import { api } from '@/lib/api';
 import { useLocale } from '@/lib/i18n/LocaleContext';
+import { getCsrfTokenForUpload } from '@/lib/csrf-client';
+import { SupportImages } from '@/components/SupportImages';
+import { fitForUpload } from '../../app/fit-upload';
 
 interface Thread {
   userId: string;
@@ -27,6 +30,7 @@ interface Message {
   fromAdmin: boolean;
   body: string;
   createdAt: string;
+  images?: number;
 }
 interface Conversation {
   user: {
@@ -40,6 +44,9 @@ interface Conversation {
 }
 
 const REFRESH_MS = 30_000;
+/** As on the server (support/images.ts); together under Vercel's 4.5 MB. */
+const MAX_IMAGES = 3;
+const IMAGE_FIT = { maxBytes: 1_300_000, maxEdge: 2560 };
 
 // useSearchParams needs a Suspense boundary to prerender.
 export default function AdminMessagesPage() {
@@ -76,6 +83,25 @@ function Messages() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  // The pictures waiting to go with the answer, and their previews.
+  const [images, setImages] = useState<{ file: File; url: string }[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const addImages = (files: Iterable<File>) => {
+    const pictures = [...files].filter((f) => f.type.startsWith('image/'));
+    if (pictures.length === 0) return;
+    setImages((prev) => [
+      ...prev,
+      ...pictures
+        .slice(0, Math.max(0, MAX_IMAGES - prev.length))
+        .map((file) => ({ file, url: URL.createObjectURL(file) })),
+    ]);
+  };
+  const clearImages = () =>
+    setImages((prev) => {
+      prev.forEach((i) => URL.revokeObjectURL(i.url));
+      return [];
+    });
 
   const loadThreads = useCallback(async () => {
     try {
@@ -110,6 +136,7 @@ function Messages() {
   useEffect(() => {
     setConv(null);
     setReply('');
+    clearImages();
     setSubject('');
     setSendError(false);
     setMailNotSent(false);
@@ -125,20 +152,39 @@ function Messages() {
 
   async function send() {
     const body = reply.trim();
-    if (!body || !selected || sending) return;
+    if ((!body && images.length === 0) || !selected || sending) return;
     setSending(true);
     setSendError(false);
     setMailNotSent(false);
     try {
-      const res = await api<{ message: Message; emailed?: boolean }>(
-        `/api/admin/support/${encodeURIComponent(selected)}`,
-        {
+      type Sent = { message: Message; emailed?: boolean };
+      const path = `/api/admin/support/${encodeURIComponent(selected)}`;
+      let res: Sent;
+      if (images.length > 0) {
+        // A form, not JSON: api() first renews an expired session.
+        await api('/api/admin/me');
+        const form = new FormData();
+        form.append('body', body);
+        if (subject.trim()) form.append('subject', subject.trim());
+        for (const i of images) form.append('images', await fitForUpload(i.file, IMAGE_FIT));
+        const csrf = getCsrfTokenForUpload();
+        const r = await fetch(path, {
+          method: 'POST',
+          body: form,
+          credentials: 'include',
+          headers: csrf ? { 'x-csrf-token': csrf } : {},
+        });
+        if (!r.ok) throw new Error(String(r.status));
+        res = (await r.json()) as Sent;
+      } else {
+        res = await api<Sent>(path, {
           method: 'POST',
           body: subject.trim() ? { body, subject: subject.trim() } : { body },
-        },
-      );
+        });
+      }
       setConv((c) => (c ? { ...c, messages: [...c.messages, res.message] } : c));
       setReply('');
+      clearImages();
       setSubject('');
       setMailNotSent(res.emailed === false);
       void loadThreads();
@@ -301,15 +347,18 @@ function Messages() {
                 key={m.id}
                 className={`flex flex-col gap-1 ${m.fromAdmin ? 'items-end' : 'items-start'}`}
               >
-                <div
-                  className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-relaxed ${
-                    m.fromAdmin
-                      ? 'rounded-tr-md bg-[#2948FC] text-white'
-                      : 'rounded-tl-md bg-white text-[#17161F] shadow-[0_0_0_1px_#ECECF2]'
-                  }`}
-                >
-                  {m.body}
-                </div>
+                {m.body && (
+                  <div
+                    className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-relaxed ${
+                      m.fromAdmin
+                        ? 'rounded-tr-md bg-[#2948FC] text-white'
+                        : 'rounded-tl-md bg-white text-[#17161F] shadow-[0_0_0_1px_#ECECF2]'
+                    }`}
+                  >
+                    {m.body}
+                  </div>
+                )}
+                <SupportImages messageId={m.id} count={m.images} label={t('assistant.image')} />
                 <span className="px-1 font-[family-name:var(--font-mono)] text-[10.5px] text-[#8A8896]">
                   {m.fromAdmin ? `${t('admin.msg.you')} · ` : ''}
                   {when(m.createdAt)}
@@ -341,10 +390,62 @@ function Messages() {
               aria-label={t('admin.msg.subject')}
               className="mb-2 w-full rounded-lg border border-[#DEDEE8] bg-white px-3.5 py-2 text-[13.5px] text-[#17161F] placeholder:text-[#8A8896] focus:border-[#2948FC] focus:outline-none"
             />
-            <div className="flex items-end gap-2 rounded-lg border border-[#DEDEE8] bg-white py-1.5 pl-3.5 pr-1.5 focus-within:border-[#2948FC]">
+            {images.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {images.map((i) => (
+                  <span key={i.url} className="relative">
+                    <img
+                      src={i.url}
+                      alt={i.file.name}
+                      className="h-16 w-16 rounded-lg border border-[#DEDEE8] object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        URL.revokeObjectURL(i.url);
+                        setImages((prev) => prev.filter((x) => x.url !== i.url));
+                      }}
+                      aria-label={t('admin.msg.removeImage')}
+                      title={t('admin.msg.removeImage')}
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#17161F] text-[12px] leading-none text-white"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex items-end gap-2 rounded-lg border border-[#DEDEE8] bg-white py-1.5 pl-1.5 pr-1.5 focus-within:border-[#2948FC]">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                hidden
+                onChange={(e) => {
+                  addImages(e.target.files ?? []);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={images.length >= MAX_IMAGES || sending}
+                aria-label={t('admin.msg.addImage')}
+                title={t('admin.msg.addImage')}
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#F2F2F5] hover:bg-[#E9E9EE] disabled:opacity-40"
+              >
+                <ImageIcon set="curved" size={18} primaryColor="#2948FC" />
+              </button>
               <textarea
                 value={reply}
                 onChange={(e) => setReply(e.target.value)}
+                onPaste={(e) => {
+                  // A screenshot pasted straight in.
+                  if (e.clipboardData.files.length === 0) return;
+                  e.preventDefault();
+                  addImages(e.clipboardData.files);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -359,7 +460,7 @@ function Messages() {
               />
               <button
                 type="submit"
-                disabled={!reply.trim() || sending}
+                disabled={(!reply.trim() && images.length === 0) || sending}
                 className="flex h-9 flex-shrink-0 items-center gap-2 rounded-xl bg-gradient-to-br from-[#435CFE] via-[#2948FC] to-[#1E36D6] px-3.5 text-[13px] font-semibold text-white disabled:opacity-40"
               >
                 <Send set="curved" size={15} primaryColor="#ffffff" />

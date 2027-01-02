@@ -15,6 +15,7 @@ import { CloseSquare, Send } from 'react-iconly';
 import { api, ApiError } from '@/lib/api';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import { BrandMark } from '@/components/BrandMark';
+import { SupportImages } from '@/components/SupportImages';
 import { refreshNotifications } from './NotificationsBell';
 
 const OPEN_EVENT = 'rb:open-assistant';
@@ -31,6 +32,7 @@ interface Message {
   fromAdmin: boolean;
   body: string;
   createdAt: string;
+  images?: number;
 }
 
 export function AssistantWidget() {
@@ -186,9 +188,12 @@ export function AssistantWidget() {
                 <span className="px-1 text-[11px] font-semibold text-[#1E36D6]">
                   {t('assistant.team')}
                 </span>
-                <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#17161F] shadow-[0_0_0_1px_#ECECF2]">
-                  {m.body}
-                </div>
+                {m.body && (
+                  <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#17161F] shadow-[0_0_0_1px_#ECECF2]">
+                    {m.body}
+                  </div>
+                )}
+                <SupportImages messageId={m.id} count={m.images} label={t('assistant.image')} />
                 <span className="px-1 font-[family-name:var(--font-mono)] text-[10.5px] text-[#8A8896]">
                   {when(m.createdAt)}
                 </span>

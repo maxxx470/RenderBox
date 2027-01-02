@@ -139,6 +139,15 @@ describe('/api/admin/users [Wave 1] — list', () => {
     expect((args?.select as Record<string, unknown> | undefined)?.['passwordHash']).toBeUndefined();
   });
 
+  it('GET ?paid=1 keeps only the accounts with a paid order, whatever the plan', async () => {
+    prismaMock.user.findMany.mockResolvedValue([] as never);
+    await GET(makeGet('http://test/api/admin/users?paid=1'));
+    await GET(makeGet('http://test/api/admin/users'));
+    const [paid, all] = prismaMock.user.findMany.mock.calls.map((c) => c[0]?.where);
+    expect(paid).toMatchObject({ orders: { some: { status: 'PAID' } }, deletedAt: null });
+    expect(all).not.toHaveProperty('orders');
+  });
+
   it('GET returns empty 200 (never 404) on no rows', async () => {
     prismaMock.user.findMany.mockResolvedValueOnce([] as never);
     const res = await GET(makeGet('http://test/api/admin/users'));
