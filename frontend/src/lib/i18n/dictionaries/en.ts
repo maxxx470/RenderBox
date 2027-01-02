@@ -1160,6 +1160,8 @@ const en: Record<keyof typeof fr, string> = {
   'paiement.detailsTitle': 'Your details',
   'paiement.detailsBody':
     'Payment then happens on a secure page: bank card, Mobile Money or crypto. The phone is optional.',
+  'paiement.detailsBodyLocal':
+    'Payment then happens on a secure page, with the payment methods of your country. Your phone is needed to pay.',
   'paiement.firstName': 'First name',
   'paiement.lastName': 'Last name',
   'paiement.phone': 'Phone',

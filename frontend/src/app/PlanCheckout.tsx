@@ -243,7 +243,9 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
             <CloseSquare set="curved" size={22} primaryColor="currentColor" />
           </button>
         </div>
-        <p className="text-[14px] leading-relaxed text-[#3D3B49]">{t('paiement.detailsBody')}</p>
+        <p className="text-[14px] leading-relaxed text-[#3D3B49]">
+          {t(phoneRequired ? 'paiement.detailsBodyLocal' : 'paiement.detailsBody')}
+        </p>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-[#3D3B49]">
             {t('paiement.firstName')}

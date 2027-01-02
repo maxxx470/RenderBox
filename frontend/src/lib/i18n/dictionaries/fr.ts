@@ -1197,6 +1197,8 @@ const fr = {
   'paiement.detailsTitle': 'Vos coordonnées',
   'paiement.detailsBody':
     'Le paiement se fait ensuite sur une page sécurisée : carte bancaire, Mobile Money ou crypto. Le téléphone est facultatif.',
+  'paiement.detailsBodyLocal':
+    'Le paiement se fait ensuite sur une page sécurisée, avec les moyens de paiement de votre pays. Votre téléphone est nécessaire pour payer.',
   'paiement.firstName': 'Prénom',
   'paiement.lastName': 'Nom',
   'paiement.phone': 'Téléphone',
