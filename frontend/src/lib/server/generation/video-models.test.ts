@@ -152,6 +152,8 @@ describe('the video price grid', () => {
     expect(videoPrice('kling-3-0', 3, 'std')).toBe(69);
     expect(videoPrice('seedance-2-5', 5, '720p')).toBe(85);
     expect(videoPrice('wan-2-7', 5, '720p')).toBe(80);
+    // Its larger size has a rate of its own, 24 a second.
+    expect(videoPrice('wan-2-7', 5, '1080p')).toBe(120);
   });
 
   it('bills per video where Kie bills per video', () => {

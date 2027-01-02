@@ -263,6 +263,8 @@ export type VideoBilling =
       creditsPerSecond: number;
       /** The rate with the soundtrack on, for an engine that bills it apart. */
       creditsPerSecondWithAudio?: number;
+      /** The rate of a size that costs more than the base one. */
+      creditsPerSecondAt?: Readonly<Record<string, number>>;
       resolutions: readonly string[];
     }
   | { unit: 'video'; credits: Readonly<Record<string, number>> };
@@ -271,7 +273,9 @@ export type VideoBilling =
  * The grid. A combination absent from it has no verified price and is refused.
  *  - veo-3-1: per video, the Lite tier at 1080p, 35 credits (kie.ai/veo-3-1,
  *    read 2026-12-15). Kie retired Fast (65) and Quality on 2026-12-09.
- *  - seedance-2-5 / kling-3-0 / wan-2-7: per second, at the base size only.
+ *  - seedance-2-5 / kling-3-0: per second, at the base size only.
+ *  - wan-2-7: per second, 16 at 720p and 24 at 1080p (kie.ai/pricing, read
+ *    2027-01-02).
  *  - kling-3-0: the sound is billed apart, 15.1 a second without it and 22.7
  *    with it (kie.ai/kling-3-0, and 68.1 really billed for 3 s on 2026-12-12).
  *  - hailuo-2-3: per video, the Standard tier's three real pairs (10 s does
@@ -287,7 +291,12 @@ export const VIDEO_PRICES: Readonly<Record<string, VideoBilling>> = {
     creditsPerSecondWithAudio: 22.7,
     resolutions: ['std'],
   },
-  'wan-2-7': { unit: 'second', creditsPerSecond: 16, resolutions: ['720p'] },
+  'wan-2-7': {
+    unit: 'second',
+    creditsPerSecond: 16,
+    creditsPerSecondAt: { '1080p': 24 },
+    resolutions: ['720p', '1080p'],
+  },
   'hailuo-2-3': {
     unit: 'video',
     credits: { '6|768P': 30, '10|768P': 50, '6|1080P': 50 },
@@ -319,9 +328,8 @@ export function videoPrice(
   }
   if (!billing.resolutions.includes(resolution)) return null;
   if (!Number.isFinite(duration) || duration <= 0) return null;
-  const rate = audio
-    ? (billing.creditsPerSecondWithAudio ?? billing.creditsPerSecond)
-    : billing.creditsPerSecond;
+  const base = billing.creditsPerSecondAt?.[resolution] ?? billing.creditsPerSecond;
+  const rate = audio ? (billing.creditsPerSecondWithAudio ?? base) : base;
   return Math.ceil(rate * duration);
 }
 

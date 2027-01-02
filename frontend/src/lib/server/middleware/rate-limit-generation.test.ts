@@ -23,26 +23,26 @@ const { store, mockRedis } = vi.hoisted(() => {
 
 vi.mock('@/lib/server/redis', () => ({ redis: mockRedis }));
 
-import { DAILY_CAP_STARTS_AT, enforceGenerationRateLimit } from './rate-limit-generation';
+import { enforceGenerationRateLimit } from './rate-limit-generation';
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: DAILY_CAP_STARTS_AT });
+  vi.stubEnv('GENERATION_DAILY_CAP', 'on');
   store.clear();
   mockRedis.incr.mockClear();
   mockRedis.decr.mockClear();
   process.env.GENERATION_RATE_LIMIT_MAX_PER_DAY = '5';
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => vi.unstubAllEnvs());
 
 describe('enforceGenerationRateLimit', () => {
-  it('has no cap and counts nothing before 1 January 2027', async () => {
-    vi.setSystemTime(DAILY_CAP_STARTS_AT - 1);
+  it('has no cap and counts nothing by default, even with a maximum set', async () => {
+    vi.stubEnv('GENERATION_DAILY_CAP', undefined);
     expect(await enforceGenerationRateLimit('user-1', 50)).toBeNull();
     expect(mockRedis.incr).not.toHaveBeenCalled();
   });
 
-  it('is back from 1 January 2027 at midnight', async () => {
+  it('comes back only when the environment switches it on', async () => {
     expect((await enforceGenerationRateLimit('user-1', 50))?.status).toBe(429);
   });
 

@@ -17,12 +17,11 @@ const PREFIX = 'rl:generation:userid:';
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const dbStore = new DbRateLimitStore({ prefix: PREFIX, windowMs: WINDOW_MS });
 
-/** No daily cap before this date (owner, 2026-12-27: « on va enlever la limite,
- *  mais la limite ne sera active qu'à partir du 1er »). Credits are still
- *  debited as usual. Midnight UTC is midnight in Lomé. */
-export const DAILY_CAP_STARTS_AT = Date.UTC(2027, 0, 1);
-
-const capIsOff = (): boolean => Date.now() < DAILY_CAP_STARTS_AT;
+/** There is no daily cap any more (owner, 2027-01-02: « il faudra enlever la
+ *  limite de génération journalière quotidienne des utilisateurs »). Credits
+ *  are still debited as usual: they are the limit. The counter stays behind
+ *  this switch, off unless the environment says GENERATION_DAILY_CAP=on. */
+const capIsOff = (): boolean => process.env.GENERATION_DAILY_CAP !== 'on';
 
 /** Gives back the units of a render the engine did not make. Database only:
  *  with Redis an attempt counts whatever happens, as before. */

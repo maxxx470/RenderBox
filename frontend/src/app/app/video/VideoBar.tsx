@@ -27,11 +27,18 @@ import type { RecentRenderCardData } from '../GenerationHome';
 import { useLocale } from '@/lib/i18n/LocaleContext';
 import { videoPrice } from '@/lib/provider-cost';
 import {
+  cheapestVideoPrice,
+  isFlatVideoPrice,
+  maxVideoRequestLength,
+  pricedVideoSizes,
+  videoDurationWords,
+  videoSizeLabel,
+} from '@/lib/video-settings';
+import {
+  OFFERED_VIDEO_MODEL_KEYS,
   VIDEO_MODELS,
-  VIDEO_MODEL_KEYS,
   videoAutoRatioFor,
   videoRatioChoicesFor,
-  videoResolutionsFor,
   type VideoModelKey,
 } from '@/lib/server/generation/video-models';
 import type {
@@ -47,13 +54,14 @@ function Popover({
   onClose,
   children,
   align = 'left',
-  wide = false,
+  width = 'w-[190px]',
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   align?: 'left' | 'right';
-  wide?: boolean;
+  /** A full Tailwind class: the scanner only sees whole tokens. */
+  width?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -76,9 +84,7 @@ function Popover({
   return (
     <div
       ref={ref}
-      className={`absolute bottom-[calc(100%+8px)] z-30 max-h-[320px] overflow-y-auto rounded-2xl bg-white p-2 shadow-[0_12px_32px_rgba(23,22,31,0.16)] ${
-        wide ? 'w-[280px]' : 'w-[150px]'
-      } ${align === 'right' ? 'right-0' : 'left-0'}`}
+      className={`absolute bottom-[calc(100%+8px)] z-30 max-h-[320px] overflow-y-auto rounded-2xl bg-white p-2 shadow-[0_12px_32px_rgba(23,22,31,0.16)] ${width} ${align === 'right' ? 'right-0' : 'left-0'}`}
     >
       {children}
     </div>
@@ -97,6 +103,17 @@ function Check() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+/** What a choice costs, beside it in its menu. */
+function PriceTag({ credits }: { credits: number | null }) {
+  const { t } = useLocale();
+  if (credits === null) return null;
+  return (
+    <span className="whitespace-nowrap text-[12px] text-[#6B6878]">
+      {credits} {t('video.credits')}
+    </span>
   );
 }
 
@@ -258,7 +275,7 @@ export function VideoBar({
 
   const engine = VIDEO_MODELS[state.model];
   const caps = engine.capabilities;
-  const resolutions = videoResolutionsFor(state.model, state.duration);
+  const resolutions = pricedVideoSizes(state.model, state.duration);
   const ratios = videoRatioChoicesFor(state.model);
   /** Some engines name their own « follow the source image » value; those
    *  need no extra row, the catalogue already holds it. */
@@ -269,12 +286,17 @@ export function VideoBar({
    *  Gemini Omni takes references only, so they get a single slot. */
   const takesEndFrame = caps.modes.includes('first_last');
 
+  /** The price a duration is listed at. Hailuo has no 10 s in its larger
+   *  size: picking it moves to the size that exists, so that is its price. */
+  const durationPrice = (d: number) =>
+    videoPrice(state.model, d, state.resolution, state.audio) ?? cheapestVideoPrice(state.model, d);
+
   const close = () => {
     setMenu(null);
     setQuery('');
   };
 
-  const matching = VIDEO_MODEL_KEYS.filter((k) => {
+  const matching = OFFERED_VIDEO_MODEL_KEYS.filter((k) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
     const m = VIDEO_MODELS[k];
@@ -349,6 +371,7 @@ export function VideoBar({
                 value={state.note}
                 onChange={(e) => onChange({ note: e.target.value })}
                 rows={2}
+                maxLength={maxVideoRequestLength(state.model)}
                 placeholder={t('video.notePlaceholder')}
                 className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-[#17161F] outline-none placeholder:text-[#8A8896]"
               />
@@ -374,7 +397,7 @@ export function VideoBar({
                 onClick={() => setMenu(menu === 'size' ? null : 'size')}
                 className={`cursor-pointer ${CHIP_BASE}`}
               >
-                {state.resolution}
+                {videoSizeLabel(state.resolution)}
                 <Chevron />
               </button>
               <Popover open={menu === 'size'} onClose={close}>
@@ -388,7 +411,8 @@ export function VideoBar({
                     }}
                     className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] text-[#3D3B49] hover:bg-[#F4F6FF]"
                   >
-                    {r}
+                    <span className="flex-1">{videoSizeLabel(r)}</span>
+                    <PriceTag credits={videoPrice(state.model, state.duration, r, state.audio)} />
                     {r === state.resolution && <Check />}
                   </button>
                 ))}
@@ -401,10 +425,24 @@ export function VideoBar({
                 onClick={() => setMenu(menu === 'duration' ? null : 'duration')}
                 className={`cursor-pointer ${CHIP_BASE}`}
               >
-                {state.duration}s
+                {t('video.durationChip', { n: state.duration })}
                 <Chevron />
               </button>
-              <Popover open={menu === 'duration'} onClose={close}>
+              <Popover open={menu === 'duration'} onClose={close} width="w-[240px]">
+                {/* What this engine really takes, then the price of each
+                choice (owner, 2027-01-02: « que les utilisateurs puissent
+                bien choisir les durées par modèle … bien détaillé »). */}
+                <p className="px-2.5 pt-1 text-[13px] font-semibold text-[#17161F]">
+                  {t('video.durationTitle')}
+                </p>
+                <p className="px-2.5 pb-1.5 text-[11.5px] leading-snug text-[#6B6878]">
+                  {t('video.durationOffer', {
+                    model: engine.label,
+                    durations: videoDurationWords(state.model, lang),
+                  })}
+                  {isFlatVideoPrice(state.model, state.resolution, state.audio) &&
+                    ` ${t('video.durationFlat')}`}
+                </p>
                 {caps.durations.map((d) => (
                   <button
                     key={d}
@@ -415,7 +453,9 @@ export function VideoBar({
                     }}
                     className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] text-[#3D3B49] hover:bg-[#F4F6FF]"
                   >
-                    {d}s{d === state.duration && <Check />}
+                    <span className="flex-1">{t('video.seconds', { n: d })}</span>
+                    <PriceTag credits={durationPrice(d)} />
+                    {d === state.duration && <Check />}
                   </button>
                 ))}
               </Popover>
@@ -525,7 +565,7 @@ export function VideoBar({
                 {engine.label}
                 <Chevron />
               </button>
-              <Popover open={menu === 'model'} onClose={close} align="right" wide>
+              <Popover open={menu === 'model'} onClose={close} align="right" width="w-[280px]">
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -559,6 +599,12 @@ export function VideoBar({
                         </span>
                         <span className="block text-[11.5px] leading-snug text-[#8A8896]">
                           {m.vendor} · {m.positioning[lang]}
+                        </span>
+                        <span className="block text-[11.5px] leading-snug text-[#6B6878]">
+                          {t('video.modelOffer', {
+                            durations: videoDurationWords(key, lang),
+                            credits: cheapestVideoPrice(key) ?? 0,
+                          })}
                         </span>
                       </span>
                       {key === state.model && <Check />}

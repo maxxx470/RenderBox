@@ -17,11 +17,7 @@ vi.mock('@/lib/server/prisma', () => ({
 }));
 
 import { enforceUploadRateLimit } from './rate-limit-upload';
-import {
-  DAILY_CAP_STARTS_AT,
-  enforceGenerationRateLimit,
-  releaseGenerationUnits,
-} from './rate-limit-generation';
+import { enforceGenerationRateLimit, releaseGenerationUnits } from './rate-limit-generation';
 
 const req = () =>
   new NextRequest('http://localhost/api/projects/p1/upload', {
@@ -30,7 +26,7 @@ const req = () =>
   });
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: DAILY_CAP_STARTS_AT });
+  vi.stubEnv('GENERATION_DAILY_CAP', 'on');
   count.mockReset();
   queryRaw.mockReset();
   updateMany.mockReset().mockResolvedValue({ count: 1 });
@@ -39,7 +35,6 @@ beforeEach(() => {
   vi.stubEnv('GENERATION_RATE_LIMIT_MAX_PER_DAY', '5');
 });
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 

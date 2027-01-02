@@ -17,6 +17,8 @@ import { UPSCALE_COST } from '@/lib/provider-cost';
 import { ENGINE_LABELS } from '@/lib/server/generation/engine-labels';
 import { extractPrice } from '@/lib/server/generation/extract';
 import { MAX_ANNOTATIONS } from '@/lib/server/generation/annotations';
+import { OFFERED_VIDEO_MODEL_KEYS, VIDEO_MODELS } from '@/lib/server/generation/video-models';
+import { cheapestVideoPrice, videoDurationWords } from '@/lib/video-settings';
 
 const TIER_NAME: Record<string, string> = {
   decouverte: 'Découverte',
@@ -31,6 +33,10 @@ export function buildRenderBoxDoc(): string {
   const tiers = PRICING_TIERS.map(
     (t) =>
       `${TIER_NAME[t.id] ?? t.id} : ${t.creditsPerMonth.toLocaleString('fr-FR')} crédits sans date d’expiration, ${t.priceUsd.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} $US de référence, facturés ${t.priceXof.toLocaleString('fr-FR')} FCFA`,
+  ).join(' ; ');
+  const videoOffer = OFFERED_VIDEO_MODEL_KEYS.map(
+    (k) =>
+      `${VIDEO_MODELS[k].label} ${videoDurationWords(k, 'fr')} secondes (dès ${cheapestVideoPrice(k)} crédits)`,
   ).join(' ; ');
   const m1 = ENGINE_LABELS.nanobanana;
   const m2 = ENGINE_LABELS.gpt_image;
@@ -99,13 +105,14 @@ ENHANCE (améliorer un rendu existant)
 
 VIDÉO (animer un rendu)
 - Page « Vidéo » (dans la barre latérale sous Améliorer ; sur téléphone, dans le menu « Plus ») : on part toujours d'une image du compte — jamais d'un texte seul, RenderPro ne fait pas de texte vers vidéo. Au centre l'image à animer et, à droite, la vidéo produite ; dessous une barre de commande : le moteur vidéo, la durée, la taille, le format d'image, le son quand le moteur en produit, le trombone pour joindre l'image et la description de ce qui doit se passer. À droite, les réglages : le mouvement de caméra (travelling, orbite, survol, visite intérieure…), ce qui doit bouger dans la scène (feuillage, ciel, eau, personnes de passage…) et l'intensité, puis « Images récentes » pour prendre un rendu de la galerie en un clic. On peut aussi donner une image de fin : le moteur construit le chemin entre l'image de départ et elle. Le bâtiment, son cadrage et ses proportions ne changent pas : c'est la caméra et la scène qui bougent. Chaque moteur n'affiche que ce qu'il sait vraiment faire — un moteur sans réglage de son n'en montre pas, un moteur sans format d'image non plus.
+- La durée de chaque vidéo se choisit dans la barre, bouton « Durée » : le menu donne les durées possibles avec le moteur choisi et le prix de chacune. Durées et prix de départ par moteur : ${videoOffer}.
 
 ABONNEMENTS ET CRÉDITS
 - ${tiers}.
 - Un crédit RenderPro est un crédit du fournisseur d’IA : chaque image produite (un rendu, Commenter, Ajouter ou Améliorer) coûte exactement ce que le moteur facture à la taille choisie — ${describePrices('fr')} ; N variantes coûtent N fois ce prix ; les images de référence ne coûtent rien. Le même prix pour tout le monde. ${ASSISTANT_COST > 0 ? `Un message à l'assistant coûte ${ASSISTANT_COST} crédits.` : "L'assistant est gratuit."} Le coût s'affiche sur le bouton d'envoi avant le clic. Les crédits sont retirés au lancement et rendus si la génération échoue. Le solde est visible dans la pastille bleue de l'en-tête et sur l'Accueil.
 - Les crédits n’expirent jamais (depuis le 5 décembre 2026) : ils restent sur le compte jusqu’à ce que l’utilisateur les dépense, même un an plus tard. Pas d’abonnement ni de prélèvement automatique. Chaque nouvel achat, quelle que soit la formule, s’ajoute au solde restant.
 - Page Abonnement : le « Solde actuel » (crédits restants et dernière formule achetée, sans date d'expiration), un avertissement quand il ne reste plus assez de crédits, les trois formules (crédits, prix en FCFA, un équivalent indicatif dans la devise du pays du visiteur — en euros en Europe, en dirhams au Maroc, en dinars en Algérie… — ou en dollars ailleurs, la formule actuelle marquée). On paie toujours en FCFA ; l’équivalent n’est qu’une indication puis l’« Historique » des paiements.
-- Une limite quotidienne anti-abus existe aussi ; si elle est atteinte, réessayer le lendemain.
+- Aucune limite de générations par jour : on génère autant qu'on veut tant qu'il reste des crédits.
 - Sans formule ou sans assez de crédits, toute l'interface reste visible et utilisable : c'est au moment de lancer un rendu (Générer, Commenter, Ajouter, Améliorer) que s'ouvre une petite fenêtre « Choisissez une formule » avec les trois formules, pour en choisir une sans quitter la page.
 
 COMPTE ET CONNEXION

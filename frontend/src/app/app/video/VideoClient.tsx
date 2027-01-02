@@ -34,11 +34,15 @@ import {
   DEFAULT_VIDEO_MODEL,
   VIDEO_MODELS,
   videoRatioChoicesFor,
-  videoResolutionsFor,
   type VideoMode,
   type VideoModelKey,
 } from '@/lib/server/generation/video-models';
-import { videoPrice } from '@/lib/provider-cost';
+import {
+  defaultVideoDuration,
+  maxVideoRequestLength,
+  pricedVideoSizes,
+  videoSizeLabel,
+} from '@/lib/video-settings';
 import { VideoBar, type VideoBarState } from './VideoBar';
 import { VideoSettings } from './VideoSettings';
 
@@ -50,6 +54,7 @@ interface VideoJobRow {
   resolution: string;
   status: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED';
   creditsCharged: number;
+  refunded: boolean;
   failCode: string | null;
   createdAt: string;
   sourceNodeId: string | null;
@@ -59,8 +64,7 @@ interface VideoJobRow {
  *  720p first but is priced at 1080p only, so a plain « first size » left the
  *  send button greyed with no reason given. */
 function pricedResolution(model: VideoModelKey, duration: number): string {
-  const sizes = videoResolutionsFor(model, duration);
-  return sizes.find((r) => videoPrice(model, duration, r) !== null) ?? sizes[0] ?? '720p';
+  return pricedVideoSizes(model, duration)[0] ?? '720p';
 }
 
 /** While a clip works, ask again. This poll is also the heartbeat that
@@ -86,14 +90,18 @@ export function VideoClient({
     camera: 'static',
     environment: ['trees', 'clouds'],
     intensity: 'natural',
-    duration: firstCaps.durations[0] ?? 5,
-    resolution: pricedResolution(DEFAULT_VIDEO_MODEL, firstCaps.durations[0] ?? 5),
+    duration: defaultVideoDuration(DEFAULT_VIDEO_MODEL),
+    resolution: pricedResolution(DEFAULT_VIDEO_MODEL, defaultVideoDuration(DEFAULT_VIDEO_MODEL)),
     // Nothing chosen = the clip keeps the render's own framing. A default of
     // 16:9 would silently recrop a portrait render.
     ratio: null,
     audio: firstCaps.audio === 'always',
     note: '',
   });
+  /** The duration the user chose themselves. It is kept from one engine to the
+   *  next as long as the new one takes it; otherwise each engine starts on its
+   *  own default. */
+  const [pickedDuration, setPickedDuration] = useState<number | null>(null);
   // NOTHING is pinned on arrival (owner: « C'est l'utilisateur lui-même qui
   // décide de mettre une image ou pas »). Pre-selecting the latest render
   // also made the send button look ready to spend credits on an image
@@ -121,15 +129,16 @@ export function VideoClient({
   useEffect(() => {
     setState((s) => {
       const next = VIDEO_MODELS[s.model].capabilities;
-      const duration = next.durations.includes(s.duration) ? s.duration : (next.durations[0] ?? 5);
-      const sizes = videoResolutionsFor(s.model, duration);
+      const duration =
+        pickedDuration !== null && next.durations.includes(pickedDuration)
+          ? pickedDuration
+          : defaultVideoDuration(s.model);
       return {
         ...s,
         duration,
-        resolution:
-          sizes.includes(s.resolution) && videoPrice(s.model, duration, s.resolution) !== null
-            ? s.resolution
-            : pricedResolution(s.model, duration),
+        resolution: pricedVideoSizes(s.model, duration).includes(s.resolution)
+          ? s.resolution
+          : pricedResolution(s.model, duration),
         // Engines do not spell their frames the same way (Kling has no 4:3,
         // Wan has no ratio at all), so one the new engine cannot take falls
         // back to « follow the image » rather than to a refusal after the
@@ -138,7 +147,7 @@ export function VideoClient({
         audio: next.audio === 'toggle' ? s.audio : next.audio === 'always',
       };
     });
-  }, [state.model, state.duration]);
+  }, [state.model, pickedDuration]);
 
   useEffect(() => {
     if (!caps.modes.includes('first_last')) setEndId(null);
@@ -366,6 +375,9 @@ export function VideoClient({
                       controls
                       playsInline
                       preload="none"
+                      {...(shownReady.sourceNodeId
+                        ? { poster: `/api/render-nodes/${shownReady.sourceNodeId}/image` }
+                        : {})}
                       className="w-full rounded-xl bg-black"
                     />
                   ) : null}
@@ -400,6 +412,7 @@ export function VideoClient({
                         : shownFailed
                           ? t('video.statusFailed')
                           : t('video.resultEmpty')}
+                      {shownFailed && shown?.refunded && <span>{t('video.refunded')}</span>}
                     </div>
                   )}
                 </figure>
@@ -412,7 +425,11 @@ export function VideoClient({
                   ? t('video.errorCredits')
                   : error === 'PRICE_NOT_VERIFIED'
                     ? t('video.priceUnknown')
-                    : t('video.errorGeneric')}
+                    : error === 'RATE_LIMITED'
+                      ? t('video.errorTooMany')
+                      : error === 'REQUEST_TOO_LONG'
+                        ? t('video.errorTooLong', { max: maxVideoRequestLength(state.model) })
+                        : t('video.errorGeneric')}
               </p>
             )}
           </div>
@@ -422,7 +439,15 @@ export function VideoClient({
         <div className={PHONE_STICKY_BAR}>
           <VideoBar
             state={state}
-            onChange={(next) => setState((s) => ({ ...s, ...next }))}
+            onChange={(next) => {
+              if (next.duration !== undefined) setPickedDuration(next.duration);
+              // A new engine starts on its base size: the one left from the
+              // engine before may be a dearer one here (Wan at 1080p).
+              const size = next.model
+                ? { resolution: pricedResolution(next.model, defaultVideoDuration(next.model)) }
+                : {};
+              setState((s) => ({ ...s, ...next, ...size }));
+            }}
             sourceThumbId={sourceId}
             endThumbId={endId}
             onAttach={(file, slot) => void attach(file, slot)}
@@ -465,7 +490,7 @@ export function VideoClient({
               id: j.id,
               sourceNodeId: j.sourceNodeId,
               status: j.status,
-              title: `${VIDEO_MODELS[j.model as VideoModelKey]?.label ?? j.model} · ${j.duration}s · ${j.resolution}`,
+              title: `${VIDEO_MODELS[j.model as VideoModelKey]?.label ?? j.model} · ${j.duration} s · ${videoSizeLabel(j.resolution)}`,
               statusLabel: statusLabel[j.status],
             }))}
             shownVideoId={shownJobId}

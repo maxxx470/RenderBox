@@ -191,6 +191,15 @@ const en: Record<keyof typeof fr, string> = {
   'video.soundOff': 'Silent video',
   'video.soundAlways': 'This engine always produces sound.',
   'video.credits': 'credits',
+  'video.durationChip': 'Length: {n} s',
+  'video.durationTitle': 'Video length',
+  'video.durationOffer': '{model}: {durations} seconds.',
+  'video.durationFlat': 'Same price for every length.',
+  'video.seconds': '{n} seconds',
+  'video.modelOffer': '{durations} s · from {credits} credits',
+  'video.errorTooMany':
+    'You started many videos within an hour. Try again in a while; your credits were not charged.',
+  'video.errorTooLong': 'Your text is too long for this model: {max} characters at most.',
   'video.priceUnknown': 'This combination has no verified price yet.',
   'video.send': 'Start the animation',
   'video.sending': 'Sending…',
@@ -978,6 +987,7 @@ const en: Record<keyof typeof fr, string> = {
   'admin.renders.videoEmpty': 'No videos yet.',
   'admin.renders.videoFailed': 'Video failed',
   'admin.renders.videoRunning': 'In progress',
+  'admin.renders.videoDeleted': 'Deleted by the customer',
   'admin.renders.videoRefunded': '{n} credits refunded',
   'admin.journal.action.user_credits_adjust':
     'adjusted the credits of {target} ({delta}): {reason}',

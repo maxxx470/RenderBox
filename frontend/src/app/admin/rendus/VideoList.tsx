@@ -72,6 +72,9 @@ export function VideoList({ userId }: { userId: string | null }) {
         {items.map((v) => {
           const model = VIDEO_MODELS[v.model as VideoModelKey];
           const failed = v.status === 'FAILED' || v.status === 'EXPIRED';
+          // A finished clip can get a part of its price back (the gap with what
+          // Kie really billed); only a failed one is refunded whole.
+          const refunded = v.refunded && failed;
           const poster = v.sourceNodeId
             ? `/api/admin/render-nodes/${v.sourceNodeId}/image`
             : undefined;
@@ -91,7 +94,13 @@ export function VideoList({ userId }: { userId: string | null }) {
                   <span
                     className={`text-[13px] font-semibold ${failed ? 'text-[#E5484D]' : 'text-[#6B6878]'}`}
                   >
-                    {t(failed ? 'admin.renders.videoFailed' : 'admin.renders.videoRunning')}
+                    {t(
+                      failed
+                        ? 'admin.renders.videoFailed'
+                        : v.status === 'SUCCEEDED'
+                          ? 'admin.renders.videoDeleted'
+                          : 'admin.renders.videoRunning',
+                    )}
                   </span>
                 )}
               </div>
@@ -104,9 +113,9 @@ export function VideoList({ userId }: { userId: string | null }) {
                     {v.user.name || v.user.email}
                   </Link>
                   <span
-                    className={`shrink-0 text-[12px] font-semibold ${v.refunded ? 'text-[#1E7A3D]' : 'text-[#17161F]'}`}
+                    className={`shrink-0 text-[12px] font-semibold ${refunded ? 'text-[#1E7A3D]' : 'text-[#17161F]'}`}
                   >
-                    {t(v.refunded ? 'admin.renders.videoRefunded' : 'admin.renders.credits', {
+                    {t(refunded ? 'admin.renders.videoRefunded' : 'admin.renders.credits', {
                       n: v.creditsCharged,
                     })}
                   </span>

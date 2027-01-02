@@ -194,6 +194,15 @@ const fr = {
   'video.soundOff': 'Vidéo muette',
   'video.soundAlways': 'Ce moteur produit toujours du son.',
   'video.credits': 'crédits',
+  'video.durationChip': 'Durée : {n} s',
+  'video.durationTitle': 'Durée de la vidéo',
+  'video.durationOffer': '{model} : {durations} secondes.',
+  'video.durationFlat': 'Même prix pour toutes les durées.',
+  'video.seconds': '{n} secondes',
+  'video.modelOffer': '{durations} s · dès {credits} crédits',
+  'video.errorTooMany':
+    'Vous avez lancé beaucoup de vidéos en une heure. Réessayez dans un moment ; vos crédits n’ont pas été débités.',
+  'video.errorTooLong': 'Votre texte est trop long pour ce modèle : {max} caractères au maximum.',
   'video.priceUnknown': "Ce réglage n'a pas encore de prix vérifié.",
   'video.send': "Lancer l'animation",
   'video.sending': 'Envoi…',
@@ -1009,6 +1018,7 @@ const fr = {
   'admin.renders.videoEmpty': 'Aucune vidéo pour le moment.',
   'admin.renders.videoFailed': 'Vidéo échouée',
   'admin.renders.videoRunning': 'En cours',
+  'admin.renders.videoDeleted': 'Supprimée par le client',
   'admin.renders.videoRefunded': '{n} crédits remboursés',
   'admin.journal.action.user_credits_adjust':
     'a ajusté les crédits de {target} ({delta}) : {reason}',

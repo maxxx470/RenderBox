@@ -45,6 +45,16 @@ export const VIDEO_MODEL_KEYS = [
 export type VideoModelKey = (typeof VIDEO_MODEL_KEYS)[number];
 
 /**
+ * The engines a user can still pick. Seedance 2.5 left Kie: on 2027-01-02 its
+ * documentation page answered 404 and the price list had no Seedance at all,
+ * so every clip asked of it would fail and be refunded. It keeps its entry
+ * above because old clips still show its name.
+ */
+export const OFFERED_VIDEO_MODEL_KEYS: readonly VideoModelKey[] = VIDEO_MODEL_KEYS.filter(
+  (k) => k !== 'seedance-2-5',
+);
+
+/**
  * How a generation is seeded. The three are mutually exclusive on every
  * engine — one request is one mode.
  *  - `first`        a single source image, animated;
@@ -187,7 +197,10 @@ const KLING_3_0: VideoModel = {
   endpoint: 'kling-3.0/video',
   capabilities: {
     modes: ['first', 'first_last'],
-    durations: [3, 5, 8, 10],
+    // Every whole second Kie takes (its page lists '3' to '15', read
+    // 2027-01-02). The menu shows each one's price, which is what keeps a
+    // long clip from being a surprise.
+    durations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     resolutions: ['std', 'pro', '4K'],
     ratios: ['16:9', '9:16', '1:1'],
     audio: 'toggle',
@@ -215,7 +228,8 @@ const WAN_2_7: VideoModel = {
   endpoint: 'wan/2-7-image-to-video',
   capabilities: {
     modes: ['first', 'first_last'],
-    durations: [3, 5, 8, 10],
+    // An integer from 2 to 15 on Kie's page (read 2027-01-02).
+    durations: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     resolutions: ['720p', '1080p'],
     ratios: [],
     audio: 'none',

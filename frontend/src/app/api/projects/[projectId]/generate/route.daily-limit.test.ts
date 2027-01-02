@@ -65,7 +65,6 @@ vi.mock('@/lib/server/materials/detect-and-merge', () => ({
 }));
 
 import { verifyToken } from '@/lib/server/auth';
-import { DAILY_CAP_STARTS_AT } from '@/lib/server/middleware/rate-limit-generation';
 import { POST } from './route';
 
 const USER_ID = 'user-1';
@@ -103,11 +102,11 @@ function signIn(user: string) {
   prismaMock.project.findUnique.mockResolvedValue({ userId: user } as never);
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => vi.unstubAllEnvs());
 
 beforeEach(() => {
-  // The cap is off before this date (owner, 2026-12-27).
-  vi.useFakeTimers({ toFake: ['Date'], now: DAILY_CAP_STARTS_AT });
+  // Off by default since 2027-01-02 (owner); these tests switch it on.
+  vi.stubEnv('GENERATION_DAILY_CAP', 'on');
   __cookieStore.clear();
   counters.clear();
   fakeRedis.incr.mockClear();

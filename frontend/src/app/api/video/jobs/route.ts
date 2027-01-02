@@ -22,7 +22,7 @@ import { createLogger } from '@/lib/server/logger';
 import { makeRequestContext, withRequestContext } from '@/lib/server/observability/request-context';
 import { SITE_URL } from '@/lib/seo';
 import {
-  VIDEO_MODEL_KEYS,
+  OFFERED_VIDEO_MODEL_KEYS,
   isVideoRequestShapeValid,
   type VideoModelKey,
 } from '@/lib/server/generation/video-models';
@@ -31,6 +31,7 @@ import {
   CAMERA_MOVES,
   ENVIRONMENT_ELEMENTS,
 } from '@/lib/server/generation/video-prompt';
+import { maxVideoRequestLength } from '@/lib/video-settings';
 import { startVideoJob } from '@/lib/server/video/start';
 import { sweepVideoJobsOpportunistically } from '@/lib/server/video/sweep';
 import { readableUrl } from '@/lib/server/upload/vercel-blob-client';
@@ -41,7 +42,7 @@ const log = createLogger();
 const PAGE = 20;
 
 const Body = z.object({
-  model: z.enum(VIDEO_MODEL_KEYS as unknown as [VideoModelKey, ...VideoModelKey[]]),
+  model: z.enum(OFFERED_VIDEO_MODEL_KEYS as unknown as [VideoModelKey, ...VideoModelKey[]]),
   mode: z.enum(['first', 'first_last', 'reference']),
   /** The render to animate — a RenderNode this account owns. */
   sourceNodeId: z.string().min(1).optional(),
@@ -108,6 +109,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       })
     ) {
       return NextResponse.json({ error: 'UNSUPPORTED_SETTINGS' }, { status: 400 });
+    }
+
+    // Kling refuses a longer text outright; said here, before a credit moves.
+    if ((body.request?.length ?? 0) > maxVideoRequestLength(body.model)) {
+      return NextResponse.json({ error: 'REQUEST_TOO_LONG' }, { status: 400 });
     }
 
     const userId = auth.user.sub;
@@ -207,12 +213,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         createdAt: true,
         finishedAt: true,
         sourceNodeId: true,
+        refundedAt: true,
         // blobUrl is NEVER sent: on Vercel Blob it is world-readable by URL,
         // and on R2 it is a key, not a link. The clip is fetched through
         // /api/video/jobs/[id]/file, which checks ownership first.
       },
     });
 
-    return NextResponse.json({ jobs }, { headers: { 'Cache-Control': 'no-store' } });
+    const rows = jobs.map(({ refundedAt, ...job }) => ({ ...job, refunded: refundedAt !== null }));
+    return NextResponse.json({ jobs: rows }, { headers: { 'Cache-Control': 'no-store' } });
   });
 }
