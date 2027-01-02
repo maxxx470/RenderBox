@@ -38,6 +38,7 @@ import {
   OFFERED_VIDEO_MODEL_KEYS,
   VIDEO_MODELS,
   videoAutoRatioFor,
+  videoDurationsFor,
   videoRatioChoicesFor,
   type VideoModelKey,
 } from '@/lib/server/generation/video-models';
@@ -285,6 +286,7 @@ export function VideoBar({
    *  Seedance 2.5, Kling 3.0 and Wan 2.7 do; Hailuo takes one image and
    *  Gemini Omni takes references only, so they get a single slot. */
   const takesEndFrame = caps.modes.includes('first_last');
+  const mode = endThumbId && takesEndFrame ? 'first_last' : caps.modes[0];
 
   /** The price a duration is listed at. Hailuo has no 10 s in its larger
    *  size: picking it moves to the size that exists, so that is its price. */
@@ -438,12 +440,12 @@ export function VideoBar({
                 <p className="px-2.5 pb-1.5 text-[11.5px] leading-snug text-[#6B6878]">
                   {t('video.durationOffer', {
                     model: engine.label,
-                    durations: videoDurationWords(state.model, lang),
+                    durations: videoDurationWords(state.model, lang, mode),
                   })}
                   {isFlatVideoPrice(state.model, state.resolution, state.audio) &&
                     ` ${t('video.durationFlat')}`}
                 </p>
-                {caps.durations.map((d) => (
+                {videoDurationsFor(state.model, mode).map((d) => (
                   <button
                     key={d}
                     type="button"

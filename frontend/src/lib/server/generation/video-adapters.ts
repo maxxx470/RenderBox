@@ -247,8 +247,25 @@ function geminiOmni(req: VideoRequest): KieVideoTask {
   };
 }
 
+/** Google Gemini Omni 1.2 Flash — a start image, and an end image or not. */
+function geminiOmni12(req: VideoRequest): KieVideoTask {
+  return {
+    model: 'google/gemini-omni-flash-1-2',
+    input: {
+      prompt: req.prompt,
+      duration: req.duration,
+      resolution: req.resolution,
+      // Kie's own default is 16:9, which would recrop a portrait render.
+      aspect_ratio: req.ratio ?? 'auto',
+      first_frame_url: req.firstFrameUrl,
+      ...(req.lastFrameUrl ? { last_frame_url: req.lastFrameUrl } : {}),
+    },
+  };
+}
+
 const ADAPTERS: Record<VideoModelKey, (req: VideoRequest) => KieVideoTask> = {
   'veo-3-1': veo,
+  'gemini-omni-1-2': geminiOmni12,
   'seedance-2-5': seedance,
   'kling-3-0': kling,
   'wan-2-7': wan,

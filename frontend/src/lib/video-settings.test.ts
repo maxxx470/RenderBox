@@ -5,6 +5,7 @@ import {
   isFlatVideoPrice,
   maxVideoRequestLength,
   pricedVideoSizes,
+  videoDurationFrom,
   videoDurationWords,
 } from './video-settings';
 import { videoPrice } from './provider-cost';
@@ -19,7 +20,7 @@ import { CAMERA_MOVE_KEYS, ENVIRONMENT_KEYS } from './server/generation/video-mo
 describe('what the video bar offers', () => {
   it('leaves out the engine Kie no longer runs', () => {
     expect(OFFERED_VIDEO_MODEL_KEYS).not.toContain('seedance-2-5');
-    expect(OFFERED_VIDEO_MODEL_KEYS).toHaveLength(5);
+    expect(OFFERED_VIDEO_MODEL_KEYS).toHaveLength(6);
   });
 
   it('can sell every duration it lists, at a size it shows', () => {
@@ -58,6 +59,17 @@ describe('what the video bar offers', () => {
     expect(videoDurationWords('kling-3-0', 'fr')).toBe('3 à 15');
     expect(videoDurationWords('wan-2-7', 'en')).toBe('2 to 15');
     expect(videoDurationWords('hailuo-2-3', 'en')).toBe('6 or 10');
+    expect(videoDurationWords('gemini-omni-1-2', 'fr')).toBe('3 à 15');
+    expect(videoDurationWords('gemini-omni-1-2', 'fr', 'first_last')).toBe('3 à 10');
+  });
+
+  it('keeps the duration the user picked as far as the engine allows', () => {
+    expect(videoDurationFrom('wan-2-7', 'first', 12)).toBe(12);
+    expect(videoDurationFrom('gemini-omni-1-2', 'first', 12)).toBe(12);
+    expect(videoDurationFrom('gemini-omni-1-2', 'first_last', 12)).toBe(10);
+    expect(videoDurationFrom('veo-3-1', 'first', 5)).toBe(4);
+    expect(videoDurationFrom('hailuo-2-3', 'first', 5)).toBe(6);
+    expect(videoDurationFrom('veo-3-1', 'first', null)).toBe(8);
   });
 
   it('knows where the price does not move, and the cheapest clip', () => {

@@ -25,6 +25,7 @@ describe('every adapter', () => {
   it('posts to the identifier its own catalogue entry declares', () => {
     const shapes: Record<string, Partial<VideoRequest>> = {
       'veo-3-1': { duration: 8, resolution: '1080p' },
+      'gemini-omni-1-2': { duration: 5, resolution: '720p' },
       'seedance-2-5': { duration: 5, resolution: '720p' },
       'kling-3-0': { duration: 5, resolution: 'std' },
       'wan-2-7': { duration: 5, resolution: '720p' },
@@ -91,6 +92,27 @@ describe('Veo 3.1', () => {
     );
     expect(task.input.generation_type).toBe('REFERENCE_2_VIDEO');
     expect(task.input.duration).toBe(8);
+  });
+});
+
+describe('Gemini Omni 1.2', () => {
+  const base = { model: 'gemini-omni-1-2', duration: 8, resolution: '1080p' } as const;
+
+  it('follows the render’s own framing unless told otherwise', () => {
+    const { model, input } = buildVideoTask(req({ ...base, mode: 'first' }));
+    expect(model).toBe('google/gemini-omni-flash-1-2');
+    expect(input).toMatchObject({ duration: 8, resolution: '1080p', aspect_ratio: 'auto' });
+    expect(input.first_frame_url).toBeTruthy();
+    // Kie refuses these beside a first frame.
+    for (const field of ['last_frame_url', 'image_urls', 'video_list', 'character_ids']) {
+      expect(input).not.toHaveProperty(field);
+    }
+  });
+
+  it('adds the end image, and refuses more than 10 s with it', () => {
+    const last = { ...base, mode: 'first_last', lastFrameUrl: 'https://kie/end.png' } as const;
+    expect(buildVideoTask(req(last)).input.last_frame_url).toBe('https://kie/end.png');
+    expect(() => buildVideoTask(req({ ...last, duration: 12 }))).toThrow();
   });
 });
 

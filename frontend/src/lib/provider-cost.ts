@@ -278,6 +278,8 @@ export type VideoBilling =
  *    2027-01-02).
  *  - kling-3-0: the sound is billed apart, 15.1 a second without it and 22.7
  *    with it (kie.ai/kling-3-0, and 68.1 really billed for 3 s on 2026-12-12).
+ *  - gemini-omni-1-2: per second, 9 at 720p and 10 at 1080p (kie.ai/pricing,
+ *    read 2027-01-02). 4k (22) is left out until a real clip has been made.
  *  - hailuo-2-3: per video, the Standard tier's three real pairs (10 s does
  *    not exist at 1080P, which is why that key is absent rather than null).
  *  - gemini-omni: per video, flat.
@@ -295,6 +297,12 @@ export const VIDEO_PRICES: Readonly<Record<string, VideoBilling>> = {
     unit: 'second',
     creditsPerSecond: 16,
     creditsPerSecondAt: { '1080p': 24 },
+    resolutions: ['720p', '1080p'],
+  },
+  'gemini-omni-1-2': {
+    unit: 'second',
+    creditsPerSecond: 9,
+    creditsPerSecondAt: { '1080p': 10 },
     resolutions: ['720p', '1080p'],
   },
   'hailuo-2-3': {

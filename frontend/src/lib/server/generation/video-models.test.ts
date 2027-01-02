@@ -26,8 +26,8 @@ import {
 } from './video-prompt';
 
 describe('the video catalogue', () => {
-  it('has the six engines the owner chose, each with a real Kie identifier', () => {
-    expect(VIDEO_MODEL_KEYS).toHaveLength(6);
+  it('has the seven engines the owner chose, each with a real Kie identifier', () => {
+    expect(VIDEO_MODEL_KEYS).toHaveLength(7);
     for (const key of VIDEO_MODEL_KEYS) {
       const m = VIDEO_MODELS[key];
       expect(m.key).toBe(key);
@@ -154,6 +154,16 @@ describe('the video price grid', () => {
     expect(videoPrice('wan-2-7', 5, '720p')).toBe(80);
     // Its larger size has a rate of its own, 24 a second.
     expect(videoPrice('wan-2-7', 5, '1080p')).toBe(120);
+  });
+
+  it('sells Gemini Omni 1.2 by the second, and stops it at 10 s with an end image', () => {
+    expect(videoPrice('gemini-omni-1-2', 8, '720p')).toBe(72);
+    expect(videoPrice('gemini-omni-1-2', 15, '1080p')).toBe(150);
+    expect(videoPrice('gemini-omni-1-2', 8, '4k')).toBeNull();
+    const shape = { model: 'gemini-omni-1-2', resolution: '720p' } as const;
+    expect(isVideoRequestShapeValid({ ...shape, mode: 'first', duration: 15 })).toBe(true);
+    expect(isVideoRequestShapeValid({ ...shape, mode: 'first_last', duration: 10 })).toBe(true);
+    expect(isVideoRequestShapeValid({ ...shape, mode: 'first_last', duration: 11 })).toBe(false);
   });
 
   it('bills per video where Kie bills per video', () => {

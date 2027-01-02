@@ -16,9 +16,9 @@
 //   1. Gemini Omni has NO first/last-frame input. The brief lists « First
 //      Frame : selon mode / Last Frame : à vérifier ». The real schema has
 //      `image_urls` (references) and nothing else; `firstFrameUrl` and
-//      `lastFrameUrl` exist only in the RESULT. Gemini Omni 1.2 Flash, which
-//      does promise them, is « Coming Soon » on Kie and has no endpoint, so it
-//      is deliberately absent from this catalogue.
+//      `lastFrameUrl` exist only in the RESULT. Gemini Omni 1.2 Flash has
+//      them, and an endpoint of its own since; it is a separate engine here
+//      (owner, 2027-01-02: « Oui ajoute »).
 //   2. Hailuo 2.3 has no end frame either on Kie: one `image_url`, singular.
 //      Other resellers expose a start+end mode for the same model; Kie's
 //      endpoint does not, and Kie is who we call.
@@ -35,6 +35,7 @@ import type { ResolutionKey } from './resolutions';
 /** The engines offered, in the order the model selector shows them. */
 export const VIDEO_MODEL_KEYS = [
   'veo-3-1',
+  'gemini-omni-1-2',
   'seedance-2-5',
   'kling-3-0',
   'wan-2-7',
@@ -278,9 +279,6 @@ const HAILUO_2_3: VideoModel = {
  * start-frame slot would send the picture as one reference among others and
  * animate something that merely resembles the render.
  * Its quota is its own: images + videos × 2 + characters ≤ 7.
- * Gemini Omni 1.2 Flash (15 s, first/last frame, 4K, conversational editing)
- * is announced on Kie and has no endpoint. It is not in this file, and must
- * not be added from its marketing page — only from its published schema.
  */
 const GEMINI_OMNI: VideoModel = {
   key: 'gemini-omni',
@@ -302,8 +300,39 @@ const GEMINI_OMNI: VideoModel = {
   docs: 'https://docs.kie.ai/market/gemini-omni-video',
 };
 
+/**
+ * Google Gemini Omni 1.2 Flash (owner, 2027-01-02: « Oui ajoute »), read from
+ * its published schema the same day.
+ * ⚠ A clip with an end image stops at 10 s, where a start image alone goes to
+ * 15 — `videoDurationsFor` enforces it.
+ * ⚠ Its ratio defaults to 16:9 on Kie, which would recrop a portrait render,
+ * so the adapter always names one, `auto` when the user chose none.
+ * ⚠ It has no sound switch: the prompt describes the sound.
+ * Its references, its characters and its video editing are not offered.
+ */
+const GEMINI_OMNI_1_2: VideoModel = {
+  key: 'gemini-omni-1-2',
+  label: 'Gemini Omni 1.2',
+  vendor: 'Google',
+  logo: '/video-engines/gemini.webp',
+  positioning: { fr: 'Économique à la seconde', en: 'Low price per second' },
+  endpoint: 'google/gemini-omni-flash-1-2',
+  capabilities: {
+    modes: ['first', 'first_last'],
+    durations: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    resolutions: ['720p', '1080p', '4k'],
+    ratios: ['auto', '16:9', '9:16'],
+    audio: 'always',
+    maxReferenceImages: 0,
+    negativePrompt: false,
+    seed: false,
+  },
+  docs: 'https://docs.kie.ai/market/google/gemini-omni-flash-1-2',
+};
+
 export const VIDEO_MODELS: Record<VideoModelKey, VideoModel> = {
   'veo-3-1': VEO_3_1,
+  'gemini-omni-1-2': GEMINI_OMNI_1_2,
   'seedance-2-5': SEEDANCE_2_5,
   'kling-3-0': KLING_3_0,
   'wan-2-7': WAN_2_7,
@@ -332,6 +361,13 @@ export function videoResolutionsFor(key: VideoModelKey, duration: number): reado
   return all;
 }
 
+/** The durations an engine takes in that mode. Only Gemini Omni 1.2 makes a
+ *  difference: 10 s at most once there is an end image. */
+export function videoDurationsFor(key: VideoModelKey, mode?: VideoMode): readonly number[] {
+  const all = VIDEO_MODELS[key].capabilities.durations;
+  return key === 'gemini-omni-1-2' && mode === 'first_last' ? all.filter((d) => d <= 10) : all;
+}
+
 /**
  * Is this duration × size × ratio set sendable? The server's last word before
  * Kie.
@@ -353,7 +389,7 @@ export function isVideoRequestShapeValid(input: {
 }): boolean {
   const caps = VIDEO_MODELS[input.model].capabilities;
   if (!caps.modes.includes(input.mode)) return false;
-  if (!caps.durations.includes(input.duration)) return false;
+  if (!videoDurationsFor(input.model, input.mode).includes(input.duration)) return false;
   if (input.ratio !== undefined && !caps.ratios.includes(input.ratio)) return false;
   return videoResolutionsFor(input.model, input.duration).includes(input.resolution);
 }
@@ -377,7 +413,9 @@ export function videoRatioChoicesFor(key: VideoModelKey): readonly string[] {
  *  does, that value is the default and the menu needs no extra row. */
 export function videoAutoRatioFor(key: VideoModelKey): string | null {
   return (
-    VIDEO_MODELS[key].capabilities.ratios.find((r) => r === 'Auto' || r === 'adaptive') ?? null
+    VIDEO_MODELS[key].capabilities.ratios.find(
+      (r) => r === 'Auto' || r === 'auto' || r === 'adaptive',
+    ) ?? null
   );
 }
 

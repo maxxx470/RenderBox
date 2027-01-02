@@ -41,6 +41,7 @@ import {
   defaultVideoDuration,
   maxVideoRequestLength,
   pricedVideoSizes,
+  videoDurationFrom,
   videoSizeLabel,
 } from '@/lib/video-settings';
 import { VideoBar, type VideoBarState } from './VideoBar';
@@ -98,9 +99,8 @@ export function VideoClient({
     audio: firstCaps.audio === 'always',
     note: '',
   });
-  /** The duration the user chose themselves. It is kept from one engine to the
-   *  next as long as the new one takes it; otherwise each engine starts on its
-   *  own default. */
+  /** The duration the user chose themselves, kept from one engine to the next
+   *  as far as the new one allows — see videoDurationFrom. */
   const [pickedDuration, setPickedDuration] = useState<number | null>(null);
   // NOTHING is pinned on arrival (owner: « C'est l'utilisateur lui-même qui
   // décide de mettre une image ou pas »). Pre-selecting the latest render
@@ -129,10 +129,12 @@ export function VideoClient({
   useEffect(() => {
     setState((s) => {
       const next = VIDEO_MODELS[s.model].capabilities;
-      const duration =
-        pickedDuration !== null && next.durations.includes(pickedDuration)
-          ? pickedDuration
-          : defaultVideoDuration(s.model);
+      const withEnd = endId !== null && next.modes.includes('first_last');
+      const duration = videoDurationFrom(
+        s.model,
+        withEnd ? 'first_last' : (next.modes[0] ?? 'first'),
+        pickedDuration,
+      );
       return {
         ...s,
         duration,
@@ -147,7 +149,7 @@ export function VideoClient({
         audio: next.audio === 'toggle' ? s.audio : next.audio === 'always',
       };
     });
-  }, [state.model, pickedDuration]);
+  }, [state.model, pickedDuration, endId]);
 
   useEffect(() => {
     if (!caps.modes.includes('first_last')) setEndId(null);

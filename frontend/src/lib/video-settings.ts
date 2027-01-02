@@ -6,7 +6,9 @@
 import { VIDEO_PRICES, videoPrice } from '@/lib/provider-cost';
 import {
   VIDEO_MODELS,
+  videoDurationsFor,
   videoResolutionsFor,
+  type VideoMode,
   type VideoModelKey,
 } from '@/lib/server/generation/video-models';
 
@@ -43,6 +45,21 @@ export function defaultVideoDuration(model: VideoModelKey): number {
   return best;
 }
 
+/**
+ * The duration to use on this engine and mode, given the one the user chose
+ * themselves (null = none). Theirs when the engine takes it, else the longest
+ * it takes below it, else the engine's own start.
+ */
+export function videoDurationFrom(
+  model: VideoModelKey,
+  mode: VideoMode,
+  picked: number | null,
+): number {
+  if (picked === null) return defaultVideoDuration(model);
+  const below = videoDurationsFor(model, mode).filter((d) => d <= picked);
+  return below[below.length - 1] ?? defaultVideoDuration(model);
+}
+
 /** The lowest price of a clip, at one duration or over all of them. Silent
  *  where the sound is an option, since that is the cheaper clip. */
 export function cheapestVideoPrice(model: VideoModelKey, duration?: number): number | null {
@@ -64,8 +81,12 @@ export function isFlatVideoPrice(model: VideoModelKey, size: string, audio: bool
 
 /** An engine that takes every whole second reads as a range (« 2 à 15 »), the
  *  others as their own short list (« 4, 6 ou 8 »). */
-export function videoDurationWords(model: VideoModelKey, lang: 'fr' | 'en'): string {
-  const { durations } = VIDEO_MODELS[model].capabilities;
+export function videoDurationWords(
+  model: VideoModelKey,
+  lang: 'fr' | 'en',
+  mode?: VideoMode,
+): string {
+  const durations = videoDurationsFor(model, mode);
   const first = durations[0] ?? 0;
   const last = durations[durations.length - 1] ?? first;
   if (durations.length > 2 && last - first === durations.length - 1) {
