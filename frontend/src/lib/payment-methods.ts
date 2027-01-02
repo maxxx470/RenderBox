@@ -75,13 +75,16 @@ export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
  * The countries whose checkout opens on CHARIOW instead of Maketou
  * (2027-01-02, owner: « remettre le code, mais seulement couvrir les pays qui
  * sont mal couverts par Maketou »). Read that day on both providers' real
- * pages: Maketou offers no mobile money at all in Morocco, Chad and the
- * Central African Republic, and only Telma in Madagascar; Chariow offers
- * Cash Plus (MA), Airtel and Moov (TD), Orange (CF), MVola, Orange, Airtel
- * and the card (MG). Chariow shows NO card in MA, TD and CF.
+ * pages: Maketou offers only the card and crypto in all nine. Chariow
+ * offers Cash Plus (MA), Airtel and Moov (TD), Orange (CF, GW), MVola, Orange,
+ * Airtel and the card (MG), M-Pesa (ET, LS), Afri Money (GM), the card and a
+ * bank transfer (ZA). Chariow shows NO card outside MG and ZA.
+ * ET, GM, GW, LS and ZA were added the same day after a reading of every
+ * African country on both pages; elsewhere either Maketou has mobile money or
+ * neither has (DZ, TN, EG, MR, KM, DJ, BI, AO, LR…: the card stays).
  * The customer never sees the choice: same button, same form.
  */
-export const CHARIOW_COUNTRIES = ['MA', 'TD', 'CF', 'MG'] as const;
+export const CHARIOW_COUNTRIES = ['MA', 'TD', 'CF', 'MG', 'ET', 'GM', 'GW', 'LS', 'ZA'] as const;
 
 /** Chariow requires a phone; a promo code stays on Maketou, whose price is
  *  ours to send (a Chariow product has one fixed price). */

@@ -381,8 +381,8 @@ describe('POST /api/payments/checkout — Chariow for the countries Maketou cove
     prismaMock.order.update.mockResolvedValue({} as never);
   });
 
-  it('opens Chariow for MA, TD, CF and MG', async () => {
-    for (const country of ['MA', 'TD', 'CF', 'MG']) {
+  it('opens Chariow for every country Maketou covers badly', async () => {
+    for (const country of ['MA', 'TD', 'CF', 'MG', 'ET', 'GM', 'GW', 'LS', 'ZA']) {
       prismaMock.order.create.mockClear();
       const f = vi.fn(async () => chariowReply(PAYMENT));
       vi.stubGlobal('fetch', f);
