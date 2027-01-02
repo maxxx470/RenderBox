@@ -427,14 +427,47 @@ describe('POST /api/payments/checkout — Chariow for the countries Maketou cove
     }
   });
 
-  it('a promo code keeps the customer on Maketou, at the reduced price', async () => {
+  it('a promo code works on Chariow too, at the reduced price', async () => {
     prismaMock.order.count.mockResolvedValueOnce(0 as never);
-    const f = vi.fn(async () => maketouReply());
+    const f = vi.fn(async () => chariowReply(PAYMENT));
+    vi.stubGlobal('fetch', f);
+    const res = await POST(
+      makeReq({ tier: 'standard', customer: MOROCCO, promoCode: ' cyrille20 ' }),
+    );
+    expect(await res.json()).toMatchObject({ amount: 12000, sessionId: 'SALE1' });
+    expect(urls(f)).toEqual(['api.chariow.com']);
+    const init = (f.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toMatchObject({ discount_code: 'CYRILLE20' });
+    expect(prismaMock.order.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          provider: 'chariow',
+          amount: 12000,
+          metadata: { tier: 'standard', promoCode: 'CYRILLE20', fullAmount: 15000 },
+        }),
+      }),
+    );
+  });
+
+  it('a promo code Chariow does not know goes to Maketou, still reduced', async () => {
+    prismaMock.order.count.mockResolvedValueOnce(0 as never);
+    const f = vi.fn(async (u: unknown) =>
+      String(u).includes('chariow') ? chariowReply(null, 404) : maketouReply(),
+    );
     vi.stubGlobal('fetch', f);
     await POST(makeReq({ tier: 'decouverte', customer: MOROCCO, promoCode: 'CYRILLE20' }));
-    expect(urls(f)).toEqual(['api.maketou.net']);
-    const init = (f.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect(urls(f)).toEqual(['api.chariow.com', 'api.maketou.net']);
+    const init = (f.mock.calls[1] as unknown[])[1] as RequestInit;
     expect(JSON.parse(String(init.body))).toMatchObject({ customerPrice: 4800 });
+  });
+
+  it('a refused promo code opens no payment page at all', async () => {
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    const res = await POST(makeReq({ tier: 'standard', customer: MOROCCO, promoCode: 'NOPE' }));
+    expect(res.status).toBe(422);
+    expect(f).not.toHaveBeenCalled();
+    expect(prismaMock.order.create).not.toHaveBeenCalled();
   });
 
   it('goes to Maketou without Chariow’s keys, or without a phone', async () => {

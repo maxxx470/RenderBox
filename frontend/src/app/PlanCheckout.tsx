@@ -164,7 +164,7 @@ function CustomerDetailsDialog({ step, onClose }: { step: DetailsStep; onClose: 
   const phone = localPhone(form.phone, form.country);
   // The phone is optional (Maketou asks only for the names), but one that
   // was typed must at least look like a number. Chariow cannot do without it.
-  const phoneRequired = paysOnChariow(form.country, promo);
+  const phoneRequired = paysOnChariow(form.country);
   const valid =
     !!form.firstName.trim() &&
     !!form.lastName.trim() &&

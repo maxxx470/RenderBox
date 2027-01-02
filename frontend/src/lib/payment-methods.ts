@@ -86,13 +86,10 @@ export const CHARIOW_MOBILE_MONEY_COUNTRIES = [
  */
 export const CHARIOW_COUNTRIES = ['MA', 'TD', 'CF', 'MG', 'ET', 'GM', 'GW', 'LS', 'ZA'] as const;
 
-/** Chariow requires a phone; a promo code stays on Maketou, whose price is
- *  ours to send (a Chariow product has one fixed price). */
-export function paysOnChariow(country: string, promoCode?: string): boolean {
-  return (
-    !promoCode?.trim() &&
-    (CHARIOW_COUNTRIES as readonly string[]).includes(country.trim().toUpperCase())
-  );
+/** Chariow requires a phone. A promo code works there too, through a discount
+ *  of the same name in the Chariow store. */
+export function paysOnChariow(country: string): boolean {
+  return (CHARIOW_COUNTRIES as readonly string[]).includes(country.trim().toUpperCase());
 }
 
 /** Which sentence the pricing surfaces show, given the card's real state. */

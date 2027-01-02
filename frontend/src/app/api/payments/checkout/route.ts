@@ -6,7 +6,7 @@
 //
 // Except in the few countries Maketou covers badly (CHARIOW_COUNTRIES,
 // 2027-01-02): there the same click opens CHARIOW's page. Anything Chariow
-// cannot take — a promo code, no phone, a refusal, a repeat purchase, missing
+// cannot take — no phone, a refusal, a repeat purchase, missing
 // keys — falls back to Maketou, so nobody is left without a payment page.
 //
 // Maketou needs a first and a last name (the phone is optional), so the
@@ -171,16 +171,6 @@ async function maketouCheckoutResponse(
     ...(phone ? { phone } : {}),
   };
 
-  if (paysOnChariow(country, promoCode) && isChariowConfigured()) {
-    const chariow = await chariowCheckoutResponse(req, requestId, user, tier, {
-      firstName: given.firstName,
-      lastName: given.lastName,
-      phone: local,
-      country,
-    });
-    if (chariow) return chariow;
-  }
-
   // Checked here again, whatever the dialog showed: a refused code stops the
   // checkout rather than silently charge the full price.
   const promo = promoCode ? await applyPromo(prisma, user.id, tier, promoCode) : null;
@@ -195,6 +185,19 @@ async function maketouCheckoutResponse(
     tier,
     ...(promo ? { promoCode: promo.code, fullAmount: promo.fullAmount } : {}),
   };
+
+  if (paysOnChariow(country) && isChariowConfigured()) {
+    const chariow = await chariowCheckoutResponse(
+      req,
+      requestId,
+      user,
+      tier,
+      { firstName: given.firstName, lastName: given.lastName, phone: local, country },
+      { amount, metadata, discountCode: promo?.code ?? null },
+    );
+    if (chariow) return chariow;
+  }
+
   const order = await prisma.order.create({
     data: {
       userId: user.id,
@@ -293,12 +296,12 @@ async function chariowCheckoutResponse(
   user: { id: string; email: string; phone: string | null },
   tier: PricingTierId,
   customer: { firstName: string; lastName: string; phone: string; country: string },
+  price: { amount: number; metadata: Record<string, string | number>; discountCode: string | null },
 ): Promise<NextResponse | null> {
   if (!isCompleteCustomer(customer)) return null;
   const headers = { 'x-request-id': requestId };
-  const amount = getTierAmount(tier);
+  const { amount, metadata } = price;
   const phone = internationalPhone(customer.phone, customer.country) ?? customer.phone;
-  const metadata = { tier };
   const order = await prisma.order.create({
     data: {
       userId: user.id,
@@ -334,6 +337,7 @@ async function chariowCheckoutResponse(
       customer,
       orderId: order.id,
       redirectUrl: returnUrl,
+      ...(price.discountCode ? { discountCode: price.discountCode } : {}),
     });
     if (result.step === 'already_purchased') {
       log.warn('chariow checkout: already_purchased, going to Maketou', {

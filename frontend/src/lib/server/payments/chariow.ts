@@ -132,6 +132,9 @@ export interface ChariowCheckoutInput {
   customer: ChariowCustomer;
   orderId: string;
   redirectUrl: string;
+  /** A promo code of ours (promo.ts). It must exist under the SAME name and
+   *  percentage in the store's own discounts, or Chariow refuses (404). */
+  discountCode?: string;
 }
 
 export type ChariowCheckoutResult =
@@ -165,6 +168,7 @@ export async function chariowCheckout(input: ChariowCheckoutInput): Promise<Char
       last_name: input.customer.lastName.trim().slice(0, 50),
       phone: { number: digitsOnly(input.customer.phone), country_code: input.customer.country },
       redirect_url: input.redirectUrl,
+      ...(input.discountCode ? { discount_code: input.discountCode } : {}),
       custom_metadata: { order_id: input.orderId, tier: input.tier },
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
